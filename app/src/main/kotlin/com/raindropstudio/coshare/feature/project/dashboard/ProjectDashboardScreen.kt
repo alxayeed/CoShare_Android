@@ -1,0 +1,2125 @@
+package com.raindropstudio.coshare.feature.project.dashboard
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
+import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareDivider
+import com.raindropstudio.coshare.core.ui.component.CoShareFilterPillTrigger
+import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
+import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
+import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
+import com.raindropstudio.coshare.core.ui.component.CoShareTextField
+import com.raindropstudio.coshare.core.ui.component.EmptyStateView
+import com.raindropstudio.coshare.core.ui.component.MoneyText
+import com.raindropstudio.coshare.core.ui.component.MoneyTone
+import com.raindropstudio.coshare.core.ui.component.PickerOption
+import com.raindropstudio.coshare.core.ui.component.SegmentItem
+import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.SyncStatusBadge
+import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
+import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.core.ui.theme.tabular
+import com.raindropstudio.coshare.domain.model.CapitalCall
+import com.raindropstudio.coshare.domain.model.CapitalCallMemberDue
+import com.raindropstudio.coshare.domain.model.CapitalCallStatus
+import com.raindropstudio.coshare.domain.model.CustodyType
+import com.raindropstudio.coshare.domain.model.FeedTimePeriod
+import com.raindropstudio.coshare.domain.model.HeldSubmission
+import com.raindropstudio.coshare.domain.model.LedgerEntry
+import com.raindropstudio.coshare.domain.model.LedgerEntryType
+import com.raindropstudio.coshare.domain.model.MemberSummary
+import com.raindropstudio.coshare.domain.model.MembershipStatus
+import com.raindropstudio.coshare.domain.model.MoneyFormatter
+import com.raindropstudio.coshare.domain.model.ProjectSummary
+import com.raindropstudio.coshare.domain.model.SyncStatus
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProjectDashboardScreen(
+  uiState: ProjectDashboardUiState,
+  onAction: (ProjectDashboardAction) -> Unit,
+  onBackClick: () -> Unit,
+  snackbarHostState: SnackbarHostState,
+  modifier: Modifier = Modifier,
+  chatTabContent: (@Composable () -> Unit)? = null,
+) {
+  CoShareTheme(accentHex = uiState.colorHex) {
+    val colors = CoShareTheme.colors
+    Scaffold(
+      modifier = modifier.fillMaxSize(),
+      containerColor = colors.canvas,
+      snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+      topBar = {
+        DashboardHeader(
+          uiState = uiState,
+          onBackClick = onBackClick,
+          onOpenSettings = { onAction(ProjectDashboardAction.OpenSettings) },
+          onSelectTab = { onAction(ProjectDashboardAction.SelectTab(it)) },
+        )
+      },
+      bottomBar = {
+        if (uiState.activeTab != DashboardTab.CHAT) {
+          DashboardBottomCta(
+            onClick = { onAction(ProjectDashboardAction.OpenAddEntry()) },
+          )
+        }
+      },
+    ) { innerPadding ->
+      CoShareAdaptiveContainer(
+        maxContentWidth = 720.dp,
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(innerPadding),
+      ) {
+        when (uiState.activeTab) {
+          DashboardTab.SUMMARY -> {
+            PullToRefreshBox(
+              isRefreshing = uiState.isRefreshing,
+              onRefresh = { onAction(ProjectDashboardAction.Refresh) },
+              modifier = Modifier.fillMaxSize(),
+            ) {
+              SummaryHubTab(
+                uiState = uiState,
+                onAction = onAction,
+              )
+            }
+          }
+          DashboardTab.FEED -> {
+            LedgerFeedTab(
+              uiState = uiState,
+              onAction = onAction,
+            )
+          }
+          DashboardTab.CHAT -> {
+            if (chatTabContent != null) {
+              chatTabContent()
+            } else {
+              ChatPlaceholderTab()
+            }
+          }
+        }
+      }
+    }
+
+    FeedFilterPickers(uiState = uiState, onAction = onAction)
+
+    if (uiState.showCreateRoundSheet) {
+      CreateCollectionRoundSheet(uiState = uiState, onAction = onAction)
+    }
+
+    if (uiState.showHeldSubmissionsSheet) {
+      HeldSubmissionsSheet(uiState = uiState, onAction = onAction)
+    }
+  }
+}
+
+@Composable
+private fun DashboardHeader(
+  uiState: ProjectDashboardUiState,
+  onBackClick: () -> Unit,
+  onOpenSettings: () -> Unit,
+  onSelectTab: (DashboardTab) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .background(colors.header)
+      .statusBarsPadding(),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Row(
+        modifier = Modifier.weight(1f),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onBackClick),
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.ic_chevron_left),
+            contentDescription = stringResource(R.string.common_back),
+            tint = colors.textMuted,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+
+        Column(
+          modifier = Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onOpenSettings)
+            .padding(vertical = 2.dp),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Box(
+              modifier = Modifier
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(colors.project.primary),
+            )
+            Text(
+              text = uiState.projectName.ifBlank { stringResource(R.string.app_name) },
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.Bold,
+              color = colors.textPrimary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+          val roleText = uiState.roleName.ifBlank { stringResource(R.string.common_role_partner) }
+          Text(
+            text = stringResource(R.string.dashboard_header_subtitle, uiState.memberCount, roleText),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+
+      Box(
+        modifier = Modifier
+          .size(34.dp)
+          .clip(CircleShape)
+          .clickable(role = Role.Button, onClick = onOpenSettings),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.ic_settings),
+          contentDescription = stringResource(R.string.dashboard_settings_desc),
+          tint = colors.textMuted,
+          modifier = Modifier.size(18.dp),
+        )
+        if (uiState.isOrganizer || uiState.pendingHeldSubmissions.isNotEmpty()) {
+          Box(
+            modifier = Modifier
+              .align(Alignment.TopEnd)
+              .offset(x = (-4).dp, y = 4.dp)
+              .size(8.dp)
+              .clip(CircleShape)
+              .background(colors.negative),
+          )
+        }
+      }
+    }
+
+    CoShareSegmentedControl(
+      items = listOf(
+        SegmentItem(DashboardTab.FEED, stringResource(R.string.dashboard_tab_feed)),
+        SegmentItem(DashboardTab.SUMMARY, stringResource(R.string.dashboard_tab_summary)),
+        SegmentItem(DashboardTab.CHAT, stringResource(R.string.dashboard_tab_chat)),
+      ),
+      selectedKey = uiState.activeTab,
+      onSelect = onSelectTab,
+      useProjectAccent = true,
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+    )
+    CoShareDivider()
+  }
+}
+
+@Composable
+private fun DashboardBottomCta(
+  onClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .background(colors.header)
+      .navigationBarsPadding(),
+  ) {
+    CoShareDivider()
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+      CoSharePrimaryButton(
+        text = stringResource(R.string.dashboard_add_entry_cta),
+        onClick = onClick,
+        useProjectAccent = true,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
+  }
+}
+
+@Composable
+private fun SummaryHubTab(
+  uiState: ProjectDashboardUiState,
+  onAction: (ProjectDashboardAction) -> Unit,
+) {
+  if (uiState.isSummaryLoading && uiState.summary == null) {
+    SummaryHubSkeleton()
+    return
+  }
+
+  val summary = uiState.summary
+  LazyColumn(
+    modifier = Modifier.fillMaxSize(),
+    contentPadding = PaddingValues(16.dp),
+    verticalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    if (summary != null) {
+      item(key = "vault_hero") {
+        VaultHeroCard(
+          summary = summary,
+          roleName = uiState.roleName.ifBlank { stringResource(R.string.common_role_partner) },
+        )
+      }
+    }
+
+    if (uiState.canManageCapitalCalls || uiState.canDistributeProfit) {
+      item(key = "organizer_quick_actions") {
+        OrganizerQuickActionsRow(
+          canManageCapitalCalls = uiState.canManageCapitalCalls,
+          canDistributeProfit = uiState.canDistributeProfit,
+          onCreateRound = { onAction(ProjectDashboardAction.OpenCreateRoundSheet) },
+          onDistributeProfit = { onAction(ProjectDashboardAction.OpenAddEntry("profit")) },
+        )
+      }
+    }
+
+    if (uiState.pendingHeldSubmissions.isNotEmpty()) {
+      item(key = "held_banner") {
+        HeldSubmissionsBannerCard(
+          count = uiState.pendingHeldSubmissions.size,
+          onReviewClick = { onAction(ProjectDashboardAction.OpenHeldSubmissionsSheet) },
+        )
+      }
+    }
+
+    uiState.goalDisplay?.let { goal ->
+      item(key = "capital_goal") {
+        CapitalGoalProgressCard(goal = goal, currency = uiState.currency)
+      }
+    }
+
+    items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
+      CollectionRoundCard(
+        display = callDisplay,
+        currency = uiState.currency,
+        canManage = uiState.canManageCapitalCalls,
+        isClosing = uiState.closingRoundId == callDisplay.call.id,
+        onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit")) },
+        onCloseRound = { onAction(ProjectDashboardAction.CloseRound(callDisplay.call.id)) },
+      )
+    }
+
+    if (summary != null && summary.members.isNotEmpty()) {
+      item(key = "ahead_behind") {
+        CapitalAheadBehindCard(
+          members = summary.members.filter { it.status == MembershipStatus.ACTIVE },
+          currentUserId = uiState.currentUserId,
+          currency = uiState.currency,
+          onRecordSettlement = { onAction(ProjectDashboardAction.OpenAddEntry("settlement")) },
+        )
+      }
+    }
+
+    uiState.mySummary?.let { me ->
+      item(key = "my_net_position") {
+        YourNetPositionCard(
+          me = me,
+          currency = uiState.currency,
+          profitSharePercent = uiState.myProfitSharePercentLabel,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun VaultHeroCard(
+  summary: ProjectSummary,
+  roleName: String,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(24.dp),
+    shadowElevation = 6.dp,
+    color = Color.Transparent,
+  ) {
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .background(colors.project.heroGradient)
+        .padding(20.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .align(Alignment.TopEnd)
+          .offset(x = 34.dp, y = (-34).dp)
+          .size(120.dp)
+          .clip(CircleShape)
+          .background(Color.White.copy(alpha = 0.10f)),
+      )
+      Box(
+        modifier = Modifier
+          .align(Alignment.BottomStart)
+          .offset(x = (-24).dp, y = 40.dp)
+          .size(104.dp)
+          .clip(CircleShape)
+          .background(Color.White.copy(alpha = 0.06f)),
+      )
+
+      Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = stringResource(R.string.summary_vault_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White.copy(alpha = 0.85f),
+          )
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = if (summary.isVaultDeficit) colors.negative else Color.White.copy(alpha = 0.18f),
+          ) {
+            Text(
+              text = if (summary.isVaultDeficit) {
+                stringResource(R.string.summary_vault_deficit_badge)
+              } else {
+                roleName
+              },
+              style = MaterialTheme.typography.labelMedium,
+              color = Color.White,
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+          }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        MoneyText(
+          amount = summary.vaultBalance,
+          currencyCode = summary.currency,
+          tone = MoneyTone.ON_HERO,
+          style = CoShareTextStyles.displayAmount,
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(Color.White.copy(alpha = 0.20f)),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.summary_revenue),
+              style = MaterialTheme.typography.labelMedium,
+              color = Color.White.copy(alpha = 0.78f),
+            )
+            MoneyText(
+              amount = summary.totalRevenue,
+              currencyCode = summary.currency,
+              tone = MoneyTone.ON_HERO,
+              style = MaterialTheme.typography.labelLarge,
+            )
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.summary_expenses),
+              style = MaterialTheme.typography.labelMedium,
+              color = Color.White.copy(alpha = 0.78f),
+            )
+            MoneyText(
+              amount = summary.totalExpenses,
+              currencyCode = summary.currency,
+              tone = MoneyTone.ON_HERO,
+              style = MaterialTheme.typography.labelLarge,
+            )
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.summary_net_profit),
+              style = MaterialTheme.typography.labelMedium,
+              color = Color.White.copy(alpha = 0.78f),
+            )
+            MoneyText(
+              amount = summary.netProfit,
+              currencyCode = summary.currency,
+              includeSign = true,
+              tone = MoneyTone.ON_HERO,
+              style = MaterialTheme.typography.labelLarge,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun OrganizerQuickActionsRow(
+  canManageCapitalCalls: Boolean,
+  canDistributeProfit: Boolean,
+  onCreateRound: () -> Unit,
+  onDistributeProfit: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    if (canManageCapitalCalls) {
+      CoShareCard(
+        onClick = onCreateRound,
+        modifier = Modifier.weight(1f),
+        shape = RoundedCornerShape(16.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = stringResource(R.string.summary_action_collection_round),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+    }
+    if (canDistributeProfit) {
+      CoShareCard(
+        onClick = onDistributeProfit,
+        modifier = Modifier.weight(1f),
+        shape = RoundedCornerShape(16.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = stringResource(R.string.summary_action_distribute_profit),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.project.primaryText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun HeldSubmissionsBannerCard(
+  count: Int,
+  onReviewClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(16.dp),
+    color = colors.warningSoft,
+    border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.35f)),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(14.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_warning),
+        contentDescription = null,
+        tint = colors.warning,
+        modifier = Modifier.size(20.dp),
+      )
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = stringResource(R.string.summary_held_banner_title, count),
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.Bold,
+          color = colors.textPrimary,
+        )
+        Text(
+          text = stringResource(R.string.summary_held_banner_subtitle),
+          style = MaterialTheme.typography.bodyMedium,
+          color = colors.textMuted,
+        )
+      }
+      TextButton(onClick = onReviewClick) {
+        Text(
+          text = stringResource(R.string.summary_held_banner_cta),
+          style = MaterialTheme.typography.labelLarge,
+          color = colors.warning,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun CapitalGoalProgressCard(
+  goal: SummaryGoalDisplay,
+  currency: String,
+) {
+  val colors = CoShareTheme.colors
+  CoShareCard(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(R.string.summary_capital_goal_progress).uppercase(),
+          style = MaterialTheme.typography.labelSmall,
+          color = colors.textMuted,
+        )
+        Text(
+          text = stringResource(R.string.summary_percent_format, goal.percentLabel),
+          style = MaterialTheme.typography.labelMedium.tabular(),
+          fontWeight = FontWeight.Bold,
+          color = colors.project.primaryText,
+        )
+      }
+
+      AccentProgressBar(fraction = goal.progressFraction)
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = stringResource(
+            R.string.summary_raised_format,
+            MoneyFormatter.format(goal.raisedAmount, currency),
+            MoneyFormatter.format(goal.targetAmount, currency),
+          ),
+          style = MaterialTheme.typography.bodyMedium.tabular(),
+          color = colors.textMuted,
+        )
+        if (!goal.endDateLabel.isNullOrBlank()) {
+          Text(
+            text = stringResource(R.string.summary_ends_on, goal.endDateLabel),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun CollectionRoundCard(
+  display: CapitalCallDisplay,
+  currency: String,
+  canManage: Boolean,
+  isClosing: Boolean,
+  onPayDue: () -> Unit,
+  onCloseRound: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  CoShareCard(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = "${stringResource(R.string.summary_round_label).uppercase()} #${display.roundIndex}",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.project.primaryText,
+          )
+          Text(
+            text = display.call.title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        Spacer(modifier = Modifier.size(8.dp))
+        Box(
+          modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.project.buttonGradient)
+            .clickable(role = Role.Button, onClick = onPayDue)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+          Text(
+            text = stringResource(R.string.summary_pay_due),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+          )
+        }
+      }
+
+      AccentProgressBar(fraction = display.progressFraction)
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(
+            R.string.summary_collected_format,
+            MoneyFormatter.format(display.totalCollected, currency),
+            MoneyFormatter.format(display.totalDue, currency),
+          ),
+          style = MaterialTheme.typography.bodyMedium.tabular(),
+          color = colors.textMuted,
+        )
+        Text(
+          text = stringResource(
+            R.string.summary_your_due_format,
+            MoneyFormatter.format(display.myRemainingDue, currency),
+          ),
+          style = MaterialTheme.typography.bodyMedium.tabular(),
+          fontWeight = FontWeight.SemiBold,
+          color = colors.textPrimary,
+        )
+      }
+
+      if (canManage) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.End,
+        ) {
+          Text(
+            text = stringResource(R.string.summary_close_round),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+            modifier = Modifier
+              .clip(RoundedCornerShape(8.dp))
+              .clickable(enabled = !isClosing, role = Role.Button, onClick = onCloseRound)
+              .padding(horizontal = 6.dp, vertical = 2.dp),
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun CapitalAheadBehindCard(
+  members: List<MemberSummary>,
+  currentUserId: String,
+  currency: String,
+  onRecordSettlement: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  CoShareCard(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(R.string.summary_ahead_behind_title).uppercase(),
+          style = MaterialTheme.typography.labelSmall,
+          color = colors.textMuted,
+        )
+        Text(
+          text = stringResource(R.string.summary_record_settlement),
+          style = MaterialTheme.typography.labelMedium,
+          color = colors.project.primaryText,
+          modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onRecordSettlement)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        )
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        members.forEach { member ->
+          val isMe = member.userId == currentUserId
+          val formattedGap = MoneyFormatter.format(
+            amount = member.capitalGap,
+            currency = currency,
+            includeSign = true,
+          )
+          val (badgeText, badgeBg, badgeFg) = when {
+            member.capitalGap > BigDecimal.ZERO -> Triple(
+              stringResource(R.string.summary_ahead_badge, formattedGap),
+              colors.positiveSoft,
+              colors.positive,
+            )
+            member.capitalGap < BigDecimal.ZERO -> Triple(
+              stringResource(R.string.summary_behind_badge, formattedGap),
+              colors.warningSoft,
+              colors.warning,
+            )
+            else -> Triple(
+              stringResource(R.string.summary_even_badge, MoneyFormatter.format(BigDecimal.ZERO, currency)),
+              colors.surfaceSoft,
+              colors.textMuted,
+            )
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = if (isMe) "${member.fullName} ${stringResource(R.string.details_you_tag)}" else member.fullName,
+              style = MaterialTheme.typography.bodyMedium,
+              fontWeight = FontWeight.Medium,
+              color = colors.textPrimary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f),
+            )
+            Surface(
+              shape = RoundedCornerShape(50),
+              color = badgeBg,
+            ) {
+              Text(
+                text = badgeText,
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                color = badgeFg,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun YourNetPositionCard(
+  me: MemberSummary,
+  currency: String,
+  profitSharePercent: String,
+) {
+  val colors = CoShareTheme.colors
+  CoShareCard(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Text(
+        text = stringResource(R.string.summary_your_net_position).uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.textMuted,
+      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        MoneyText(
+          amount = me.netPosition,
+          currencyCode = currency,
+          style = MaterialTheme.typography.headlineMedium,
+        )
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = colors.project.primarySoft,
+        ) {
+          Text(
+            text = stringResource(R.string.summary_profit_share_badge, profitSharePercent),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.project.primaryText,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+          )
+        }
+      }
+      CoShareDivider()
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NetMetricPair(
+          label = stringResource(R.string.summary_metric_capital),
+          amount = me.capital,
+          currency = currency,
+          modifier = Modifier.weight(1f),
+        )
+        NetMetricPair(
+          label = stringResource(R.string.summary_metric_profit_share),
+          amount = me.profitShare,
+          currency = currency,
+          modifier = Modifier.weight(1f),
+        )
+      }
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NetMetricPair(
+          label = stringResource(R.string.summary_metric_advances),
+          amount = me.advancesOwed,
+          currency = currency,
+          modifier = Modifier.weight(1f),
+        )
+        NetMetricPair(
+          label = stringResource(R.string.summary_metric_cash_held),
+          amount = me.cashHeld,
+          currency = currency,
+          modifier = Modifier.weight(1f),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun NetMetricPair(
+  label: String,
+  amount: BigDecimal,
+  currency: String,
+  modifier: Modifier = Modifier,
+) {
+  val colors = CoShareTheme.colors
+  Row(
+    modifier = modifier,
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodyMedium,
+      color = colors.textMuted,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
+    MoneyText(
+      amount = amount,
+      currencyCode = currency,
+      style = MaterialTheme.typography.labelMedium,
+    )
+  }
+}
+
+@Composable
+private fun AccentProgressBar(fraction: Float) {
+  val colors = CoShareTheme.colors
+  Box(
+    modifier = Modifier
+      .fillMaxWidth()
+      .height(8.dp)
+      .clip(RoundedCornerShape(50))
+      .background(colors.surfaceSoft),
+  ) {
+    if (fraction > 0f) {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth(fraction.coerceIn(0f, 1f))
+          .height(8.dp)
+          .clip(RoundedCornerShape(50))
+          .background(colors.project.buttonGradient),
+      )
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LedgerFeedTab(
+  uiState: ProjectDashboardUiState,
+  onAction: (ProjectDashboardAction) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Column(modifier = Modifier.fillMaxSize()) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .background(colors.header)
+        .padding(horizontal = 16.dp, vertical = 10.dp),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      CoShareFilterPillTrigger(
+        label = timeFilterLabel(uiState.feedFilter.timePeriod),
+        isActive = uiState.feedFilter.timePeriod != FeedTimePeriod.THIS_MONTH,
+        onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TIME)) },
+        modifier = Modifier.weight(1f),
+      )
+      CoShareFilterPillTrigger(
+        label = partnerFilterLabel(uiState),
+        isActive = uiState.feedFilter.memberUserId != null,
+        onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.PERSON)) },
+        modifier = Modifier.weight(1f),
+      )
+      CoShareFilterPillTrigger(
+        label = entryTypeFilterLabel(uiState.feedFilter.entryType),
+        isActive = uiState.feedFilter.entryType != null,
+        onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TYPE)) },
+        modifier = Modifier.weight(1f),
+      )
+    }
+    CoShareDivider()
+
+    PullToRefreshBox(
+      isRefreshing = uiState.isRefreshing,
+      onRefresh = { onAction(ProjectDashboardAction.Refresh) },
+      modifier = Modifier.weight(1f),
+    ) {
+      if (uiState.isFeedLoading && uiState.feedEntries.isEmpty() && uiState.pendingOutboxEntries.isEmpty()) {
+        FeedSkeleton()
+      } else {
+        LazyColumn(
+          modifier = Modifier.fillMaxSize(),
+          contentPadding = PaddingValues(14.dp),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          if (uiState.isFeedOfflineFallback) {
+            item(key = "offline_notice") {
+              Text(
+                text = stringResource(R.string.home_offline_cache_notice),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textMuted,
+                modifier = Modifier.padding(horizontal = 4.dp),
+              )
+            }
+          }
+
+          if (uiState.pendingOutboxEntries.isNotEmpty()) {
+            item(key = "pending_sync_card") {
+              PendingOutboxSection(
+                entries = uiState.pendingOutboxEntries,
+                currency = uiState.currency,
+                onRetry = { onAction(ProjectDashboardAction.RetryOutboxEntry(it)) },
+                onDiscard = { onAction(ProjectDashboardAction.DiscardOutboxEntry(it)) },
+              )
+            }
+          }
+
+          item(key = "subtotal_and_view_mode") {
+            FeedSubtotalRow(
+              totalIn = uiState.feedTotalIn,
+              totalOut = uiState.feedTotalOut,
+              currency = uiState.currency,
+              viewMode = uiState.feedViewMode,
+              onSelectViewMode = { onAction(ProjectDashboardAction.SelectFeedViewMode(it)) },
+            )
+          }
+
+          if (uiState.feedEntries.isEmpty()) {
+            item(key = "feed_empty") {
+              EmptyStateView(
+                title = stringResource(R.string.feed_empty_title),
+                message = stringResource(R.string.feed_empty_desc),
+              )
+            }
+          } else if (uiState.feedViewMode == FeedViewMode.MEMO) {
+            item(key = "memo_register_card") {
+              MemoRegisterCard(
+                entries = uiState.feedEntries,
+                currency = uiState.currency,
+                onEntryClick = { onAction(ProjectDashboardAction.OpenEntryDetail(it)) },
+              )
+            }
+          } else {
+            items(uiState.feedEntries, key = { it.id }) { entry ->
+              FeedEntryDetailCard(
+                entry = entry,
+                currency = uiState.currency,
+                onClick = { onAction(ProjectDashboardAction.OpenEntryDetail(entry.id)) },
+              )
+            }
+          }
+
+          if (uiState.feedHasMore) {
+            item(key = "load_more_feed") {
+              CoShareOutlinedButton(
+                onClick = { onAction(ProjectDashboardAction.LoadMoreFeed) },
+                enabled = !uiState.isLoadingMoreFeed,
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Text(
+                  text = stringResource(R.string.feed_load_more),
+                  style = MaterialTheme.typography.labelLarge,
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun PendingOutboxSection(
+  entries: List<LedgerEntry>,
+  currency: String,
+  onRetry: (String) -> Unit,
+  onDiscard: (String) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(16.dp),
+    color = colors.warningSoft,
+    border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.3f)),
+  ) {
+    Column(
+      modifier = Modifier.padding(14.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Text(
+        text = stringResource(R.string.feed_pending_sync_banner, entries.size),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = colors.textPrimary,
+      )
+      entries.forEach { entry ->
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+              text = entry.description,
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textPrimary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            SyncStatusBadge(status = entry.syncStatus)
+            if (!entry.outboxErrorMessage.isNullOrBlank()) {
+              Text(
+                text = entry.outboxErrorMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.negative,
+              )
+            }
+          }
+          Spacer(modifier = Modifier.size(8.dp))
+          Column(horizontalAlignment = Alignment.End) {
+            MoneyText(
+              amount = entry.amount,
+              currencyCode = currency,
+              style = MaterialTheme.typography.labelMedium,
+            )
+            entry.idempotencyKey?.let { key ->
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                  text = stringResource(R.string.feed_pending_sync_retry),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = colors.project.primaryText,
+                  modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(role = Role.Button) { onRetry(key) }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+                if (entry.syncStatus == SyncStatus.FAILED) {
+                  Text(
+                    text = stringResource(R.string.feed_pending_sync_discard),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.negative,
+                    modifier = Modifier
+                      .clip(RoundedCornerShape(6.dp))
+                      .clickable(role = Role.Button) { onDiscard(key) }
+                      .padding(horizontal = 4.dp, vertical = 2.dp),
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun FeedSubtotalRow(
+  totalIn: BigDecimal,
+  totalOut: BigDecimal,
+  currency: String,
+  viewMode: FeedViewMode,
+  onSelectViewMode: (FeedViewMode) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  CoShareCard(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(14.dp),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 14.dp, vertical = 9.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Row(
+        modifier = Modifier.weight(1f),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Text(
+          text = stringResource(R.string.feed_subtotal_in, MoneyFormatter.format(totalIn, currency)),
+          style = MaterialTheme.typography.labelMedium.tabular(),
+          color = colors.project.primaryText,
+        )
+        Text(
+          text = stringResource(R.string.feed_subtotal_out, MoneyFormatter.format(totalOut, currency)),
+          style = MaterialTheme.typography.labelMedium.tabular(),
+          color = colors.negative,
+        )
+      }
+
+      Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = colors.surfaceSoft,
+        border = BorderStroke(1.dp, colors.surfaceBorder),
+      ) {
+        Row(modifier = Modifier.padding(2.dp)) {
+          val isMemo = viewMode == FeedViewMode.MEMO
+          ViewModeChip(
+            label = stringResource(R.string.feed_view_memo),
+            selected = isMemo,
+            onClick = { onSelectViewMode(FeedViewMode.MEMO) },
+          )
+          ViewModeChip(
+            label = stringResource(R.string.feed_view_cards),
+            selected = !isMemo,
+            onClick = { onSelectViewMode(FeedViewMode.CARDS) },
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ViewModeChip(
+  label: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    onClick = onClick,
+    shape = RoundedCornerShape(8.dp),
+    color = if (selected) colors.card else Color.Transparent,
+    shadowElevation = if (selected) 1.dp else 0.dp,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelMedium,
+      fontWeight = FontWeight.SemiBold,
+      color = if (selected) colors.textPrimary else colors.textMuted,
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+  }
+}
+
+@Composable
+private fun MemoRegisterCard(
+  entries: List<LedgerEntry>,
+  currency: String,
+  onEntryClick: (String) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  CoShareCard(modifier = Modifier.fillMaxWidth()) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 14.dp, vertical = 9.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = stringResource(R.string.feed_memo_header_left).uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.textSubtle,
+      )
+      Text(
+        text = stringResource(R.string.feed_memo_header_right).uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.textSubtle,
+      )
+    }
+    CoShareDivider()
+
+    entries.forEachIndexed { index, entry ->
+      val struck = entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL
+      val presentation = entryDisplayMeta(entry)
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clickable(role = Role.Button) { onEntryClick(entry.id) }
+          .alpha(if (struck) 0.55f else 1f)
+          .padding(horizontal = 14.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        DirectionIconBadge(entry = entry)
+        Column(modifier = Modifier.weight(1f)) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Text(
+              text = entry.description,
+              style = MaterialTheme.typography.labelMedium.copy(
+                textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
+              ),
+              fontWeight = FontWeight.SemiBold,
+              color = colors.textPrimary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f, fill = false),
+            )
+            if (!entry.photoKey.isNullOrBlank()) {
+              Box(
+                modifier = Modifier
+                  .size(6.dp)
+                  .clip(CircleShape)
+                  .background(colors.project.primary),
+              )
+            }
+            if (entry.reviewFlag == "vault_overdrawn") {
+              Box(
+                modifier = Modifier
+                  .size(6.dp)
+                  .clip(CircleShape)
+                  .background(colors.warning),
+              )
+            }
+          }
+          Text(
+            text = "${entry.occurredOn.format(ENTRY_DATE_FORMATTER)} · ${entry.createdByName} · ${presentation.tagLabel}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        MoneyText(
+          amount = presentation.signedAmount,
+          currencyCode = currency,
+          includeSign = presentation.includeSign,
+          tone = presentation.tone,
+          style = MaterialTheme.typography.labelMedium,
+        )
+      }
+      if (index < entries.lastIndex) {
+        CoShareDivider()
+      }
+    }
+  }
+}
+
+@Composable
+private fun FeedEntryDetailCard(
+  entry: LedgerEntry,
+  currency: String,
+  onClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val struck = entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL
+  val presentation = entryDisplayMeta(entry)
+  CoShareCard(
+    onClick = onClick,
+    modifier = Modifier
+      .fillMaxWidth()
+      .alpha(if (struck) 0.65f else 1f),
+  ) {
+    Column(
+      modifier = Modifier.padding(14.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+      ) {
+        Row(
+          modifier = Modifier.weight(1f),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          DirectionIconBadge(entry = entry)
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = entry.description,
+              style = MaterialTheme.typography.titleSmall.copy(
+                textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
+              ),
+              color = colors.textPrimary,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = "${entry.createdByName} · ${presentation.tagLabel}",
+              style = MaterialTheme.typography.bodyMedium,
+              color = colors.textMuted,
+            )
+          }
+        }
+        Spacer(modifier = Modifier.size(8.dp))
+        MoneyText(
+          amount = presentation.signedAmount,
+          currencyCode = currency,
+          includeSign = presentation.includeSign,
+          tone = presentation.tone,
+          style = MaterialTheme.typography.titleSmall,
+        )
+      }
+      CoShareDivider()
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        val dateText = entry.occurredOn.format(ENTRY_DATE_FORMATTER) +
+          if (!entry.photoKey.isNullOrBlank()) stringResource(R.string.feed_card_receipt_tag) else ""
+        Text(
+          text = dateText,
+          style = MaterialTheme.typography.bodyMedium,
+          color = colors.textSubtle,
+        )
+        Text(
+          text = stringResource(R.string.feed_card_view_details),
+          style = MaterialTheme.typography.labelMedium,
+          color = colors.project.primaryText,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun DirectionIconBadge(entry: LedgerEntry) {
+  val colors = CoShareTheme.colors
+  val isVoid = entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL
+  val (iconRes, bg, fg) = when {
+    isVoid -> Triple(R.drawable.ic_close_small, colors.surfaceSoft, colors.textSubtle)
+    entry.entryType == LedgerEntryType.CAPITAL_DEPOSIT || entry.entryType == LedgerEntryType.INCOME ->
+      Triple(R.drawable.ic_arrow_down, colors.project.primarySoft, colors.project.primaryText)
+    entry.entryType == LedgerEntryType.EXPENSE ||
+      entry.entryType == LedgerEntryType.ADVANCE_REPAYMENT ||
+      entry.entryType == LedgerEntryType.PROFIT_DISTRIBUTION ->
+      Triple(R.drawable.ic_arrow_up, colors.negativeSoft, colors.negative)
+    else -> Triple(R.drawable.ic_swap, colors.surfaceSoft, colors.textMuted)
+  }
+
+  Box(
+    modifier = Modifier
+      .size(30.dp)
+      .clip(RoundedCornerShape(10.dp))
+      .background(bg),
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      painter = painterResource(iconRes),
+      contentDescription = null,
+      tint = fg,
+      modifier = Modifier.size(15.dp),
+    )
+  }
+}
+
+private data class EntryDisplayMeta(
+  val tagLabel: String,
+  val signedAmount: BigDecimal,
+  val includeSign: Boolean,
+  val tone: MoneyTone,
+)
+
+@Composable
+private fun entryDisplayMeta(entry: LedgerEntry): EntryDisplayMeta {
+  val voided = entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL
+  val tag = when {
+    voided -> stringResource(R.string.feed_tag_voided)
+    entry.entryType == LedgerEntryType.CAPITAL_DEPOSIT -> stringResource(R.string.feed_custody_vault)
+    entry.entryType == LedgerEntryType.HANDOVER -> stringResource(R.string.feed_tag_handover)
+    entry.entryType == LedgerEntryType.ADVANCE_REPAYMENT ||
+      entry.entryType == LedgerEntryType.ADVANCE_TO_CAPITAL -> stringResource(R.string.feed_tag_payback)
+    entry.entryType == LedgerEntryType.CAPITAL_SETTLEMENT -> stringResource(R.string.feed_tag_settlement)
+    entry.entryType == LedgerEntryType.PROFIT_DISTRIBUTION -> stringResource(R.string.feed_tag_profit)
+    entry.custody == CustodyType.VAULT -> stringResource(R.string.feed_custody_vault)
+    entry.custody == CustodyType.PERSONAL -> stringResource(R.string.feed_custody_pocket)
+    entry.custody == CustodyType.HELD_CASH -> stringResource(R.string.feed_custody_held)
+    else -> stringResource(R.string.feed_custody_vault)
+  }
+
+  return when {
+    voided -> EntryDisplayMeta(tag, entry.amount, false, MoneyTone.VOIDED)
+    entry.entryType == LedgerEntryType.CAPITAL_DEPOSIT ->
+      EntryDisplayMeta(tag, entry.amount, true, MoneyTone.PROJECT_ACCENT)
+    entry.entryType == LedgerEntryType.INCOME ->
+      EntryDisplayMeta(tag, entry.amount, true, MoneyTone.POSITIVE)
+    entry.entryType == LedgerEntryType.EXPENSE ||
+      entry.entryType == LedgerEntryType.ADVANCE_REPAYMENT ||
+      entry.entryType == LedgerEntryType.PROFIT_DISTRIBUTION ->
+      EntryDisplayMeta(tag, entry.amount.negate(), true, MoneyTone.NEGATIVE)
+    else -> EntryDisplayMeta(tag, entry.amount, false, MoneyTone.DEFAULT)
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FeedFilterPickers(
+  uiState: ProjectDashboardUiState,
+  onAction: (ProjectDashboardAction) -> Unit,
+) {
+  when (uiState.activeFeedMenu) {
+    FeedFilterMenu.TIME -> {
+      CoShareBottomSheetPicker(
+        title = stringResource(R.string.feed_picker_time),
+        options = listOf(
+          PickerOption(FeedTimePeriod.TODAY, stringResource(R.string.feed_filter_today)),
+          PickerOption(FeedTimePeriod.THIS_WEEK, stringResource(R.string.feed_filter_week)),
+          PickerOption(FeedTimePeriod.THIS_MONTH, stringResource(R.string.feed_filter_month)),
+          PickerOption(FeedTimePeriod.ALL_TIME, stringResource(R.string.feed_filter_all_time)),
+          PickerOption(FeedTimePeriod.CUSTOM, stringResource(R.string.feed_filter_custom)),
+        ),
+        selectedKey = uiState.feedFilter.timePeriod,
+        onSelect = { onAction(ProjectDashboardAction.SelectFeedTimePeriod(it)) },
+        onDismiss = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(null)) },
+      )
+    }
+    FeedFilterMenu.PERSON -> {
+      val options = buildList<PickerOption<String?>> {
+        add(PickerOption(null, stringResource(R.string.feed_filter_everyone)))
+        if (uiState.currentUserId.isNotBlank()) {
+          add(PickerOption(uiState.currentUserId, stringResource(R.string.feed_filter_my_entries)))
+        }
+        uiState.partnerFilterOptions
+          .filter { it.userId != uiState.currentUserId }
+          .forEach { add(PickerOption(it.userId, it.fullName)) }
+      }
+      CoShareBottomSheetPicker(
+        title = stringResource(R.string.feed_picker_partner),
+        options = options,
+        selectedKey = uiState.feedFilter.memberUserId,
+        onSelect = { onAction(ProjectDashboardAction.SelectFeedPartner(it)) },
+        onDismiss = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(null)) },
+      )
+    }
+    FeedFilterMenu.TYPE -> {
+      CoShareBottomSheetPicker(
+        title = stringResource(R.string.feed_picker_type),
+        options = listOf<PickerOption<LedgerEntryType?>>(
+          PickerOption(null, stringResource(R.string.feed_filter_all_types)),
+          PickerOption(LedgerEntryType.CAPITAL_DEPOSIT, stringResource(R.string.feed_filter_deposits)),
+          PickerOption(LedgerEntryType.EXPENSE, stringResource(R.string.feed_filter_expenses)),
+          PickerOption(LedgerEntryType.INCOME, stringResource(R.string.feed_filter_sales)),
+          PickerOption(LedgerEntryType.HANDOVER, stringResource(R.string.feed_filter_handovers)),
+        ),
+        selectedKey = uiState.feedFilter.entryType,
+        onSelect = { onAction(ProjectDashboardAction.SelectFeedEntryType(it)) },
+        onDismiss = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(null)) },
+      )
+    }
+    null -> Unit
+  }
+
+  if (uiState.showCustomDatePicker) {
+    val rangeState = rememberDateRangePickerState()
+    DatePickerDialog(
+      onDismissRequest = { onAction(ProjectDashboardAction.DismissCustomDatePicker) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            val start = rangeState.selectedStartDateMillis?.let {
+              Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+            }
+            val end = rangeState.selectedEndDateMillis?.let {
+              Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+            } ?: start
+            onAction(ProjectDashboardAction.ApplyCustomDateRange(start, end))
+          },
+        ) {
+          Text(stringResource(R.string.common_done))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { onAction(ProjectDashboardAction.DismissCustomDatePicker) }) {
+          Text(stringResource(R.string.common_cancel))
+        }
+      },
+    ) {
+      DateRangePicker(state = rangeState, modifier = Modifier.height(420.dp))
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CreateCollectionRoundSheet(
+  uiState: ProjectDashboardUiState,
+  onAction: (ProjectDashboardAction) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  var showDueDatePicker by remember { mutableStateOf(false) }
+
+  ModalBottomSheet(
+    onDismissRequest = { onAction(ProjectDashboardAction.DismissCreateRoundSheet) },
+    containerColor = colors.card,
+    contentColor = colors.textPrimary,
+    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 20.dp)
+        .padding(bottom = 28.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      Text(
+        text = stringResource(R.string.summary_round_sheet_title),
+        style = MaterialTheme.typography.titleMedium,
+        color = colors.textPrimary,
+      )
+
+      CoShareTextField(
+        label = stringResource(R.string.summary_round_title_label),
+        value = uiState.roundTitleInput,
+        onValueChange = { onAction(ProjectDashboardAction.UpdateRoundTitle(it)) },
+        placeholder = stringResource(R.string.summary_round_title_placeholder),
+        errorText = uiState.roundTitleError?.asString(),
+      )
+
+      CoShareTextField(
+        label = stringResource(R.string.summary_round_amount_label, uiState.currency),
+        value = uiState.roundAmountInput,
+        onValueChange = { onAction(ProjectDashboardAction.UpdateRoundAmount(it)) },
+        placeholder = "5000",
+        errorText = uiState.roundAmountError?.asString(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+      )
+
+      CoShareOutlinedButton(
+        onClick = { showDueDatePicker = true },
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Text(
+          text = uiState.roundDueOn?.format(ENTRY_DATE_FORMATTER)
+            ?: stringResource(R.string.summary_round_due_date_label),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+
+      CoSharePrimaryButton(
+        text = stringResource(R.string.summary_round_submit),
+        onClick = { onAction(ProjectDashboardAction.SubmitCreateRound) },
+        isLoading = uiState.isCreatingRound,
+        useProjectAccent = true,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
+  }
+
+  if (showDueDatePicker) {
+    val pickerState = rememberDatePickerState()
+    DatePickerDialog(
+      onDismissRequest = { showDueDatePicker = false },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            val picked = pickerState.selectedDateMillis?.let {
+              Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+            }
+            onAction(ProjectDashboardAction.UpdateRoundDueOn(picked))
+            showDueDatePicker = false
+          },
+        ) {
+          Text(stringResource(R.string.common_done))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showDueDatePicker = false }) {
+          Text(stringResource(R.string.common_cancel))
+        }
+      },
+    ) {
+      DatePicker(state = pickerState)
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HeldSubmissionsSheet(
+  uiState: ProjectDashboardUiState,
+  onAction: (ProjectDashboardAction) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  ModalBottomSheet(
+    onDismissRequest = { onAction(ProjectDashboardAction.DismissHeldSubmissionsSheet) },
+    containerColor = colors.card,
+    contentColor = colors.textPrimary,
+    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 20.dp)
+        .padding(bottom = 28.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Text(
+        text = stringResource(R.string.summary_held_sheet_title),
+        style = MaterialTheme.typography.titleMedium,
+        color = colors.textPrimary,
+      )
+      uiState.pendingHeldSubmissions.forEach { sub ->
+        CoShareCard(modifier = Modifier.fillMaxWidth()) {
+          Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = sub.description,
+                  style = MaterialTheme.typography.titleSmall,
+                  color = colors.textPrimary,
+                )
+                Text(
+                  text = "${sub.submittedByName} · ${holdReasonLabel(sub)}",
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = colors.textMuted,
+                )
+              }
+              MoneyText(
+                amount = sub.amount,
+                currencyCode = uiState.currency,
+                style = MaterialTheme.typography.titleSmall,
+              )
+            }
+
+            if (uiState.canApproveHeld) {
+              val busy = uiState.decidingSubmissionId == sub.id
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                CoShareOutlinedButton(
+                  onClick = { onAction(ProjectDashboardAction.DecideHeldSubmission(sub.id, false)) },
+                  enabled = !busy,
+                  modifier = Modifier.weight(1f),
+                ) {
+                  Text(stringResource(R.string.summary_held_decline), style = MaterialTheme.typography.labelLarge)
+                }
+                CoSharePrimaryButton(
+                  text = stringResource(R.string.summary_held_approve),
+                  onClick = { onAction(ProjectDashboardAction.DecideHeldSubmission(sub.id, true)) },
+                  enabled = !busy,
+                  isLoading = busy,
+                  useProjectAccent = true,
+                  modifier = Modifier.weight(1f),
+                )
+              }
+            } else {
+              SyncStatusBadge(status = SyncStatus.HELD_FOR_APPROVAL)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ChatPlaceholderTab() {
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(24.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    EmptyStateView(
+      title = stringResource(R.string.dashboard_chat_coming_soon_title),
+      message = stringResource(R.string.dashboard_chat_coming_soon_desc),
+    )
+  }
+}
+
+@Composable
+private fun holdReasonLabel(sub: HeldSubmission): String = when (sub.holdReason) {
+  "project_archived" -> stringResource(R.string.summary_held_reason_archived)
+  else -> stringResource(R.string.summary_held_reason_inactive)
+}
+
+@Composable
+private fun timeFilterLabel(period: FeedTimePeriod): String = when (period) {
+  FeedTimePeriod.TODAY -> stringResource(R.string.feed_filter_today)
+  FeedTimePeriod.THIS_WEEK -> stringResource(R.string.feed_filter_week)
+  FeedTimePeriod.THIS_MONTH -> stringResource(R.string.feed_filter_month)
+  FeedTimePeriod.ALL_TIME -> stringResource(R.string.feed_filter_all_time)
+  FeedTimePeriod.CUSTOM -> stringResource(R.string.feed_filter_custom)
+}
+
+@Composable
+private fun partnerFilterLabel(uiState: ProjectDashboardUiState): String {
+  val selectedId = uiState.feedFilter.memberUserId ?: return stringResource(R.string.feed_filter_everyone)
+  if (selectedId == uiState.currentUserId) return stringResource(R.string.feed_filter_my_entries)
+  return uiState.partnerFilterOptions.firstOrNull { it.userId == selectedId }?.fullName
+    ?: stringResource(R.string.feed_filter_everyone)
+}
+
+@Composable
+private fun entryTypeFilterLabel(type: LedgerEntryType?): String = when (type) {
+  null -> stringResource(R.string.feed_filter_all_types)
+  LedgerEntryType.CAPITAL_DEPOSIT -> stringResource(R.string.feed_filter_deposits)
+  LedgerEntryType.EXPENSE -> stringResource(R.string.feed_filter_expenses)
+  LedgerEntryType.INCOME -> stringResource(R.string.feed_filter_sales)
+  LedgerEntryType.HANDOVER -> stringResource(R.string.feed_filter_handovers)
+  else -> stringResource(R.string.feed_filter_all_types)
+}
+
+@Composable
+private fun SummaryHubSkeleton() {
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    ShimmerBox(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(156.dp),
+      shape = RoundedCornerShape(24.dp),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+      ShimmerBox(modifier = Modifier.weight(1f).height(44.dp), shape = RoundedCornerShape(16.dp))
+      ShimmerBox(modifier = Modifier.weight(1f).height(44.dp), shape = RoundedCornerShape(16.dp))
+    }
+    ShimmerBox(modifier = Modifier.fillMaxWidth().height(92.dp), shape = RoundedCornerShape(16.dp))
+    ShimmerBox(modifier = Modifier.fillMaxWidth().height(124.dp), shape = RoundedCornerShape(16.dp))
+  }
+}
+
+@Composable
+private fun FeedSkeleton() {
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .padding(14.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    ShimmerBox(modifier = Modifier.fillMaxWidth().height(42.dp), shape = RoundedCornerShape(14.dp))
+    repeat(5) {
+      ShimmerBox(modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(14.dp))
+    }
+  }
+}
+
+private val ENTRY_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd MMM", Locale.US)
+
+@PreviewLightDark
+@Composable
+private fun ProjectDashboardSummaryPreview() {
+  val sampleState = samplePreviewDashboardState(DashboardTab.SUMMARY)
+  CoShareTheme(accentHex = sampleState.colorHex) {
+    ProjectDashboardScreen(
+      uiState = sampleState,
+      onAction = {},
+      onBackClick = {},
+      snackbarHostState = remember { SnackbarHostState() },
+    )
+  }
+}
+
+@PreviewLightDark
+@Composable
+private fun ProjectDashboardFeedPreview() {
+  val sampleState = samplePreviewDashboardState(DashboardTab.FEED)
+  CoShareTheme(accentHex = sampleState.colorHex) {
+    ProjectDashboardScreen(
+      uiState = sampleState,
+      onAction = {},
+      onBackClick = {},
+      snackbarHostState = remember { SnackbarHostState() },
+    )
+  }
+}
+
+private fun samplePreviewDashboardState(tab: DashboardTab): ProjectDashboardUiState {
+  val members = listOf(
+    MemberSummary(
+      memberId = "m-1",
+      userId = "u-1",
+      fullName = "Tanvir Rahman",
+      avatarUrl = null,
+      status = MembershipStatus.ACTIVE,
+      roleName = "Organizer",
+      capital = BigDecimal("21500.00"),
+      profitShare = BigDecimal("3700.00"),
+      drawings = BigDecimal.ZERO,
+      advancesOwed = BigDecimal("1200.00"),
+      cashHeld = BigDecimal.ZERO,
+      netPosition = BigDecimal("26400.00"),
+      capitalGap = BigDecimal("1500.00"),
+    ),
+    MemberSummary(
+      memberId = "m-2",
+      userId = "u-2",
+      fullName = "Rahim Uddin",
+      avatarUrl = null,
+      status = MembershipStatus.ACTIVE,
+      roleName = "Partner",
+      capital = BigDecimal("20000.00"),
+      profitShare = BigDecimal("3400.00"),
+      drawings = BigDecimal.ZERO,
+      advancesOwed = BigDecimal.ZERO,
+      cashHeld = BigDecimal.ZERO,
+      netPosition = BigDecimal("23400.00"),
+      capitalGap = BigDecimal.ZERO,
+    ),
+    MemberSummary(
+      memberId = "m-3",
+      userId = "u-3",
+      fullName = "Karim Mia",
+      avatarUrl = null,
+      status = MembershipStatus.ACTIVE,
+      roleName = "Partner",
+      capital = BigDecimal("18500.00"),
+      profitShare = BigDecimal("3100.00"),
+      drawings = BigDecimal.ZERO,
+      advancesOwed = BigDecimal.ZERO,
+      cashHeld = BigDecimal.ZERO,
+      netPosition = BigDecimal("21600.00"),
+      capitalGap = BigDecimal("-1500.00"),
+    ),
+  )
+  val call = CapitalCall(
+    id = "cc-1",
+    projectId = "p-1",
+    title = "Feed & Fertilizer Call",
+    amountPerMember = BigDecimal("5000.00"),
+    dueOn = LocalDate.of(2026, 12, 15),
+    status = CapitalCallStatus.OPEN,
+    createdBy = "u-1",
+    createdAt = Instant.EPOCH,
+    members = listOf(
+      CapitalCallMemberDue("u-1", "Tanvir Rahman", null, BigDecimal("21500"), BigDecimal("6500"), BigDecimal("3000"), BigDecimal("3500")),
+      CapitalCallMemberDue("u-2", "Rahim Uddin", null, BigDecimal("20000"), BigDecimal("13500"), BigDecimal("10000"), BigDecimal("3500")),
+    ),
+  )
+  val entries = listOf(
+    LedgerEntry(
+      id = "e-1",
+      projectId = "p-1",
+      entryType = LedgerEntryType.CAPITAL_DEPOSIT,
+      custody = CustodyType.VAULT,
+      description = "Capital Deposit · Round #2",
+      occurredOn = LocalDate.of(2026, 12, 5),
+      photoKey = "receipts/1.jpg",
+      capitalCallId = "cc-1",
+      createdBy = "u-1",
+      createdByName = "Tanvir",
+      attributedMemberId = "u-1",
+      attributedMemberName = "Tanvir",
+      clientRecordedAt = Instant.EPOCH,
+      createdAt = Instant.EPOCH,
+      reversesEntryId = null,
+      reversedByEntryId = null,
+      reversalReason = null,
+      reviewFlag = null,
+      isVoided = false,
+      amount = BigDecimal("4000.00"),
+    ),
+    LedgerEntry(
+      id = "e-2",
+      projectId = "p-1",
+      entryType = LedgerEntryType.EXPENSE,
+      custody = CustodyType.PERSONAL,
+      description = "Urea Fertilizer (4 bags)",
+      occurredOn = LocalDate.of(2026, 12, 4),
+      photoKey = "receipts/2.jpg",
+      capitalCallId = null,
+      createdBy = "u-2",
+      createdByName = "Rahim",
+      attributedMemberId = "u-2",
+      attributedMemberName = "Rahim",
+      clientRecordedAt = Instant.EPOCH,
+      createdAt = Instant.EPOCH,
+      reversesEntryId = null,
+      reversedByEntryId = null,
+      reversalReason = null,
+      reviewFlag = null,
+      isVoided = false,
+      amount = BigDecimal("1200.00"),
+    ),
+    LedgerEntry(
+      id = "e-3",
+      projectId = "p-1",
+      entryType = LedgerEntryType.INCOME,
+      custody = CustodyType.HELD_CASH,
+      description = "Harvest Batch A Sale",
+      occurredOn = LocalDate.of(2026, 12, 4),
+      photoKey = null,
+      capitalCallId = null,
+      createdBy = "u-3",
+      createdByName = "Karim",
+      attributedMemberId = "u-3",
+      attributedMemberName = "Karim",
+      clientRecordedAt = Instant.EPOCH,
+      createdAt = Instant.EPOCH,
+      reversesEntryId = null,
+      reversedByEntryId = null,
+      reversalReason = null,
+      reviewFlag = null,
+      isVoided = false,
+      amount = BigDecimal("12000.00"),
+    ),
+  )
+  return ProjectDashboardUiState(
+    projectId = "p-1",
+    projectName = "Bogra Agro Batch 01",
+    currency = "BDT",
+    colorHex = "#0891B2",
+    memberCount = 4,
+    roleName = "Organizer",
+    isOrganizer = true,
+    canManageCapitalCalls = true,
+    canDistributeProfit = true,
+    canApproveHeld = true,
+    currentUserId = "u-1",
+    activeTab = tab,
+    isSummaryLoading = false,
+    summary = ProjectSummary(
+      projectId = "p-1",
+      currency = "BDT",
+      vaultBalance = BigDecimal("48500.00"),
+      isVaultDeficit = false,
+      totalCapital = BigDecimal("78500.00"),
+      targetCapital = BigDecimal("100000.00"),
+      totalRevenue = BigDecimal("32000.00"),
+      totalExpenses = BigDecimal("18500.00"),
+      netProfit = BigDecimal("13500.00"),
+      averageActiveCapital = BigDecimal("20000.00"),
+      members = members,
+    ),
+    mySummary = members.first(),
+    myProfitSharePercentLabel = "27.5",
+    goalDisplay = SummaryGoalDisplay(
+      targetAmount = BigDecimal("100000.00"),
+      raisedAmount = BigDecimal("78500.00"),
+      progressFraction = 0.785f,
+      percentLabel = "78.5",
+      endDateLabel = "30 Apr 2027",
+    ),
+    openCapitalCalls = listOf(
+      CapitalCallDisplay(
+        call = call,
+        roundIndex = 2,
+        totalCollected = BigDecimal("13000.00"),
+        totalDue = BigDecimal("20000.00"),
+        progressFraction = 0.65f,
+        myRemainingDue = BigDecimal("3500.00"),
+      ),
+    ),
+    isFeedLoading = false,
+    feedEntries = entries,
+    feedTotalIn = BigDecimal("16000.00"),
+    feedTotalOut = BigDecimal("1200.00"),
+  )
+}

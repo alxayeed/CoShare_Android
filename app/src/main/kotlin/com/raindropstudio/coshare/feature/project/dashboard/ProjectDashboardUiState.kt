@@ -1,0 +1,139 @@
+package com.raindropstudio.coshare.feature.project.dashboard
+
+import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.domain.model.CapitalCall
+import com.raindropstudio.coshare.domain.model.FeedTimePeriod
+import com.raindropstudio.coshare.domain.model.HeldSubmission
+import com.raindropstudio.coshare.domain.model.LedgerEntry
+import com.raindropstudio.coshare.domain.model.LedgerEntryType
+import com.raindropstudio.coshare.domain.model.LedgerFeedFilter
+import com.raindropstudio.coshare.domain.model.MemberSummary
+import com.raindropstudio.coshare.domain.model.ProjectSummary
+import java.math.BigDecimal
+import java.time.LocalDate
+
+enum class DashboardTab(val wireKey: String) {
+  FEED("feed"),
+  SUMMARY("summary"),
+  CHAT("chat");
+
+  companion object {
+    fun fromKey(key: String?): DashboardTab =
+      entries.firstOrNull { it.wireKey.equals(key, ignoreCase = true) } ?: SUMMARY
+  }
+}
+
+enum class FeedViewMode {
+  MEMO,
+  CARDS,
+}
+
+enum class FeedFilterMenu {
+  TIME,
+  PERSON,
+  TYPE,
+}
+
+data class PartnerFilterItem(
+  val userId: String,
+  val fullName: String,
+)
+
+data class SummaryGoalDisplay(
+  val targetAmount: BigDecimal,
+  val raisedAmount: BigDecimal,
+  val progressFraction: Float,
+  val percentLabel: String,
+  val endDateLabel: String?,
+)
+
+data class CapitalCallDisplay(
+  val call: CapitalCall,
+  val roundIndex: Int,
+  val totalCollected: BigDecimal,
+  val totalDue: BigDecimal,
+  val progressFraction: Float,
+  val myRemainingDue: BigDecimal,
+)
+
+data class ProjectDashboardUiState(
+  val projectId: String = "",
+  val projectName: String = "",
+  val currency: String = "BDT",
+  val colorHex: String? = null,
+  val memberCount: Int = 0,
+  val roleName: String = "",
+  val isOrganizer: Boolean = false,
+  val canManageCapitalCalls: Boolean = false,
+  val canDistributeProfit: Boolean = false,
+  val canApproveHeld: Boolean = false,
+  val currentUserId: String = "",
+  val activeTab: DashboardTab = DashboardTab.SUMMARY,
+  val isRefreshing: Boolean = false,
+  val isSummaryLoading: Boolean = true,
+  val summary: ProjectSummary? = null,
+  val mySummary: MemberSummary? = null,
+  val myProfitSharePercentLabel: String = "0.0",
+  val goalDisplay: SummaryGoalDisplay? = null,
+  val openCapitalCalls: List<CapitalCallDisplay> = emptyList(),
+  val pendingHeldSubmissions: List<HeldSubmission> = emptyList(),
+  val isFeedLoading: Boolean = true,
+  val isLoadingMoreFeed: Boolean = false,
+  val isFeedOfflineFallback: Boolean = false,
+  val feedFilter: LedgerFeedFilter = LedgerFeedFilter(),
+  val feedViewMode: FeedViewMode = FeedViewMode.MEMO,
+  val activeFeedMenu: FeedFilterMenu? = null,
+  val showCustomDatePicker: Boolean = false,
+  val feedEntries: List<LedgerEntry> = emptyList(),
+  val pendingOutboxEntries: List<LedgerEntry> = emptyList(),
+  val feedTotalIn: BigDecimal = BigDecimal.ZERO,
+  val feedTotalOut: BigDecimal = BigDecimal.ZERO,
+  val feedHasMore: Boolean = false,
+  val partnerFilterOptions: List<PartnerFilterItem> = emptyList(),
+  val showCreateRoundSheet: Boolean = false,
+  val roundTitleInput: String = "",
+  val roundAmountInput: String = "",
+  val roundDueOn: LocalDate? = null,
+  val roundTitleError: UiText? = null,
+  val roundAmountError: UiText? = null,
+  val isCreatingRound: Boolean = false,
+  val closingRoundId: String? = null,
+  val showHeldSubmissionsSheet: Boolean = false,
+  val decidingSubmissionId: String? = null,
+)
+
+sealed interface ProjectDashboardAction {
+  data class SelectTab(val tab: DashboardTab) : ProjectDashboardAction
+  data object Refresh : ProjectDashboardAction
+  data object ScreenResumed : ProjectDashboardAction
+  data object OpenSettings : ProjectDashboardAction
+  data class OpenAddEntry(val initialType: String? = null) : ProjectDashboardAction
+  data class OpenEntryDetail(val entryId: String) : ProjectDashboardAction
+  data class SelectFeedViewMode(val mode: FeedViewMode) : ProjectDashboardAction
+  data class OpenFeedFilterMenu(val menu: FeedFilterMenu?) : ProjectDashboardAction
+  data class SelectFeedTimePeriod(val period: FeedTimePeriod) : ProjectDashboardAction
+  data class ApplyCustomDateRange(val from: LocalDate?, val to: LocalDate?) : ProjectDashboardAction
+  data object DismissCustomDatePicker : ProjectDashboardAction
+  data class SelectFeedPartner(val userId: String?) : ProjectDashboardAction
+  data class SelectFeedEntryType(val entryType: LedgerEntryType?) : ProjectDashboardAction
+  data object LoadMoreFeed : ProjectDashboardAction
+  data class RetryOutboxEntry(val idempotencyKey: String) : ProjectDashboardAction
+  data class DiscardOutboxEntry(val idempotencyKey: String) : ProjectDashboardAction
+  data object OpenCreateRoundSheet : ProjectDashboardAction
+  data object DismissCreateRoundSheet : ProjectDashboardAction
+  data class UpdateRoundTitle(val title: String) : ProjectDashboardAction
+  data class UpdateRoundAmount(val amount: String) : ProjectDashboardAction
+  data class UpdateRoundDueOn(val dueOn: LocalDate?) : ProjectDashboardAction
+  data object SubmitCreateRound : ProjectDashboardAction
+  data class CloseRound(val callId: String) : ProjectDashboardAction
+  data object OpenHeldSubmissionsSheet : ProjectDashboardAction
+  data object DismissHeldSubmissionsSheet : ProjectDashboardAction
+  data class DecideHeldSubmission(val submissionId: String, val approve: Boolean) : ProjectDashboardAction
+}
+
+sealed interface ProjectDashboardEvent {
+  data class ShowMessage(val message: UiText) : ProjectDashboardEvent
+  data class NavigateToSettings(val projectId: String) : ProjectDashboardEvent
+  data class NavigateToAddEntry(val projectId: String, val initialType: String?) : ProjectDashboardEvent
+  data class NavigateToEntryDetail(val projectId: String, val entryId: String) : ProjectDashboardEvent
+}

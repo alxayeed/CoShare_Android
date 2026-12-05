@@ -1,0 +1,233 @@
+package com.raindropstudio.coshare.feature.ledger.detail
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.core.ui.error.toUiText
+import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.LedgerEntryDetail
+import com.raindropstudio.coshare.domain.model.LedgerEntryType
+import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.LedgerRepository
+import com.raindropstudio.coshare.domain.repository.ProjectRepository
+import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel(assistedFactory = EntryDetailViewModel.Factory::class)
+class EntryDetailViewModel @AssistedInject constructor(
+  @Assisted("projectId") private val projectId: String,
+  @Assisted("entryId") private val entryId: String,
+  private val ledgerRepository: LedgerRepository,
+  private val projectRepository: ProjectRepository,
+  private val authRepository: AuthRepository,
+  private val checkPermissionUseCase: CheckPermissionUseCase,
+) : ViewModel() {
+
+  @AssistedFactory
+  interface Factory {
+    fun create(
+      @Assisted("projectId") projectId: String,
+      @Assisted("entryId") entryId: String,
+    ): EntryDetailViewModel
+  }
+
+  private val _uiState = MutableStateFlow(
+    EntryDetailUiState(projectId = projectId, entryId = entryId),
+  )
+  val uiState: StateFlow<EntryDetailUiState> = _uiState.asStateFlow()
+
+  private val _events = MutableSharedFlow<EntryDetailEvent>(extraBufferCapacity = 8)
+  val events: SharedFlow<EntryDetailEvent> = _events.asSharedFlow()
+
+  private var skipNextResumeRefresh = true
+
+  init {
+    observeProjectMetadata()
+    loadDetail(isManualRefresh = false)
+  }
+
+  fun onAction(action: EntryDetailAction) {
+    when (action) {
+      EntryDetailAction.Refresh -> loadDetail(isManualRefresh = true)
+      EntryDetailAction.ScreenResumed -> {
+        if (skipNextResumeRefresh) {
+          skipNextResumeRefresh = false
+        } else {
+          loadDetail(isManualRefresh = true)
+        }
+      }
+      EntryDetailAction.OpenEdit -> {
+        if (_uiState.value.canEditOrReverse) {
+          _events.tryEmit(EntryDetailEvent.NavigateToEdit(projectId, entryId))
+        }
+      }
+      is EntryDetailAction.ToggleReverseForm -> {
+        _uiState.update {
+          it.copy(
+            showReverseForm = action.show,
+            reverseReasonError = null,
+            reverseReason = if (!action.show) "" else it.reverseReason,
+          )
+        }
+      }
+      is EntryDetailAction.UpdateReverseReason -> {
+        _uiState.update { it.copy(reverseReason = action.reason, reverseReasonError = null) }
+      }
+      EntryDetailAction.ConfirmReverse -> confirmReverse()
+      EntryDetailAction.DiscussInChat -> {
+        _events.tryEmit(EntryDetailEvent.NavigateToChat(projectId))
+      }
+      EntryDetailAction.OpenPhotoZoom -> {
+        _uiState.update { it.copy(showZoomPhotoDialog = true) }
+      }
+      EntryDetailAction.DismissPhotoZoom -> {
+        _uiState.update { it.copy(showZoomPhotoDialog = false) }
+      }
+    }
+  }
+
+  private fun observeProjectMetadata() {
+    viewModelScope.launch {
+      projectRepository.observeProjectDetails(projectId).collect { details ->
+        if (details != null) {
+          _uiState.update { state ->
+            val currentUserId = details.myUserId.takeIf { it.isNotBlank() }
+              ?: (authRepository.authState.value as? AuthState.Authenticated)?.user?.id.orEmpty()
+            val canEdit = computeCanEditOrReverse(
+              detail = state.detail,
+              permissions = details.myPermissions,
+              isOrganizer = details.isMyRoleOrganizer,
+              currentUserId = currentUserId,
+            )
+            state.copy(
+              colorHex = details.colorHex,
+              currency = details.currency,
+              canEditOrReverse = canEdit,
+            )
+          }
+        }
+      }
+    }
+  }
+
+  private fun loadDetail(isManualRefresh: Boolean) {
+    viewModelScope.launch {
+      _uiState.update {
+        it.copy(
+          isLoading = !isManualRefresh && it.detail == null,
+          isRefreshing = isManualRefresh,
+        )
+      }
+
+      var details = projectRepository.observeProjectDetails(projectId).firstOrNull()
+      if (details == null) {
+        when (val refreshed = projectRepository.refreshProjectDetails(projectId)) {
+          is AppResult.Success -> details = refreshed.data
+          is AppResult.Error -> Unit
+        }
+      }
+
+      when (val res = ledgerRepository.getEntryDetail(projectId, entryId)) {
+        is AppResult.Success -> {
+          val detail = res.data
+          val currentUserId = details?.myUserId?.takeIf { it.isNotBlank() }
+            ?: (authRepository.authState.value as? AuthState.Authenticated)?.user?.id.orEmpty()
+          val permissions = details?.myPermissions.orEmpty()
+          val isOrganizer = details?.isMyRoleOrganizer ?: false
+
+          _uiState.update {
+            it.copy(
+              isLoading = false,
+              isRefreshing = false,
+              detail = detail,
+              colorHex = details?.colorHex ?: it.colorHex,
+              currency = details?.currency ?: it.currency,
+              canEditOrReverse = computeCanEditOrReverse(detail, permissions, isOrganizer, currentUserId),
+            )
+          }
+
+          val photoKey = detail.entry.photoKey
+          if (!photoKey.isNullOrBlank()) {
+            loadSignedPhotoUrl(photoKey)
+          }
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
+          _events.tryEmit(EntryDetailEvent.ShowMessage(res.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun loadSignedPhotoUrl(photoKey: String) {
+    viewModelScope.launch {
+      _uiState.update { it.copy(isLoadingPhoto = true) }
+      when (val res = projectRepository.getSignedPhotoUrl(projectId, photoKey)) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(signedPhotoUrl = res.data, isLoadingPhoto = false) }
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(isLoadingPhoto = false) }
+        }
+      }
+    }
+  }
+
+  private fun confirmReverse() {
+    val reason = _uiState.value.reverseReason.trim()
+    if (reason.isEmpty()) {
+      _uiState.update {
+        it.copy(reverseReasonError = UiText.StringResource(R.string.entry_detail_void_reason_error))
+      }
+      return
+    }
+
+    viewModelScope.launch {
+      _uiState.update { it.copy(isReversing = true) }
+      when (val res = ledgerRepository.reverseEntry(projectId, entryId, reason)) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(isReversing = false, showReverseForm = false) }
+          _events.tryEmit(
+            EntryDetailEvent.ShowMessage(
+              UiText.StringResource(R.string.entry_detail_voided_success),
+            ),
+          )
+          _events.tryEmit(EntryDetailEvent.NavigateBackAfterReverse)
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(isReversing = false) }
+          _events.tryEmit(EntryDetailEvent.ShowMessage(res.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun computeCanEditOrReverse(
+    detail: LedgerEntryDetail?,
+    permissions: Set<String>,
+    isOrganizer: Boolean,
+    currentUserId: String,
+  ): Boolean {
+    val entry = detail?.entry ?: return false
+    if (entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL) return false
+    return isOrganizer || checkPermissionUseCase.canReverseEntry(
+      permissions = permissions,
+      entryCreatedByUserId = entry.createdBy,
+      currentUserId = currentUserId,
+    )
+  }
+}

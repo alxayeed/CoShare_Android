@@ -5,17 +5,25 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.raindropstudio.coshare.core.media.ReceiptFileStorage
+import com.raindropstudio.coshare.core.media.ReceiptPhotoStorage
 import com.raindropstudio.coshare.core.security.CryptoManager
 import com.raindropstudio.coshare.core.security.StringEncryptor
+import com.raindropstudio.coshare.core.sync.SyncScheduler
+import com.raindropstudio.coshare.core.sync.WorkManagerSyncScheduler
 import com.raindropstudio.coshare.data.remote.source.AuthRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.CoShareAuthRemoteDataSource
+import com.raindropstudio.coshare.data.remote.source.CoShareLedgerRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.CoShareProjectRemoteDataSource
+import com.raindropstudio.coshare.data.remote.source.LedgerRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.ProjectRemoteDataSource
 import com.raindropstudio.coshare.data.repository.AuthRepositoryImpl
+import com.raindropstudio.coshare.data.repository.LedgerRepositoryImpl
 import com.raindropstudio.coshare.data.repository.PreferencesRepositoryImpl
 import com.raindropstudio.coshare.data.repository.ProjectRepositoryImpl
 import com.raindropstudio.coshare.data.repository.RoomCacheCleaner
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.LedgerRepository
 import com.raindropstudio.coshare.domain.repository.LocalCacheCleaner
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
@@ -64,6 +72,22 @@ abstract class CoreBindingsModule {
   @Binds
   @Singleton
   abstract fun bindProjectRepository(impl: ProjectRepositoryImpl): ProjectRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindLedgerRemoteDataSource(impl: CoShareLedgerRemoteDataSource): LedgerRemoteDataSource
+
+  @Binds
+  @Singleton
+  abstract fun bindLedgerRepository(impl: LedgerRepositoryImpl): LedgerRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindSyncScheduler(impl: WorkManagerSyncScheduler): SyncScheduler
+
+  @Binds
+  @Singleton
+  abstract fun bindReceiptFileStorage(impl: ReceiptPhotoStorage): ReceiptFileStorage
 
   @Binds
   @Singleton
