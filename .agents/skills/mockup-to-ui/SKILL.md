@@ -15,17 +15,16 @@ Use this skill whenever implementing or updating screens from CoShare's design m
 
 ## 2. Core Directives
 
-### Directive 1: Exact Visual Parity & Zero Invented Fields
-* Match layout hierarchy, spacing, corner radii, pill badges, elevation, light/dark contrast, and plain-language labels from `docs/mockups/coshare_mvp_mockup.html`.
+### Directive 1: 100% Pixel, Color & Adaptive Parity
+* Replicate every hex color token, corner radius, spacing, elevation, pill badge, typography scale, light/dark surface (`#F6F7FB` / `#121622`), and plain-language label from `docs/mockups/coshare_mvp_mockup.html` with **100% fidelity**.
 * Support realistic CoShare content (long Bengali/English names, multi-digit `BDT` currency amounts using `JetBrains Mono` + `tnum` tabular numerals, voided strikethrough badges, sync status chips) without clipping critical numbers.
+* **Responsive & Adaptive Layouts:** Never hardcode fixed phone widths; use `WindowSizeClass` (`Compact` / `Medium` / `Expanded`), responsive grids (`GridCells.Adaptive` / `FlowRow`), constrained max readable widths on tablets/foldables, and adaptive two-pane layouts where appropriate.
 * Never invent extra form fields or omit mockup controls without confirming with the developer.
 
-### Directive 2: Icon & Vector Drawable Pipeline
-1. Use `androidx.compose.material.icons` (`Icons.Rounded.*` / `Icons.Outlined.*`) whenever a standard Material icon matches the mockup shape.
-2. For custom SVG icons in `coshare_mvp_mockup.html` (e.g., Deal + Growth mark, custom onboarding illustrations, or specialized financial badges):
-   * Convert the `<svg>` path into an Android Vector Drawable (`app/src/main/res/drawable/ic_<name>.xml`) or Compose `ImageVector`.
-   * Tint dynamically using `MaterialTheme.colorScheme` or `CoShareTheme.colors`—never hardcode hex fills inside drawables unless intentionally multi-colored brand art.
-   * Remove unused legacy drawables when replacing icons.
+### Directive 2: Export All HTML Mockup SVG Icons
+1. **Export Directly From HTML:** Inspect every inline `<svg>` icon in `docs/mockups/coshare_mvp_mockup.html` (Deal + Growth mark, onboarding cards/orbit/donut art, navigation/action/tab icons) and export them into Android Vector Drawables (`app/src/main/res/drawable/ic_<name>.xml`) or Compose `ImageVector`s—using `Icons.Rounded.*` only when the geometry is an exact match.
+2. Tint dynamically using `MaterialTheme.colorScheme` or `CoShareTheme.colors`—never hardcode hex fills inside monochrome icon drawables.
+3. Remove unused legacy drawables when replacing icons.
 
 ### Directive 3: 3-Tier Composable Scoping
 Before creating any UI component, scan `core/ui/component/` and `feature/<name>/component/`:

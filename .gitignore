@@ -8,3 +8,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+app/google-services.json
+client_secret_*.json
+*.keystore
+*.jks
