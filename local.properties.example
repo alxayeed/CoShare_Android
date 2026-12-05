@@ -1,0 +1,16 @@
+## Copy desired properties into local.properties (gitignored).
+## Switch COSHARE_TARGET=remote when testing on a real device against hosted Supabase.
+
+# sdk.dir=/path/to/Android/Sdk
+
+COSHARE_TARGET=local
+COSHARE_LOCAL_API_BASE_URL=http://10.0.2.2:54421/functions/v1/api
+COSHARE_LOCAL_REALTIME_URL=ws://10.0.2.2:54421/realtime/v1
+
+## Remote Supabase configuration (for real-device testing)
+# COSHARE_TARGET=remote
+# COSHARE_REMOTE_API_BASE_URL=https://<project-ref>.supabase.co/functions/v1/api
+# COSHARE_REMOTE_REALTIME_URL=wss://<project-ref>.supabase.co/realtime/v1
+# COSHARE_REMOTE_SUPABASE_ANON_KEY=<supabase-anon-or-publishable-key>
+
+# GOOGLE_WEB_CLIENT_ID=<web-oauth-client-id>.apps.googleusercontent.com

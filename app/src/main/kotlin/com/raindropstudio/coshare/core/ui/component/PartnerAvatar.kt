@@ -1,0 +1,106 @@
+package com.raindropstudio.coshare.core.ui.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.core.ui.theme.PresetProjectColors
+
+@Composable
+fun PartnerAvatar(
+  name: String,
+  modifier: Modifier = Modifier,
+  avatarUrl: String? = null,
+  size: Dp = 36.dp,
+  backgroundBrush: Brush? = null,
+  backgroundColor: Color? = null,
+) {
+  val fallbackBrush = backgroundBrush
+    ?: backgroundColor?.let { SolidColor(it) }
+    ?: SolidColor(avatarColorForName(name))
+
+  Box(
+    modifier = modifier
+      .size(size)
+      .clip(CircleShape)
+      .background(fallbackBrush),
+    contentAlignment = Alignment.Center,
+  ) {
+    if (!avatarUrl.isNullOrBlank()) {
+      AsyncImage(
+        model = avatarUrl,
+        contentDescription = name,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+      )
+    } else {
+      Text(
+        text = initialsForName(name),
+        style = MaterialTheme.typography.labelMedium.copy(
+          fontSize = if (size >= 56.dp) 20.sp else 12.sp,
+          fontWeight = FontWeight.Bold,
+        ),
+        color = Color.White,
+      )
+    }
+  }
+}
+
+fun initialsForName(name: String): String {
+  val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+  return when {
+    parts.isEmpty() -> "?"
+    parts.size == 1 -> parts[0].take(2).uppercase()
+    else -> "${parts[0].first()}${parts[1].first()}".uppercase()
+  }
+}
+
+fun avatarColorForName(name: String): Color {
+  val palette = PresetProjectColors
+  val index = (name.hashCode() and 0x7FFFFFFF) % palette.size
+  return palette[index].color
+}
+
+@PreviewLightDark
+@Composable
+private fun PartnerAvatarPreview() {
+  CoShareTheme {
+    Surface(color = CoShareTheme.colors.canvas) {
+      Row(
+        modifier = Modifier.padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        PartnerAvatar(
+          name = "Tanvir Rahman",
+          size = 44.dp,
+          backgroundBrush = CoShareTheme.colors.brandGradient,
+        )
+        PartnerAvatar(name = "Rahim Uddin", size = 36.dp)
+        PartnerAvatar(name = "Karim Mia", size = 32.dp)
+      }
+    }
+  }
+}
