@@ -23,8 +23,10 @@ import com.raindropstudio.coshare.core.navigation.HomeKey
 import com.raindropstudio.coshare.core.navigation.InvitePreviewKey
 import com.raindropstudio.coshare.core.navigation.Navigator
 import com.raindropstudio.coshare.core.navigation.ProjectDashboardKey
+import com.raindropstudio.coshare.core.navigation.ProjectDetailsKey
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.MoneyText
@@ -144,11 +146,21 @@ private fun ProjectOverviewBridgeRoute(
             }
 
             CoSharePrimaryButton(
-              text = stringResource(R.string.create_project_title_edit),
-              onClick = { navigator.navigate(CreateEditProjectKey(projectId = projectId)) },
+              text = stringResource(R.string.details_open_settings),
+              onClick = { navigator.navigate(ProjectDetailsKey(projectId = projectId)) },
               useProjectAccent = true,
               modifier = Modifier.fillMaxWidth(),
             )
+
+            CoShareOutlinedButton(
+              onClick = { navigator.navigate(CreateEditProjectKey(projectId = projectId)) },
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Text(
+                text = stringResource(R.string.create_project_title_edit),
+                style = MaterialTheme.typography.labelLarge,
+              )
+            }
           }
         }
       }

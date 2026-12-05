@@ -3,15 +3,26 @@ package com.raindropstudio.coshare.data.repository
 import com.raindropstudio.coshare.data.local.db.dao.ProjectDao
 import com.raindropstudio.coshare.data.local.db.entity.PendingInviteEntity
 import com.raindropstudio.coshare.data.local.db.entity.PortfolioMetaEntity
+import com.raindropstudio.coshare.data.local.db.entity.ProjectDetailsEntity
 import com.raindropstudio.coshare.data.local.db.entity.ProjectEntity
+import com.raindropstudio.coshare.data.local.db.entity.ProjectMemberEntity
+import com.raindropstudio.coshare.data.remote.dto.AuditLogDto
+import com.raindropstudio.coshare.data.remote.dto.CreateInviteRequest
+import com.raindropstudio.coshare.data.remote.dto.CreateInviteResponseDto
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectResponseDto
 import com.raindropstudio.coshare.data.remote.dto.InvitePartnerDto
 import com.raindropstudio.coshare.data.remote.dto.InvitePreviewDto
 import com.raindropstudio.coshare.data.remote.dto.JoinProjectResponseDto
 import com.raindropstudio.coshare.data.remote.dto.PendingInviteDto
+import com.raindropstudio.coshare.data.remote.dto.PermissionInfoDto
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadResponseDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectCapitalSummaryDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectDetailsDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectMemberCapitalSummaryDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectMemberDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectOverviewDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectRoleDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectRowDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectsOverviewDto
 import com.raindropstudio.coshare.data.remote.dto.SignedUrlResponseDto
@@ -19,6 +30,7 @@ import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRequest
 import com.raindropstudio.coshare.data.remote.source.ProjectRemoteDataSource
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
+import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
 import io.ktor.http.ContentType
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +39,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,6 +67,33 @@ class ProjectRepositoryImplTest {
     assertEquals("Bogra Agro Batch 01", dashboard.projects.single().name)
     assertEquals(1, dashboard.pendingInvites.size)
     assertEquals("Gazipur Dairy Pool", dashboard.pendingInvites.single().projectName)
+  }
+
+  @Test
+  fun refreshProjectDetails_cachesDetailsMembersWithSharePercentAndAuditLogs() = runTest {
+    val dao = FakeProjectDao()
+    val remote = FakeProjectRemoteDataSource()
+    val repo = ProjectRepositoryImpl(dao, remote, json)
+
+    val result = repo.refreshProjectDetails("p-1")
+    assertTrue(result is AppResult.Success)
+
+    val details = repo.observeProjectDetails("p-1").first()!!
+    assertEquals("CSH-BOGRA1", details.inviteCode)
+    assertTrue(details.myPermissions.contains(ProjectPermissionKey.MEMBER_INVITE))
+    assertEquals(2, details.members.size)
+    assertEquals(BigDecimal("60000.00"), details.members[0].capital)
+    assertEquals(BigDecimal("60.00"), details.members[0].sharePercent)
+    assertEquals(BigDecimal("40000.00"), details.members[1].capital)
+    assertEquals(BigDecimal("40.00"), details.members[1].sharePercent)
+
+    val logs = repo.getAuditLogs("p-1")
+    assertTrue(logs is AppResult.Success)
+    val audit = (logs as AppResult.Success).data.single()
+    assertEquals("project.updated", audit.action)
+    assertEquals(java.time.Instant.parse("2026-12-05T19:45:12.123456Z"), audit.createdAt)
+    assertEquals("name: Old Name", audit.beforeStateSummary)
+    assertEquals("name: Bogra Agro Batch 01", audit.afterStateSummary)
   }
 
   @Test
@@ -92,12 +133,20 @@ class ProjectRepositoryImplTest {
 
   private class FakeProjectDao : ProjectDao {
     private val projects = MutableStateFlow<List<ProjectEntity>>(emptyList())
+    private val details = MutableStateFlow<Map<String, ProjectDetailsEntity>>(emptyMap())
+    private val members = MutableStateFlow<Map<String, List<ProjectMemberEntity>>>(emptyMap())
     private val invites = MutableStateFlow<List<PendingInviteEntity>>(emptyList())
     private val meta = MutableStateFlow<PortfolioMetaEntity?>(null)
 
     override fun observeProjects(): Flow<List<ProjectEntity>> = projects
     override fun observeProject(projectId: String): Flow<ProjectEntity?> =
       projects.map { list -> list.firstOrNull { it.id == projectId } }
+
+    override fun observeProjectDetails(projectId: String): Flow<ProjectDetailsEntity?> =
+      details.map { it[projectId] }
+
+    override fun observeProjectMembers(projectId: String): Flow<List<ProjectMemberEntity>> =
+      members.map { it[projectId].orEmpty() }
 
     override fun observePendingInvites(): Flow<List<PendingInviteEntity>> = invites
     override suspend fun getPendingInviteByProjectId(projectId: String): PendingInviteEntity? =
@@ -107,6 +156,15 @@ class ProjectRepositoryImplTest {
 
     override suspend fun upsertProjects(items: List<ProjectEntity>) {
       projects.value = items
+    }
+
+    override suspend fun upsertProjectDetails(details: ProjectDetailsEntity) {
+      this.details.value = this.details.value + (details.projectId to details)
+    }
+
+    override suspend fun upsertProjectMembers(members: List<ProjectMemberEntity>) {
+      val pid = members.firstOrNull()?.projectId ?: return
+      this.members.value = this.members.value + (pid to members)
     }
 
     override suspend fun upsertPendingInvites(items: List<PendingInviteEntity>) {
@@ -127,6 +185,14 @@ class ProjectRepositoryImplTest {
 
     override suspend fun clearPortfolioMeta() {
       meta.value = null
+    }
+
+    override suspend fun clearProjectMembers(projectId: String) {
+      members.value = members.value - projectId
+    }
+
+    override suspend fun deleteProjectDetails(projectId: String) {
+      details.value = details.value - projectId
     }
 
     override suspend fun deletePendingInvite(memberId: String) {
@@ -170,6 +236,36 @@ class ProjectRepositoryImplTest {
       name = "Bogra Agro Batch 01",
     )
 
+    override suspend fun getProjectDetails(projectId: String): ProjectDetailsDto = ProjectDetailsDto(
+      id = projectId,
+      name = "Bogra Agro Batch 01",
+      inviteCode = "CSH-BOGRA1",
+      myUserId = "u-1",
+      myPermissions = listOf("project:update", "member:invite", "audit:view"),
+      members = listOf(
+        ProjectMemberDto("m-1", "u-1", "Tanvir Rahman", "tanvir@coshare.test", null, "r-1", "Organizer", "active", "2026-11-12T10:00:00Z"),
+        ProjectMemberDto("m-2", "u-2", "Rahim Uddin", "rahim@coshare.test", null, "r-2", "Partner", "active", "2026-11-12T12:00:00Z"),
+      ),
+      roles = listOf(
+        ProjectRoleDto("r-1", "Organizer", true, listOf("project:update", "member:invite", "audit:view")),
+        ProjectRoleDto("r-2", "Partner", true, listOf("audit:view")),
+      ),
+      allPermissions = listOf(
+        PermissionInfoDto("project:update", "Update project settings", "project"),
+        PermissionInfoDto("member:invite", "Invite partners", "member"),
+        PermissionInfoDto("audit:view", "View audit log", "audit"),
+      ),
+    )
+
+    override suspend fun getProjectCapitalSummary(projectId: String): ProjectCapitalSummaryDto =
+      ProjectCapitalSummaryDto(
+        totalCapital = "100000",
+        members = listOf(
+          ProjectMemberCapitalSummaryDto("m-1", "u-1", "60000"),
+          ProjectMemberCapitalSummaryDto("m-2", "u-2", "40000"),
+        ),
+      )
+
     override suspend fun createProject(request: CreateProjectRequest): CreateProjectResponseDto {
       projectList.add(
         0,
@@ -203,6 +299,9 @@ class ProjectRepositoryImplTest {
         memberId = "m-joined",
       )
 
+    override suspend fun createInvite(projectId: String, request: CreateInviteRequest) =
+      CreateInviteResponseDto(inviteCode = "CSH-BOGRA1", invitedUserId = "u-3")
+
     override suspend fun respondToMembership(projectId: String, memberId: String, accept: Boolean) {
       inviteList.removeAll { it.memberId == memberId }
       if (accept) {
@@ -220,6 +319,31 @@ class ProjectRepositoryImplTest {
         )
       }
     }
+
+    override suspend fun removeOrLeaveMember(projectId: String, memberId: String) = Unit
+    override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) = Unit
+    override suspend fun archiveProject(projectId: String) = Unit
+
+    override suspend fun getAuditLogs(projectId: String, limit: Int, offset: Int): List<AuditLogDto> =
+      listOf(
+        AuditLogDto(
+          id = "al-1",
+          actorId = "u-1",
+          actorName = "Tanvir Rahman",
+          action = "project.updated",
+          entityType = "project",
+          entityId = projectId,
+          beforeState = buildJsonObject {
+            put("name", "Old Name")
+            put("currency", "BDT")
+          },
+          afterState = buildJsonObject {
+            put("name", "Bogra Agro Batch 01")
+            put("currency", "BDT")
+          },
+          createdAt = "2026-12-05T19:45:12.123456+00:00",
+        ),
+      )
 
     override suspend fun presignUpload(projectId: String, objectKey: String): PresignUploadResponseDto =
       PresignUploadResponseDto(uploadUrl = "http://localhost/upload", objectKey = objectKey)

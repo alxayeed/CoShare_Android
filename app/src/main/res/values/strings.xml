@@ -167,4 +167,78 @@
     <string name="common_none_dash">—</string>
     <string name="common_role_organizer">Organizer</string>
     <string name="common_role_partner">Partner</string>
+
+    <!-- Project Details & RBAC (Screens 4, 4b & Audit Log) -->
+    <string name="details_title">Project Details</string>
+    <string name="details_status_active">Active</string>
+    <string name="details_status_archived">Archived</string>
+    <string name="details_currency_badge">%1$s (%2$s)</string>
+    <string name="details_shared_venture_type">Shared Business</string>
+    <string name="details_invite_partners_header">Invite Partners</string>
+    <string name="details_new_code">New Code</string>
+    <string name="details_copy_code">Copy Code</string>
+    <string name="details_code_copied">Code Copied</string>
+    <string name="details_invite_email_btn">Invite Email</string>
+    <string name="details_invite_email_label">Registered Partner’s Email (In-App Invite)</string>
+    <string name="details_invite_email_placeholder">partner@gmail.com</string>
+    <string name="details_invite_email_empty">Enter the partner’s email address.</string>
+    <string name="details_invite_email_invalid">Enter a valid email address.</string>
+    <string name="details_invite_send">Send</string>
+    <string name="details_invite_queued">In-app invite queued for %1$s</string>
+    <string name="details_invite_code_refreshed">New invite code generated.</string>
+    <string name="details_pending_requests_header">Pending Join Requests</string>
+    <string name="details_requested_via_link">Requested via invite link</string>
+    <string name="details_decline">Decline</string>
+    <string name="details_approve">Approve</string>
+    <string name="details_request_approved">%1$s approved as Partner.</string>
+    <string name="details_request_declined">Join request declined.</string>
+    <string name="details_partners_header">Partners (%1$d)</string>
+    <string name="details_invite_inline">+ Invite</string>
+    <string name="details_you_tag">(You)</string>
+    <string name="details_joined_on">Joined %1$s</string>
+    <string name="details_share_pct" formatted="false">%1$s%% share</string>
+    <string name="details_invited_badge">Invited</string>
+    <string name="details_cancel_invite">Cancel Invite</string>
+    <string name="details_make_organizer">Make Organizer</string>
+    <string name="details_remove_partner">Remove Partner</string>
+    <string name="details_partner_actions_desc">Partner actions</string>
+    <string name="details_roles_permissions">Roles &amp; Permissions</string>
+    <string name="details_roles_manage">Manage →</string>
+    <string name="details_audit_log">Audit &amp; Activity Log</string>
+    <string name="details_audit_view">View →</string>
+    <string name="details_archive_project">Archive Project</string>
+    <string name="details_leave_project">Leave Project</string>
+    <string name="details_open_settings">Details &amp; Settings</string>
+    <string name="details_dialog_remove_title">Remove Partner?</string>
+    <string name="details_dialog_remove_body">Remove %1$s from this venture? Historical ledger entries and capital totals remain intact in the audit log.</string>
+    <string name="details_dialog_transfer_title">Transfer Organizer Role?</string>
+    <string name="details_dialog_transfer_body">Promote %1$s to Organizer? You will become a standard Partner and lose Organizer-only controls.</string>
+    <string name="details_dialog_archive_title">Archive Venture?</string>
+    <string name="details_dialog_archive_body">Archiving locks new ledger entries and invites while preserving all financial records and reports.</string>
+    <string name="details_dialog_leave_title">Leave Venture?</string>
+    <string name="details_dialog_leave_body">Leave %1$s? Your past transactions remain in the ledger, and you will need a new invite to rejoin.</string>
+    <string name="details_dialog_confirm_remove">Remove</string>
+    <string name="details_dialog_confirm_transfer">Transfer</string>
+    <string name="details_dialog_confirm_archive">Archive</string>
+    <string name="details_dialog_confirm_leave">Leave</string>
+    <string name="details_member_removed">Partner removed.</string>
+    <string name="details_ownership_transferred">Organizer role transferred.</string>
+    <string name="details_project_archived">Project archived.</string>
+    <string name="details_left_project">You left the project.</string>
+
+    <!-- Roles & Permissions (Screen 4b) -->
+    <string name="roles_title">Roles &amp; Permissions</string>
+    <string name="roles_desc_organizer">Organizer manages governance, invites, collection rounds, profit splits, and project theming.</string>
+    <string name="roles_desc_partner">Partners have full day-to-day ledger access (deposits, expenses, sales, settlements) and chat.</string>
+    <string name="roles_desc_custom">Permissions assigned to the %1$s role in this venture.</string>
+    <string name="roles_badge_allowed">Allowed</string>
+    <string name="roles_badge_restricted">Restricted</string>
+
+    <!-- Audit & Activity Log -->
+    <string name="audit_title">Audit &amp; Activity Log</string>
+    <string name="audit_empty_title">No activity recorded yet</string>
+    <string name="audit_empty_message">Changes to project settings, partners, and ledger entries are recorded here automatically.</string>
+    <string name="audit_load_more">Load Older Events</string>
+    <string name="audit_before_prefix">Before: %1$s</string>
+    <string name="audit_after_prefix">After: %1$s</string>
 </resources>

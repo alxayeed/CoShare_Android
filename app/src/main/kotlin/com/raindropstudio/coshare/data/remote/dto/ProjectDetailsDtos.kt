@@ -1,0 +1,103 @@
+package com.raindropstudio.coshare.data.remote.dto
+
+import com.raindropstudio.coshare.data.remote.DecimalStringSerializer
+import com.raindropstudio.coshare.data.remote.NullableDecimalStringSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+@Serializable
+data class ProjectMemberDto(
+  @SerialName("member_id") val memberId: String,
+  @SerialName("user_id") val userId: String,
+  @SerialName("full_name") val fullName: String,
+  val email: String? = null,
+  @SerialName("avatar_url") val avatarUrl: String? = null,
+  @SerialName("role_id") val roleId: String = "",
+  @SerialName("role_name") val roleName: String = "Partner",
+  val status: String = "active",
+  @SerialName("joined_at") val joinedAt: String? = null,
+)
+
+@Serializable
+data class ProjectRoleDto(
+  val id: String,
+  val name: String,
+  @SerialName("is_system_default") val isSystemDefault: Boolean = false,
+  val permissions: List<String> = emptyList(),
+)
+
+@Serializable
+data class PermissionInfoDto(
+  val key: String,
+  val description: String,
+  val module: String,
+)
+
+@Serializable
+data class ProjectDetailsDto(
+  val id: String,
+  val name: String,
+  val description: String? = null,
+  @SerialName("project_type") val projectType: String = "shared_business",
+  val currency: String = "BDT",
+  @SerialName("color_hex") val colorHex: String = "#0891B2",
+  @SerialName("cover_photo_key") val coverPhotoKey: String? = null,
+  @Serializable(with = NullableDecimalStringSerializer::class)
+  @SerialName("target_capital") val targetCapital: String? = null,
+  @SerialName("target_end_date") val targetEndDate: String? = null,
+  @SerialName("invite_code") val inviteCode: String = "",
+  val status: String = "active",
+  @SerialName("created_by") val createdBy: String = "",
+  @SerialName("my_user_id") val myUserId: String = "",
+  @SerialName("my_permissions") val myPermissions: List<String> = emptyList(),
+  val members: List<ProjectMemberDto> = emptyList(),
+  val roles: List<ProjectRoleDto> = emptyList(),
+  @SerialName("all_permissions") val allPermissions: List<PermissionInfoDto> = emptyList(),
+)
+
+@Serializable
+data class CreateInviteRequest(
+  val email: String? = null,
+  @SerialName("refresh_code") val refreshCode: Boolean = false,
+)
+
+@Serializable
+data class CreateInviteResponseDto(
+  @SerialName("invite_code") val inviteCode: String,
+  @SerialName("invited_user_id") val invitedUserId: String? = null,
+)
+
+@Serializable
+data class TransferOwnershipRequest(
+  @SerialName("new_owner_user_id") val newOwnerUserId: String,
+)
+
+@Serializable
+data class AuditLogDto(
+  val id: String,
+  @SerialName("actor_id") val actorId: String,
+  @SerialName("actor_name") val actorName: String = "Partner",
+  val action: String,
+  @SerialName("entity_type") val entityType: String,
+  @SerialName("entity_id") val entityId: String,
+  @SerialName("before_state") val beforeState: JsonObject? = null,
+  @SerialName("after_state") val afterState: JsonObject? = null,
+  @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+data class ProjectMemberCapitalSummaryDto(
+  @SerialName("member_id") val memberId: String,
+  @SerialName("user_id") val userId: String,
+  @Serializable(with = DecimalStringSerializer::class)
+  val capital: String = "0",
+)
+
+@Serializable
+data class ProjectCapitalSummaryDto(
+  @SerialName("total_capital")
+  @Serializable(with = DecimalStringSerializer::class)
+  val totalCapital: String = "0",
+  val members: List<ProjectMemberCapitalSummaryDto> = emptyList(),
+)

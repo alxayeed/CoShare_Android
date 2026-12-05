@@ -1,11 +1,14 @@
 package com.raindropstudio.coshare.domain.repository
 
 import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.AuditLogItem
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
 import com.raindropstudio.coshare.domain.model.CreatedProjectResult
 import com.raindropstudio.coshare.domain.model.InvitePreview
 import com.raindropstudio.coshare.domain.model.JoinProjectResult
+import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectEditable
+import com.raindropstudio.coshare.domain.model.ProjectInviteResult
 import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectsDashboard
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
@@ -16,7 +19,11 @@ interface ProjectRepository {
 
   fun observeProjectOverview(projectId: String): Flow<ProjectOverview?>
 
+  fun observeProjectDetails(projectId: String): Flow<ProjectDetails?>
+
   suspend fun refreshDashboard(): AppResult<ProjectsDashboard>
+
+  suspend fun refreshProjectDetails(projectId: String): AppResult<ProjectDetails>
 
   suspend fun getProjectEditable(projectId: String): AppResult<ProjectEditable>
 
@@ -36,11 +43,35 @@ interface ProjectRepository {
 
   suspend fun joinByInviteCode(inviteCode: String): AppResult<JoinProjectResult>
 
+  suspend fun createInvite(
+    projectId: String,
+    email: String? = null,
+    refreshCode: Boolean = false,
+  ): AppResult<ProjectInviteResult>
+
   suspend fun respondToInvite(
     projectId: String,
     memberId: String,
     accept: Boolean,
   ): AppResult<Unit>
+
+  suspend fun removeOrLeaveMember(
+    projectId: String,
+    memberId: String,
+  ): AppResult<Unit>
+
+  suspend fun transferOwnership(
+    projectId: String,
+    newOwnerUserId: String,
+  ): AppResult<Unit>
+
+  suspend fun archiveProject(projectId: String): AppResult<Unit>
+
+  suspend fun getAuditLogs(
+    projectId: String,
+    limit: Int = 50,
+    offset: Int = 0,
+  ): AppResult<List<AuditLogItem>>
 
   suspend fun getSignedPhotoUrl(projectId: String, photoKey: String): AppResult<String>
 }

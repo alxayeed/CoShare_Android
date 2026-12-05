@@ -1,17 +1,24 @@
 package com.raindropstudio.coshare.data.remote.source
 
 import com.raindropstudio.coshare.data.remote.CoShareApiClient
+import com.raindropstudio.coshare.data.remote.dto.AuditLogDto
+import com.raindropstudio.coshare.data.remote.dto.CreateInviteRequest
+import com.raindropstudio.coshare.data.remote.dto.CreateInviteResponseDto
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectResponseDto
 import com.raindropstudio.coshare.data.remote.dto.InvitePreviewDto
 import com.raindropstudio.coshare.data.remote.dto.JoinProjectResponseDto
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadRequest
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadResponseDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectCapitalSummaryDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectDetailsDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectRowDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectsOverviewDto
 import com.raindropstudio.coshare.data.remote.dto.RespondMembershipRequest
 import com.raindropstudio.coshare.data.remote.dto.SignedUrlResponseDto
+import com.raindropstudio.coshare.data.remote.dto.TransferOwnershipRequest
 import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRequest
+import io.ktor.client.request.parameter
 import io.ktor.http.ContentType
 import io.ktor.http.encodeURLPathPart
 import javax.inject.Inject
@@ -22,6 +29,10 @@ interface ProjectRemoteDataSource {
 
   suspend fun getProjectDetailsRaw(projectId: String): ProjectRowDto
 
+  suspend fun getProjectDetails(projectId: String): ProjectDetailsDto
+
+  suspend fun getProjectCapitalSummary(projectId: String): ProjectCapitalSummaryDto
+
   suspend fun createProject(request: CreateProjectRequest): CreateProjectResponseDto
 
   suspend fun updateProject(projectId: String, request: UpdateProjectRequest): ProjectRowDto
@@ -30,11 +41,21 @@ interface ProjectRemoteDataSource {
 
   suspend fun joinByInviteCode(inviteCode: String): JoinProjectResponseDto
 
+  suspend fun createInvite(projectId: String, request: CreateInviteRequest): CreateInviteResponseDto
+
   suspend fun respondToMembership(
     projectId: String,
     memberId: String,
     accept: Boolean,
   )
+
+  suspend fun removeOrLeaveMember(projectId: String, memberId: String)
+
+  suspend fun transferOwnership(projectId: String, newOwnerUserId: String)
+
+  suspend fun archiveProject(projectId: String)
+
+  suspend fun getAuditLogs(projectId: String, limit: Int, offset: Int): List<AuditLogDto>
 
   suspend fun presignUpload(projectId: String, objectKey: String): PresignUploadResponseDto
 
@@ -58,6 +79,12 @@ class CoShareProjectRemoteDataSource @Inject constructor(
   override suspend fun getProjectDetailsRaw(projectId: String): ProjectRowDto =
     apiClient.get("/v1/projects/$projectId")
 
+  override suspend fun getProjectDetails(projectId: String): ProjectDetailsDto =
+    apiClient.get("/v1/projects/$projectId")
+
+  override suspend fun getProjectCapitalSummary(projectId: String): ProjectCapitalSummaryDto =
+    apiClient.get("/v1/projects/$projectId/summary")
+
   override suspend fun createProject(request: CreateProjectRequest): CreateProjectResponseDto =
     apiClient.post("/v1/projects", request)
 
@@ -73,6 +100,12 @@ class CoShareProjectRemoteDataSource @Inject constructor(
   override suspend fun joinByInviteCode(inviteCode: String): JoinProjectResponseDto =
     apiClient.postEmpty("/v1/projects/join/${inviteCode.trim().encodeURLPathPart()}")
 
+  override suspend fun createInvite(
+    projectId: String,
+    request: CreateInviteRequest,
+  ): CreateInviteResponseDto =
+    apiClient.post("/v1/projects/$projectId/invites", request)
+
   override suspend fun respondToMembership(
     projectId: String,
     memberId: String,
@@ -83,6 +116,27 @@ class CoShareProjectRemoteDataSource @Inject constructor(
       RespondMembershipRequest(accept = accept),
     )
   }
+
+  override suspend fun removeOrLeaveMember(projectId: String, memberId: String) {
+    apiClient.deleteUnit("/v1/projects/$projectId/members/$memberId")
+  }
+
+  override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) {
+    apiClient.postUnit(
+      "/v1/projects/$projectId/transfer-ownership",
+      TransferOwnershipRequest(newOwnerUserId = newOwnerUserId),
+    )
+  }
+
+  override suspend fun archiveProject(projectId: String) {
+    apiClient.postEmptyUnit("/v1/projects/$projectId/archive")
+  }
+
+  override suspend fun getAuditLogs(projectId: String, limit: Int, offset: Int): List<AuditLogDto> =
+    apiClient.get("/v1/projects/$projectId/audit-logs") {
+      parameter("limit", limit)
+      parameter("offset", offset)
+    }
 
   override suspend fun presignUpload(
     projectId: String,
