@@ -1,0 +1,2480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoShare — Persona 1 MVP Mockup</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .phone-frame {
+      width: 368px;
+      height: 760px;
+      border-radius: 44px;
+      box-shadow:
+        0 32px 70px -18px rgba(15, 23, 42, 0.36),
+        0 0 0 1px rgba(15, 23, 42, 0.08),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      flex-shrink: 0;
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+    .phone-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .phone-scroll::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    /* Live Font Size Scale inside Phone Frame */
+    .phone-frame.font-sm { font-size: 13px; }
+    .phone-frame.font-md { font-size: 14px; }
+    .phone-frame.font-lg { font-size: 16px; }
+    .phone-frame.font-sm .text-xs { font-size: 11px !important; }
+    .phone-frame.font-sm .text-sm { font-size: 13px !important; }
+    .phone-frame.font-sm .text-base { font-size: 15px !important; }
+    .phone-frame.font-lg .text-xs { font-size: 13.5px !important; }
+    .phone-frame.font-lg .text-sm { font-size: 15.5px !important; }
+    .phone-frame.font-lg .text-base { font-size: 17.5px !important; }
+    .scheme-transition {
+      transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+    }
+    .card-elevated-light {
+      background: #FFFFFF;
+      box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.045);
+    }
+    .card-elevated-dark {
+      background: #1A2030;
+      box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes drawLine {
+      from { stroke-dashoffset: 180; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes shimmerGlow {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.78; transform: scale(1.06); }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .anim-float { animation: floatSlow 3.6s ease-in-out infinite; }
+    .anim-float-delay { animation: floatSlow 3.6s ease-in-out 1.2s infinite; }
+    .anim-float-slow { animation: floatSlow 4.4s ease-in-out 0.6s infinite; }
+    .anim-spark { stroke-dasharray: 180; animation: drawLine 2.4s ease-out infinite alternate; }
+    .anim-glow { animation: shimmerGlow 4s ease-in-out infinite; }
+    .anim-spin { animation: spinSlow 24s linear infinite; transform-origin: center; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Top Control Bar -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2.5">
+          <div id="top-brand-icon" class="w-8 h-8 rounded-xl text-white flex items-center justify-center shadow-xs" style="background:linear-gradient(135deg,#7C3AED 0%,#A855F7 100%)"></div>
+          <h1 class="text-lg font-semibold tracking-tight">CoShare — Persona 1 MVP Mockup</h1>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Minimal, elevated fintech UI · Light &amp; Dark mode · Organizer/Partner views · Per-project color themes.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btn-theme-mode" onclick="toggleDark()" class="px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold flex items-center gap-1.5 transition">
+          <span id="theme-icon"></span>
+          <span id="theme-label">Light</span>
+        </button>
+
+        <div class="flex items-center gap-1 bg-[var(--background)] border border-[var(--border)] rounded-xl p-1 text-xs">
+          <span class="px-2 text-[var(--muted-foreground)] font-medium">Role:</span>
+          <button id="btn-role-organizer" onclick="setRole('organizer')" class="px-2.5 py-1 rounded-lg font-semibold transition">Organizer</button>
+          <button id="btn-role-partner" onclick="setRole('partner')" class="px-2.5 py-1 rounded-lg font-semibold transition">Partner</button>
+        </div>
+
+        <div class="flex items-center gap-2 bg-[var(--background)] border border-[var(--border)] rounded-xl px-3 py-1.5">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Project Color:</span>
+          <div id="scheme-pills" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <div class="flex items-center bg-[var(--background)] border border-[var(--border)] rounded-xl p-1 text-xs">
+          <button id="btn-mode-single" onclick="setViewMode('single')" class="px-3 py-1.5 rounded-lg font-medium transition">Interactive Phone</button>
+          <button id="btn-mode-gallery" onclick="setViewMode('gallery')" class="px-3 py-1.5 rounded-lg font-medium transition">All Screens</button>
+          <button id="btn-mode-tokens" onclick="setViewMode('tokens')" class="px-3 py-1.5 rounded-lg font-medium transition">Design Tokens</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Single Interactive Phone Mode -->
+    <section id="single-mode" class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
+      <aside class="w-full lg:w-64 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-1.5">
+        <div class="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">User Flow Screens</div>
+        <div id="screen-nav" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5"></div>
+      </aside>
+
+      <div class="flex flex-col items-center gap-3">
+        <div id="single-phone-mount"></div>
+        <p id="screen-caption" class="text-xs text-[var(--muted-foreground)] text-center max-w-sm"></p>
+      </div>
+    </section>
+
+    <!-- Gallery Mode -->
+    <section id="gallery-mode" class="hidden">
+      <div id="gallery-grid" class="flex flex-wrap justify-center gap-8"></div>
+    </section>
+
+    <!-- Design Tokens & Typography Reference Mode -->
+    <section id="tokens-mode" class="hidden space-y-6"></section>
+
+  </div>
+
+  <script>
+    const PRESET_COLORS = [
+      { id: 'cyan',    name: 'Deep Cyan',    hex: '#0891B2' },
+      { id: 'indigo',  name: 'Royal Indigo', hex: '#4F46E5' },
+      { id: 'violet',  name: 'Plum Violet',  hex: '#7C3AED' },
+      { id: 'berry',   name: 'Berry Rose',   hex: '#DB2777' },
+      { id: 'coral',   name: 'Terracotta',   hex: '#EA580C' },
+      { id: 'amber',   name: 'Warm Gold',    hex: '#D97706' },
+      { id: 'ocean',   name: 'Ocean Blue',   hex: '#0284C7' },
+      { id: 'magenta', name: 'Fuchsia',      hex: '#C026D3' },
+      { id: 'crimson', name: 'Crimson',      hex: '#E11D48' },
+      { id: 'slate',   name: 'Graphite',     hex: '#475569' }
+    ];
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+    function shadeHex(hex, factor) {
+      const { r, g, b } = hexToRgb(hex);
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+      return `#${[clamp(r*factor), clamp(g*factor), clamp(b*factor)].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+    }
+    function mixWithWhite(hex, ratio) {
+      const { r, g, b } = hexToRgb(hex);
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+      return `#${[clamp(r+(255-r)*ratio), clamp(g+(255-g)*ratio), clamp(b+(255-b)*ratio)].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+    }
+    function buildScheme(hex, id = 'custom', name = 'Custom') {
+      const { r, g, b } = hexToRgb(hex);
+      const darkBase = shadeHex(hex, 0.62);
+      const lightShift = mixWithWhite(hex, 0.18);
+      return {
+        id, name, primary: hex,
+        primarySoft: `rgba(${r}, ${g}, ${b}, 0.10)`,
+        primarySoftDark: `rgba(${r}, ${g}, ${b}, 0.22)`,
+        primaryText: shadeHex(hex, 0.72),
+        primaryTextDark: mixWithWhite(hex, 0.45),
+        gradient: `linear-gradient(135deg, ${darkBase} 0%, ${hex} 55%, ${lightShift} 100%)`,
+        btnGradient: `linear-gradient(135deg, ${hex} 0%, ${lightShift} 100%)`,
+        swatch: hex
+      };
+    }
+    function getSchemeByHex(hex) {
+      const preset = PRESET_COLORS.find(p => p.hex.toLowerCase() === hex.toLowerCase());
+      return buildScheme(hex, preset ? preset.id : 'custom', preset ? preset.name : hex.toUpperCase());
+    }
+
+    const SCREENS = [
+      { id: 'signin',         label: '1. Onboarding & Sign In',     caption: 'Rich layered vault hero, animated sparkline, and 3-slide carousel.' },
+      { id: 'home',           label: '2. Home (Projects)',          caption: 'Attention-needed invite banner at top, portfolio net-worth, and elevated venture cards.' },
+      { id: 'invite_preview', label: '2b. Invite Preview',          caption: 'Project summary & partners list shown before accepting or declining a direct invite.' },
+      { id: 'create',         label: '3. Create / Edit Project',    caption: 'Cover photo banner, project details, financial plan, and compact color swatch grid.' },
+      { id: 'settings',       label: '4. Project Details & Partners', caption: 'Full project overview: cover, plan, in-app invite options, pending requests & partners.' },
+      { id: 'roles',          label: '4b. Roles & Permissions',     caption: 'RBAC permission matrix comparing Organizer vs. Partner capabilities.' },
+      { id: 'summary',        label: '5. Summary Hub',              caption: 'Vault hero card, Capital Goal progress, Collection Round, Ahead/Behind & Net Position.' },
+      { id: 'feed',           label: '6. Ledger Feed (Memo)',       caption: 'Executive memo register with category icons, filters, and Memo | Cards toggle.' },
+      { id: 'entry_detail',   label: '6b. Entry Details',           caption: 'Full receipt view, photo preview, Edit (reverse+repost), Discuss in Chat, and Void.' },
+      { id: 'add_entry',      label: '7. Add Entry',                caption: 'Plain-language Record Money flow with decimal amount, consistent Bottom Sheet & thumbnail.' },
+      { id: 'chat',           label: '8. Project Chat',             caption: 'Partner chat with inline ledger events, date separators, timestamps & read receipts.' },
+      { id: 'profile',        label: '9. Profile & App Settings',   caption: 'Avatar header, Edit Profile, Dark Mode, Biometric Lock, Chat Style & Sign Out.' }
+    ];
+
+    let state = {
+      colorHex: '#0891B2',
+      screen: 'home',
+      viewMode: 'single',
+      role: 'organizer',
+      dark: false,
+      hasCover: true,
+      feedView: 'memo',
+      feedTime: 'month',
+      feedPerson: 'all',
+      feedType: 'all',
+      feedMenu: null, // 'time' | 'person' | 'type' | null
+      entryMenuOpen: false,
+      sourceMenuOpen: false,
+      entryAmount: '2500',
+      entryNote: 'Bought 4 bags of fertilizer',
+      entryHasPhoto: false,
+      selectedEntryIdx: 1,
+      showReverseForm: false,
+      reverseReason: 'Entered wrong quantity',
+      chatVariant: 'blended', // 'bubbles' | 'timeline' | 'blended'
+      copiedInvite: false,
+      showInviteEmail: false,
+      inviteEmailValue: 'nabil@gmail.com',
+      inviteSentTo: null,
+      onboardSlide: 0,
+      editingProfile: false,
+      profileName: '',
+      profileCountryCode: '+880',
+      profilePhone: '1711-000000',
+      profileBio: 'Agro & seasonal commodity partner',
+      pushEnabled: true,
+      biometricLock: true,
+      fontSize: 'md', // 'sm' | 'md' | 'lg'
+      selectedCoreComp: 'CoShareButton',
+      selectedFeature: null, // null or feature id
+      selectedFeatureComp: null,
+      entryType: 'expense',
+      funding: 'personal',
+      selectedRoleTab: 'organizer'
+    };
+
+    function t() {
+      const d = state.dark;
+      return {
+        bg: d ? 'bg-[#121622] text-slate-200' : 'bg-[#F6F7FB] text-slate-900',
+        card: d ? 'card-elevated-dark' : 'card-elevated-light',
+        surfaceSoft: d ? 'bg-[#22293C] border-white/[0.06]' : 'bg-slate-100/80 border-slate-200/70',
+        header: d ? 'bg-[#171C2B]/92 backdrop-blur-md border-white/[0.06]' : 'bg-white/90 backdrop-blur-md border-slate-200/60',
+        divider: d ? 'border-white/[0.06]' : 'border-slate-100',
+        divide: d ? 'divide-white/[0.06]' : 'divide-slate-100',
+        text: d ? 'text-slate-200' : 'text-slate-900',
+        muted: d ? 'text-slate-400' : 'text-slate-500',
+        subtle: d ? 'text-slate-500' : 'text-slate-400',
+        input: d ? 'bg-[#1E2536] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200/90 text-slate-900',
+        pillBtn: d ? 'bg-[#1E2536] border-white/[0.08] text-slate-200 hover:bg-[#252D42]' : 'bg-white border-slate-200/90 text-slate-700 hover:bg-slate-50',
+        hover: d ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50/90',
+        brandGrad: 'linear-gradient(135deg, #7C3AED 0%, #A855F7 100%)',
+        primaryBtn: 'bg-gradient-to-r from-violet-600 to-purple-500 text-white hover:opacity-95 shadow-sm'
+      };
+    }
+
+    function schemeSoft(s) { return state.dark ? s.primarySoftDark : s.primarySoft; }
+    function schemeText(s) { return state.dark ? s.primaryTextDark : s.primaryText; }
+
+    function coshareLogoSvg(sizeClass = 'w-5 h-5') {
+      // CoShare Brand Icon: Handshake + Rising Asset Growth Arrow
+      return `
+        <svg class="${sizeClass}" viewBox="0 0 32 32" fill="none">
+          <path d="M7.5 14L13.5 9.5L17.5 12L24 6.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 6.2H24.3V10.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5.5 19.5L10 17.5L14.2 21C15.2 21.8 16.8 21.8 17.8 21L22 17.5L26.5 19.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.5 22.5L13.5 25.5C15 26.5 17 26.5 18.5 25.5L22.5 22.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    function statusBar() {
+      const th = t();
+      return `
+        <div class="px-6 pt-3 pb-1.5 flex items-center justify-between text-xs font-semibold ${th.muted} select-none shrink-0">
+          <span>11:05</span>
+          <div class="w-20 h-4 rounded-full ${state.dark ? 'bg-black/60' : 'bg-slate-900/90'}"></div>
+          <div class="flex items-center gap-1.5">
+            <span>5G</span>
+            <span class="inline-block w-5 h-2.5 rounded-sm border ${state.dark ? 'border-slate-500' : 'border-slate-600'} p-0.5">
+              <span class="block h-full w-3/4 ${state.dark ? 'bg-slate-200' : 'bg-slate-800'} rounded-[1px]"></span>
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    function homeIndicator() {
+      return `
+        <div class="py-1.5 flex justify-center shrink-0">
+          <div class="w-28 h-1 rounded-full ${state.dark ? 'bg-slate-700' : 'bg-slate-300'}"></div>
+        </div>
+      `;
+    }
+
+    function coverArtwork(s) {
+      return `
+        <svg class="w-full h-full object-cover" viewBox="0 0 360 120" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="cov-${s.primary.replace('#','')}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${s.primary}" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#0F172A" stop-opacity="0.9"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="120" fill="url(#cov-${s.primary.replace('#','')})"/>
+          <circle cx="310" cy="24" r="46" fill="white" fill-opacity="0.08"/>
+          <path d="M0 92 Q 95 54 185 84 T 360 68 L 360 120 L 0 120 Z" fill="white" fill-opacity="0.10"/>
+          <path d="M0 106 Q 115 78 235 98 T 360 88 L 360 120 L 0 120 Z" fill="white" fill-opacity="0.16"/>
+        </svg>
+      `;
+    }
+
+    function dashboardHeader(s, activeTab) {
+      const th = t();
+      const isOrg = state.role === 'organizer';
+      const tabs = [
+        { id: 'feed', label: 'Feed' },
+        { id: 'summary', label: 'Summary' },
+        { id: 'chat', label: 'Chat' }
+      ];
+      return `
+        <div class="${th.header} border-b shrink-0">
+          ${statusBar()}
+          <div class="px-4 pt-1 pb-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button onclick="go('home')" class="w-8 h-8 rounded-full ${th.hover} flex items-center justify-center ${th.muted}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <div onclick="go('settings')" class="cursor-pointer min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full scheme-transition shadow-xs" style="background:${s.primary}"></span>
+                  <h2 class="text-sm font-bold tracking-tight truncate">Bogra Agro Batch 01</h2>
+                </div>
+                <p class="text-xs ${th.muted}">4 partners · ${isOrg ? 'Organizer' : 'Partner'} · Details ▾</p>
+              </div>
+            </div>
+            <button onclick="go('settings')" class="w-8 h-8 rounded-full ${th.hover} flex items-center justify-center ${th.muted} relative" title="Partners & Settings">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              ${isOrg ? `<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>` : ''}
+            </button>
+          </div>
+          <!-- Segmented Pill Tabs -->
+          <div class="px-4 pb-3">
+            <div class="grid grid-cols-3 p-1 rounded-xl ${th.surfaceSoft} border">
+              ${tabs.map(tItem => {
+                const isAct = activeTab === tItem.id;
+                return `
+                  <button onclick="go('${tItem.id}')" class="py-1.5 rounded-lg text-xs font-semibold transition ${isAct ? `${th.card}` : th.muted}" style="${isAct ? `color:${schemeText(s)}` : ''}">
+                    ${tItem.label}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDropdownTrigger(label, isHighlighted, onClickExpr, s, th, extraClass = '') {
+      return `
+        <button onclick="${onClickExpr}"
+          class="${extraClass} px-3 py-1.5 rounded-full text-xs font-semibold flex items-center justify-between gap-1.5 transition truncate ${isHighlighted ? 'shadow-xs' : `${th.card}`}"
+          style="${isHighlighted ? `background:${schemeSoft(s)}; color:${schemeText(s)}; box-shadow: 0 0 0 1px ${s.primary}40;` : ''}">
+          <span class="truncate">${label}</span>
+          <svg class="w-3 h-3 shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+      `;
+    }
+
+    function renderBottomSheetPicker(title, options, currentKey, onSelectExpr, onCloseExpr, s, th) {
+      return `
+        <div onclick="${onCloseExpr}" class="absolute inset-0 bg-black/18 z-30 flex items-end">
+          <div onclick="event.stopPropagation()" class="w-full ${state.dark ? 'bg-[#1A2030] text-slate-200 border-t border-slate-700/60' : 'bg-white text-slate-900'} rounded-t-3xl px-4 pt-3 pb-6 space-y-2.5 shadow-[0_-12px_40px_-8px_rgba(15,23,42,0.22)]">
+            <div class="w-10 h-1 rounded-full ${state.dark ? 'bg-slate-700' : 'bg-slate-200'} mx-auto mb-1"></div>
+            <div class="px-1.5 flex items-center justify-between pb-1">
+              <span class="text-xs font-bold uppercase tracking-wider ${th.muted}">${title}</span>
+              <button onclick="${onCloseExpr}" class="text-xs font-semibold ${th.muted}">Done</button>
+            </div>
+            <div class="space-y-1.5 max-h-80 overflow-y-auto no-scrollbar pr-0.5">
+              ${options.map(o => {
+                const sel = o.k === currentKey;
+                return `
+                  <button onclick="${onSelectExpr(o.k)}; ${onCloseExpr}"
+                    class="w-full p-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition ${sel ? 'shadow-xs' : `${th.surfaceSoft} ${th.hover}`}"
+                    style="${sel ? `background:${schemeSoft(s)}; border-color:${s.primary}55;` : ''}">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                      ${o.icon ? `
+                        <span class="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${sel ? 'text-white shadow-xs' : `${state.dark ? 'bg-slate-800 text-slate-300' : 'bg-white text-slate-700'} border ${th.divider}`}" style="${sel ? `background:${s.btnGradient}` : ''}">
+                          ${o.icon}
+                        </span>
+                      ` : ''}
+                      <div class="min-w-0">
+                        <span class="block text-xs font-bold truncate" style="${sel ? `color:${schemeText(s)}` : ''}">${o.v}</span>
+                        ${o.sub ? `<span class="block text-xs font-normal ${th.muted} truncate mt-0.5">${o.sub}</span>` : ''}
+                      </div>
+                    </div>
+                    ${sel ? `<svg class="w-4 h-4 shrink-0" style="color:${s.primary}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScreen(screenId, hex) {
+      const s = getSchemeByHex(hex);
+      const th = t();
+      const isOrg = state.role === 'organizer';
+
+      if (screenId === 'signin') {
+        const slides = [
+          { title: 'Pool Capital, Zero Guesswork', desc: 'Form a venture with partners, track every deposit, and see each person’s live share.' },
+          { title: 'Receipts That Never Get Lost', desc: 'Log out-of-pocket expenses and sales even offline—auto-synced with photo proof.' },
+          { title: 'Fair Settlements & Profit Splits', desc: 'Know who is ahead or behind at a glance and distribute profits proportionally.' }
+        ];
+        const cur = slides[state.onboardSlide];
+        const isLastSlide = state.onboardSlide === slides.length - 1;
+
+        const heroVisual = state.onboardSlide === 0 ? `
+          <!-- Step 1: Fanned Venture & Vault Cards -->
+          <div class="relative w-full h-56 flex items-center justify-center">
+            <div class="anim-glow absolute w-48 h-48 rounded-full blur-3xl opacity-45" style="background:radial-gradient(circle,#7C3AED 0%,transparent 70%)"></div>
+            <div class="anim-float-delay absolute w-52 h-32 rounded-2xl -rotate-6 -translate-y-4 -translate-x-3 border ${state.dark ? 'border-white/10 bg-slate-800/90' : 'border-slate-200 bg-white/90'} shadow-md p-3.5 flex flex-col justify-between">
+              <div class="flex justify-between items-center text-xs ${th.muted}">
+                <span class="font-semibold">Round #2</span>
+                <span>4 Partners</span>
+              </div>
+              <div class="text-sm font-bold tabular-nums">+৳ 40,000</div>
+            </div>
+            <div class="anim-float-slow absolute w-52 h-32 rounded-2xl rotate-6 translate-y-3 translate-x-3 shadow-lg p-3.5 text-white/90 flex flex-col justify-between" style="background:${s.gradient}">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-semibold">Bogra Agro</span>
+                <span>25% Split</span>
+              </div>
+              <div class="text-sm font-bold tabular-nums">৳ 48,500</div>
+            </div>
+            <div class="anim-float relative z-10 w-56 h-36 rounded-2xl p-4 text-white shadow-2xl flex flex-col justify-between border border-white/20" style="background:${th.brandGrad}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white/85">CoShare Vault</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 text-xs font-semibold">Live</span>
+              </div>
+              <div>
+                <p class="text-2xl font-bold tabular-nums tracking-tight">৳ 1,25,000</p>
+                <p class="text-xs text-white/80 mt-0.5">Pro-rata profit · Audit-ready</p>
+              </div>
+            </div>
+          </div>
+        ` : state.onboardSlide === 1 ? `
+          <!-- Step 2: Geometric Orbital Partner Network -->
+          <div class="relative w-full h-56 flex items-center justify-center">
+            <svg class="w-56 h-56" viewBox="0 0 220 220">
+              <defs>
+                <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle cx="110" cy="110" r="95" fill="url(#orbGlow)"/>
+              <circle cx="110" cy="110" r="80" fill="none" stroke="${state.dark ? 'rgba(255,255,255,0.1)' : 'rgba(124,58,237,0.18)'}" stroke-width="1.5" stroke-dasharray="5 5" class="anim-spin"/>
+              <circle cx="110" cy="110" r="54" fill="none" stroke="${state.dark ? 'rgba(255,255,255,0.14)' : 'rgba(124,58,237,0.25)'}" stroke-width="1.5"/>
+              <circle cx="110" cy="110" r="30" fill="#7C3AED"/>
+              <text x="110" y="107" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">SYNC</text>
+              <text x="110" y="122" text-anchor="middle" fill="#E9D5FF" font-size="10" font-weight="700">100%</text>
+              <g><circle cx="110" cy="30" r="15" fill="#0891B2" stroke="#FFFFFF" stroke-width="2"/><text x="110" y="34" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">T</text></g>
+              <g><circle cx="190" cy="110" r="15" fill="#4F46E5" stroke="#FFFFFF" stroke-width="2"/><text x="190" y="114" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">R</text></g>
+              <g><circle cx="110" cy="190" r="15" fill="#D97706" stroke="#FFFFFF" stroke-width="2"/><text x="110" y="194" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">K</text></g>
+              <g><circle cx="30" cy="110" r="15" fill="#DB2777" stroke="#FFFFFF" stroke-width="2"/><text x="30" y="114" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700">N</text></g>
+            </svg>
+          </div>
+        ` : `
+          <!-- Step 3: Equity & Split Donut Infographic -->
+          <div class="relative w-full h-56 flex items-center justify-center gap-5 px-2">
+            <svg class="w-36 h-36 shrink-0" viewBox="0 0 140 140">
+              <circle cx="70" cy="70" r="50" fill="none" stroke="${state.dark ? '#1E293B' : '#E2E8F0'}" stroke-width="18"/>
+              <circle cx="70" cy="70" r="50" fill="none" stroke="#7C3AED" stroke-width="18" stroke-dasharray="90 314" stroke-dashoffset="0" transform="rotate(-90 70 70)"/>
+              <circle cx="70" cy="70" r="50" fill="none" stroke="#0891B2" stroke-width="18" stroke-dasharray="80 314" stroke-dashoffset="-92" transform="rotate(-90 70 70)"/>
+              <circle cx="70" cy="70" r="50" fill="none" stroke="#4F46E5" stroke-width="18" stroke-dasharray="74 314" stroke-dashoffset="-174" transform="rotate(-90 70 70)"/>
+              <circle cx="70" cy="70" r="50" fill="none" stroke="#D97706" stroke-width="18" stroke-dasharray="64 314" stroke-dashoffset="-250" transform="rotate(-90 70 70)"/>
+              <text x="70" y="67" text-anchor="middle" fill="${state.dark ? '#E2E8F0' : '#0F172A'}" font-size="13" font-weight="800">৳ 1.25L</text>
+              <text x="70" y="82" text-anchor="middle" fill="${state.dark ? '#94A3B8' : '#64748B'}" font-size="10" font-weight="600">4 Shares</text>
+            </svg>
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-violet-600"></span><span class="font-semibold">Tanvir · 28%</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-600"></span><span class="font-semibold">Rahim · 26%</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span><span class="font-semibold">Karim · 24%</span></div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span><span class="font-semibold">Nabil · 22%</span></div>
+            </div>
+          </div>
+        `;
+
+        return `
+          <div class="h-full flex flex-col ${state.dark ? 'bg-[#121622] text-slate-200' : 'bg-white text-slate-900'}">
+            ${statusBar()}
+            <div class="phone-scroll px-6 py-3 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl text-white flex items-center justify-center shadow-sm" style="background:${th.brandGrad}">${coshareLogoSvg('w-5 h-5')}</div>
+                  <span class="text-base font-bold tracking-tight">CoShare</span>
+                </div>
+                ${!isLastSlide
+                  ? `<button onclick="state.onboardSlide=2; render();" class="text-xs font-semibold ${th.muted} hover:opacity-80">Skip</button>`
+                  : `<button onclick="state.onboardSlide--; render();" class="text-xs font-semibold ${th.muted} hover:opacity-80">← Back</button>`}
+              </div>
+
+              <div class="my-2 flex flex-col items-center">
+                ${heroVisual}
+
+                <div class="text-center space-y-1.5 mt-2 px-1">
+                  <h2 class="text-lg font-bold tracking-tight">${cur.title}</h2>
+                  <p class="text-xs ${th.muted} leading-relaxed">${cur.desc}</p>
+                </div>
+                <div class="flex items-center gap-1.5 mt-3">
+                  ${slides.map((_, idx) => `
+                    <button onclick="state.onboardSlide=${idx}; render();" class="h-1.5 rounded-full transition-all ${idx === state.onboardSlide ? 'w-6 bg-violet-600' : `w-1.5 ${state.dark ? 'bg-slate-700' : 'bg-slate-300'}`}" title="Slide ${idx + 1}"></button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-1 pb-2">
+                ${!isLastSlide ? `
+                  <div class="flex items-center gap-2.5">
+                    ${state.onboardSlide > 0 ? `
+                      <button onclick="state.onboardSlide--; render();" class="px-5 py-3.5 rounded-2xl border ${th.pillBtn} text-sm font-semibold transition">Back</button>
+                    ` : ''}
+                    <button onclick="state.onboardSlide++; render();" class="flex-1 py-3.5 px-4 rounded-2xl ${th.primaryBtn} text-sm font-semibold flex items-center justify-center gap-2 transition">
+                      <span>Next</span>
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                  </div>
+                  <p class="text-xs text-center ${th.subtle}">Step ${state.onboardSlide + 1} of ${slides.length}</p>
+                ` : `
+                  <button onclick="go('home')" class="w-full py-3.5 px-4 rounded-2xl ${th.primaryBtn} text-sm font-semibold flex items-center justify-center gap-2.5 transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
+                    Continue with Google
+                  </button>
+                  <p class="text-xs text-center ${th.subtle}">Instant sign-in · Works offline after setup</p>
+                `}
+              </div>
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'home') {
+        const p2 = getSchemeByHex('#4F46E5');
+        const p3 = getSchemeByHex('#D97706');
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${statusBar()}
+            <div class="px-5 pt-2 pb-3 flex items-center justify-between shrink-0">
+              <div>
+                <p class="text-xs ${th.muted} font-medium">Good morning, ${isOrg ? 'Tanvir' : 'Karim'}</p>
+                <h2 class="text-xl font-bold tracking-tight">Ventures</h2>
+              </div>
+              <button onclick="go('profile')" class="w-10 h-10 rounded-full text-white text-xs font-bold flex items-center justify-center shadow-sm" style="background:${th.brandGrad}" title="Profile & Settings">
+                ${isOrg ? 'TR' : 'KR'}
+              </button>
+            </div>
+
+            <div class="phone-scroll px-5 pb-4 space-y-3.5">
+              <!-- Attention-Needed Pending Invite Banner (Above Total Net Position) -->
+              <div onclick="go('invite_preview')" class="cursor-pointer rounded-2xl p-3.5 border-2 border-violet-500/45 ${state.dark ? 'bg-violet-950/35' : 'bg-violet-50/85'} shadow-sm hover:shadow-md transition space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-violet-600 animate-pulse"></span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-violet-600">Action Needed · Invite</span>
+                  </div>
+                  <span class="text-xs ${th.muted}">Just now</span>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold truncate">Gazipur Dairy Pool</p>
+                    <p class="text-xs ${th.muted}">From Rahim · 5 partners · BDT</p>
+                  </div>
+                  <button class="px-3.5 py-2 rounded-xl ${th.primaryBtn} text-xs font-semibold shrink-0">Review</button>
+                </div>
+              </div>
+
+              <!-- Portfolio Net Position Strip -->
+              <div class="${th.card} rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                  <p class="text-xs ${th.muted} font-medium">Total Net Position</p>
+                  <p class="text-xl font-bold tabular-nums tracking-tight mt-0.5">${isOrg ? '৳ 80,900' : '৳ 54,500'}</p>
+                </div>
+                <div class="text-right">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-violet-500/12 text-violet-600">3 Active</span>
+                  <p class="text-xs ${th.subtle} mt-1">+14.2% overall</p>
+                </div>
+              </div>
+
+              <!-- Project 1 (Cover + Chosen Scheme) -->
+              <div onclick="go('summary')" class="cursor-pointer ${th.card} rounded-2xl overflow-hidden hover:scale-[1.01] transition">
+                <div class="h-16 w-full relative overflow-hidden">
+                  ${coverArtwork(s)}
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent p-3 flex items-end justify-between">
+                    <h3 class="text-sm font-bold text-white">Bogra Agro Batch 01</h3>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white backdrop-blur-xs">${isOrg ? 'Organizer' : 'Partner'}</span>
+                  </div>
+                </div>
+                <div class="p-4 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs ${th.subtle}">Vault Balance</p>
+                    <p class="text-sm font-bold tabular-nums mt-0.5">৳ 48,500</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-xs ${th.subtle}">Your Net Share</p>
+                    <p class="text-sm font-bold tabular-nums scheme-transition mt-0.5" style="color:${schemeText(s)}">${isOrg ? '৳ 26,400' : '৳ 23,500'}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Project 2 -->
+              <div onclick="setColor('#4F46E5'); go('summary')" class="cursor-pointer ${th.card} rounded-2xl overflow-hidden">
+                <div class="h-1.5 w-full" style="background:${p2.btnGradient}"></div>
+                <div class="p-4 space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 class="text-sm font-bold">Dhaka Cold Storage</h3>
+                      <p class="text-xs ${th.muted}">6 partners</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold" style="background:${schemeSoft(p2)}; color:${schemeText(p2)}">Partner</span>
+                  </div>
+                  <div class="pt-2.5 border-t ${th.divider} flex items-center justify-between">
+                    <div>
+                      <p class="text-xs ${th.subtle}">Vault</p>
+                      <p class="text-sm font-bold tabular-nums">৳ 1,12,000</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-xs ${th.subtle}">Your Net Share</p>
+                      <p class="text-sm font-bold tabular-nums" style="color:${schemeText(p2)}">৳ 31,000</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Project 3 -->
+              <div onclick="setColor('#D97706'); go('summary')" class="cursor-pointer ${th.card} rounded-2xl overflow-hidden">
+                <div class="h-1.5 w-full" style="background:${p3.btnGradient}"></div>
+                <div class="p-4 flex items-center justify-between">
+                  <div>
+                    <h3 class="text-sm font-bold">Mango Season 2026</h3>
+                    <p class="text-xs ${th.muted}">3 partners</p>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold" style="background:${schemeSoft(p3)}; color:${schemeText(p3)}">Organizer</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-5 py-3 ${th.header} border-t flex items-center gap-2.5 shrink-0">
+              <button class="flex-1 py-2.5 rounded-xl border ${th.pillBtn} text-xs font-semibold">Join via Code</button>
+              <button onclick="go('create')" class="flex-1 py-2.5 rounded-xl ${th.primaryBtn} text-xs font-semibold">+ New Project</button>
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'invite_preview') {
+        const inv = getSchemeByHex('#0D9488');
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${statusBar()}
+            <div class="px-4 py-2.5 flex items-center justify-between ${th.header} border-b shrink-0">
+              <button onclick="go('home')" class="text-xs font-semibold ${th.muted}">Back</button>
+              <h2 class="text-sm font-bold">Project Invite</h2>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-500/12 text-violet-600">Pending</span>
+            </div>
+
+            <div class="phone-scroll p-4 space-y-4">
+              <div class="${th.card} rounded-2xl overflow-hidden">
+                <div class="h-28 relative">
+                  ${coverArtwork(inv)}
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-4 flex items-end justify-between">
+                    <div class="text-white">
+                      <span class="text-xs text-white/80 font-medium">Invited by Rahim Uddin</span>
+                      <h3 class="text-lg font-bold leading-tight mt-0.5">Gazipur Dairy Pool</h3>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-4 space-y-3">
+                  <p class="text-xs ${th.muted} leading-relaxed">
+                    Co-investing in 12 dairy cows with monthly feed pooling and quarterly milk revenue splits.
+                  </p>
+                  <div class="grid grid-cols-3 gap-2 pt-2.5 border-t ${th.divider} text-xs">
+                    <div><p class="${th.subtle}">Partners</p><p class="font-bold mt-0.5">5 Active</p></div>
+                    <div><p class="${th.subtle}">Your Role</p><p class="font-bold mt-0.5">Partner</p></div>
+                    <div><p class="${th.subtle}">Currency</p><p class="font-bold mt-0.5">BDT (৳)</p></div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 pt-2.5 border-t ${th.divider} text-xs">
+                    <div><p class="${th.subtle}">Target Capital</p><p class="font-bold tabular-nums mt-0.5">৳ 1,00,000</p></div>
+                    <div><p class="${th.subtle}">Target End</p><p class="font-bold mt-0.5">30 Apr 2027</p></div>
+                    <div><p class="${th.subtle}">Profit Split</p><p class="font-bold mt-0.5">Pro-rata</p></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="${th.card} rounded-2xl p-4 space-y-3">
+                <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Current Partners (5)</h3>
+                <div class="space-y-2.5 text-xs">
+                  ${[
+                    { ini: 'RU', name: 'Rahim Uddin', role: 'Organizer', color: inv.primary },
+                    { ini: 'SH', name: 'Sajidul Haque', role: 'Partner', color: '#4F46E5' },
+                    { ini: 'MK', name: 'Mahmudul Kabir', role: 'Partner', color: '#D97706' },
+                    { ini: 'AR', name: 'Ariful Islam', role: 'Partner', color: '#0284C7' },
+                    { ini: 'FR', name: 'Farhan Ahmed', role: 'Partner', color: '#7C3AED' }
+                  ].map(p => `
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${p.color}">${p.ini}</span>
+                        <span class="font-semibold">${p.name}</span>
+                      </div>
+                      <span class="text-xs ${p.role === 'Organizer' ? 'font-semibold' : th.muted}" style="${p.role === 'Organizer' ? `color:${schemeText(inv)}` : ''}">${p.role}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="${th.card} rounded-2xl p-4 space-y-2.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">What You’ll Be Able To Do</h3>
+                <div class="space-y-1.5 text-xs ${th.muted}">
+                  <p>• View the live Vault balance, ledger memo, and partner net positions</p>
+                  <p>• Post capital deposits, expenses, and sales (even offline)</p>
+                  <p>• Chat with partners and inspect the immutable audit log</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-4 py-3 ${th.header} border-t flex items-center gap-2.5 shrink-0">
+              <button onclick="go('home')" class="flex-1 py-3 rounded-2xl border ${th.pillBtn} text-xs font-semibold">Decline</button>
+              <button onclick="go('summary')" class="flex-[1.6] py-3 rounded-2xl text-white text-xs font-semibold shadow-sm" style="background:${inv.btnGradient}">Accept &amp; Join</button>
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'profile') {
+        const displayName = state.profileName || (isOrg ? 'Tanvir Rahman' : 'Karim Mia');
+        const initials = displayName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        const email = isOrg ? 'tanvir@gmail.com' : 'karim@gmail.com';
+
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${statusBar()}
+            <div class="px-4 py-2.5 flex items-center justify-between ${th.header} border-b shrink-0">
+              <button onclick="${state.editingProfile ? 'state.editingProfile=false; render();' : "go('home')"}" class="text-xs font-semibold ${th.muted}">
+                ${state.editingProfile ? 'Cancel' : 'Back'}
+              </button>
+              <h2 class="text-sm font-bold">${state.editingProfile ? 'Edit Profile' : 'Profile & Settings'}</h2>
+              <button onclick="state.editingProfile = !state.editingProfile; render();" class="text-xs font-semibold text-violet-600">
+                ${state.editingProfile ? 'Save' : 'Edit'}
+              </button>
+            </div>
+
+            <div class="phone-scroll p-5 flex flex-col justify-between gap-4">
+              <div class="space-y-4">
+                <div class="flex flex-col items-center text-center pt-1 pb-1">
+                  <div class="relative">
+                    <div class="w-20 h-20 rounded-full text-white text-xl font-bold flex items-center justify-center shadow-md" style="background:${th.brandGrad}">
+                      ${initials}
+                    </div>
+                    ${state.editingProfile ? `
+                      <button class="absolute bottom-0 right-0 w-7 h-7 rounded-full ${th.card} flex items-center justify-center" title="Change Avatar">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                      </button>
+                    ` : ''}
+                  </div>
+                  <h3 class="text-base font-bold mt-3">${displayName}</h3>
+                  <p class="text-xs ${th.muted}">${email}</p>
+                  <div class="flex items-center gap-2 mt-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-500/12 text-violet-600">Google Verified</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${th.card}">3 Projects</span>
+                  </div>
+                </div>
+
+                ${state.editingProfile ? `
+                  <div class="space-y-3.5">
+                    <div>
+                      <label class="block text-xs font-semibold ${th.muted} mb-1.5">Full Name</label>
+                      <input type="text" value="${displayName}" oninput="state.profileName=this.value" class="w-full rounded-2xl border ${th.input} px-3.5 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500 transition" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold ${th.muted} mb-1.5">Phone Number</label>
+                      <div class="flex items-center gap-2">
+                        <select onchange="state.profileCountryCode=this.value" class="rounded-2xl border ${th.input} px-3 py-2.5 text-sm font-semibold outline-none cursor-pointer focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500 transition shrink-0">
+                          ${[
+                            { code: '+880', label: '🇧🇩 +880' }, { code: '+91', label: '🇮🇳 +91' },
+                            { code: '+1', label: '🇺🇸 +1' }, { code: '+44', label: '🇬🇧 +44' },
+                            { code: '+971', label: '🇦🇪 +971' }, { code: '+65', label: '🇸🇬 +65' }
+                          ].map(c => `<option value="${c.code}" ${state.profileCountryCode === c.code ? 'selected' : ''} class="text-slate-900">${c.label}</option>`).join('')}
+                        </select>
+                        <input type="tel" value="${state.profilePhone}" oninput="state.profilePhone=this.value" class="flex-1 min-w-0 rounded-2xl border ${th.input} px-3.5 py-2.5 text-sm font-medium outline-none tabular-nums focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500 transition" />
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold ${th.muted} mb-1.5">Bio / Venture Note</label>
+                      <textarea rows="2" oninput="state.profileBio=this.value" class="w-full rounded-2xl border ${th.input} px-3.5 py-2.5 text-xs font-medium outline-none resize-none leading-relaxed focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500 transition">${state.profileBio}</textarea>
+                    </div>
+                    <div class="rounded-xl px-3.5 py-2.5 ${th.surfaceSoft} border text-xs ${th.muted}">
+                      Email (${email}) is managed by Google.
+                    </div>
+                  </div>
+                ` : `
+                  <div class="${th.card} rounded-2xl divide-y ${th.divide} text-xs">
+                    <div class="px-4 py-3 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-2.5 ${th.muted}">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                        <span>Phone</span>
+                      </div>
+                      <span class="font-semibold tabular-nums">${state.profileCountryCode} ${state.profilePhone}</span>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between gap-4">
+                      <div class="flex items-center gap-2.5 ${th.muted} shrink-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+                        <span>Bio</span>
+                      </div>
+                      <span class="font-medium text-right truncate">${state.profileBio}</span>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-2.5 ${th.muted}">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <span>Member Since</span>
+                      </div>
+                      <span class="font-semibold">Nov 2026</span>
+                    </div>
+                  </div>
+
+                  <div class="${th.card} rounded-2xl divide-y ${th.divide} text-xs">
+                    <div class="px-4 py-3 flex items-center justify-between">
+                      <div><p class="font-semibold">Dark Mode</p><p class="${th.muted}">App appearance</p></div>
+                      <button onclick="toggleDark()" class="w-11 h-6 rounded-full p-0.5 transition flex items-center ${state.dark ? 'bg-violet-600 justify-end' : 'bg-slate-300 justify-start'}">
+                        <span class="w-5 h-5 rounded-full bg-white shadow-xs"></span>
+                      </button>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between">
+                      <div><p class="font-semibold">Push Notifications</p><p class="${th.muted}">Entries, rounds &amp; chat</p></div>
+                      <button onclick="state.pushEnabled=!state.pushEnabled; render();" class="w-11 h-6 rounded-full p-0.5 transition flex items-center ${state.pushEnabled ? 'bg-violet-600 justify-end' : `${state.dark ? 'bg-slate-700' : 'bg-slate-300'} justify-start`}">
+                        <span class="w-5 h-5 rounded-full bg-white shadow-xs"></span>
+                      </button>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between">
+                      <div><p class="font-semibold">Biometric App Lock</p><p class="${th.muted}">Fingerprint or face on open</p></div>
+                      <button onclick="state.biometricLock=!state.biometricLock; render();" class="w-11 h-6 rounded-full p-0.5 transition flex items-center ${state.biometricLock ? 'bg-violet-600 justify-end' : `${state.dark ? 'bg-slate-700' : 'bg-slate-300'} justify-start`}">
+                        <span class="w-5 h-5 rounded-full bg-white shadow-xs"></span>
+                      </button>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between">
+                      <div><p class="font-semibold">Default Feed View</p><p class="${th.muted}">Memo or cards</p></div>
+                      <div class="flex items-center p-0.5 rounded-lg border ${th.surfaceSoft}">
+                        <button onclick="state.feedView='memo'; render();" class="px-2 py-1 rounded-md font-semibold ${state.feedView==='memo' ? `${th.card}` : th.muted}">Memo</button>
+                        <button onclick="state.feedView='cards'; render();" class="px-2 py-1 rounded-md font-semibold ${state.feedView==='cards' ? `${th.card}` : th.muted}">Cards</button>
+                      </div>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between gap-2">
+                      <div><p class="font-semibold">Font Size</p><p class="${th.muted}">Text scale across app</p></div>
+                      <div class="flex items-center p-0.5 rounded-lg border ${th.surfaceSoft}">
+                        ${[
+                          { id: 'sm', label: 'Small' },
+                          { id: 'md', label: 'Medium' },
+                          { id: 'lg', label: 'Large' }
+                        ].map(fs => `
+                          <button onclick="state.fontSize='${fs.id}'; render();" class="px-2 py-1 rounded-md font-semibold ${state.fontSize===fs.id ? `${th.card}` : th.muted}">${fs.label}</button>
+                        `).join('')}
+                      </div>
+                    </div>
+                    <div class="px-4 py-3 flex items-center justify-between gap-2">
+                      <div><p class="font-semibold">Chat Style</p><p class="${th.muted}">Conversation layout</p></div>
+                      <div class="flex items-center p-0.5 rounded-lg border ${th.surfaceSoft}">
+                        ${[
+                          { id: 'bubbles',  label: 'Bubbles' },
+                          { id: 'timeline', label: 'Thread' },
+                          { id: 'blended',  label: 'Blended' }
+                        ].map(v => `
+                          <button onclick="state.chatVariant='${v.id}'; render();" class="px-2 py-1 rounded-md font-semibold ${state.chatVariant===v.id ? `${th.card}` : th.muted}">${v.label}</button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+                `}
+              </div>
+
+              ${state.editingProfile ? `
+                <div class="pt-2 shrink-0 mt-auto">
+                  <button onclick="state.editingProfile=false; render();" class="w-full py-3 rounded-2xl ${th.primaryBtn} text-xs font-semibold transition">Save Changes</button>
+                </div>
+              ` : `
+                <div class="space-y-2.5 pt-2 shrink-0 mt-auto">
+                  <button onclick="go('signin')" class="w-full py-3 rounded-2xl border ${th.pillBtn} text-xs font-semibold flex items-center justify-center gap-2 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    Sign Out
+                  </button>
+                  <button class="w-full py-3 rounded-2xl bg-rose-500/12 border border-rose-500/25 text-rose-600 hover:bg-rose-500/20 text-xs font-semibold flex items-center justify-center gap-2 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    Delete Account
+                  </button>
+                </div>
+              `}
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'create') {
+        const isCustom = !PRESET_COLORS.some(p => p.hex.toLowerCase() === hex.toLowerCase());
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${statusBar()}
+            <div class="px-4 py-2.5 flex items-center justify-between ${th.header} border-b shrink-0">
+              <button onclick="go('home')" class="text-xs font-semibold ${th.muted}">Cancel</button>
+              <h2 class="text-sm font-bold">Create / Edit Project</h2>
+              <button onclick="go('summary')" class="text-xs font-semibold scheme-transition" style="color:${schemeText(s)}">Save</button>
+            </div>
+
+            <div class="phone-scroll p-4 space-y-4">
+              <div class="rounded-2xl overflow-hidden ${th.card}">
+                <div class="h-28 relative">
+                  ${state.hasCover ? coverArtwork(s) : `<div class="w-full h-full scheme-transition" style="background:${s.gradient}"></div>`}
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent p-3.5 flex flex-col justify-between">
+                    <div class="flex justify-end">
+                      <button onclick="state.hasCover = !state.hasCover; render();" class="px-2.5 py-1 rounded-lg bg-black/45 text-white text-xs font-semibold backdrop-blur-xs">
+                        ${state.hasCover ? 'Change Cover' : '+ Add Cover Photo'}
+                      </button>
+                    </div>
+                    <div class="text-white">
+                      <p class="text-sm font-bold">Bogra Agro Batch 01</p>
+                      <p class="text-xs text-white/80">Organizer · BDT (৳)</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold ${th.muted} mb-1.5">Project Name</label>
+                  <input type="text" value="Bogra Agro Batch 01" class="w-full px-3.5 py-2.5 rounded-2xl border ${th.input} text-sm font-medium outline-none" readonly />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold ${th.muted} mb-1.5">Description</label>
+                  <input type="text" value="Seasonal fish &amp; paddy venture with 4 partners" class="w-full px-3.5 py-2.5 rounded-2xl border ${th.input} text-xs outline-none" readonly />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold ${th.muted} mb-1.5">Currency</label>
+                  <div class="px-3.5 py-2.5 rounded-2xl border ${th.input} text-sm font-medium">BDT (৳)</div>
+                </div>
+              </div>
+
+              <!-- Optional Financial Plan -->
+              <div class="${th.card} rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Financial Plan (Optional)</span>
+                  <span class="text-xs font-medium ${th.subtle}">Pro-rata split</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-semibold ${th.muted} mb-1">Target Capital</label>
+                    <input type="text" value="৳ 1,00,000" class="w-full px-3 py-2 rounded-xl border ${th.input} text-xs font-semibold tabular-nums outline-none" readonly />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold ${th.muted} mb-1">Target End Date</label>
+                    <input type="text" value="30 Apr 2027" class="w-full px-3 py-2 rounded-xl border ${th.input} text-xs font-semibold outline-none" readonly />
+                  </div>
+                </div>
+              </div>
+
+              <div class="${th.card} rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold ${th.muted}">Project Color</span>
+                  <span class="text-xs font-mono font-semibold" style="color:${schemeText(s)}">${s.name}</span>
+                </div>
+                <div class="grid grid-cols-6 gap-2.5 place-items-center">
+                  ${PRESET_COLORS.map(item => {
+                    const active = item.hex.toLowerCase() === hex.toLowerCase();
+                    return `
+                      <button onclick="setColor('${item.hex}')" title="${item.name}" class="w-8 h-8 rounded-full transition transform flex items-center justify-center shadow-xs ${active ? 'scale-110 ring-2 ring-offset-2 ring-slate-400' : 'hover:scale-105'}" style="background:${item.hex}">
+                        ${active ? `<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+                      </button>
+                    `;
+                  }).join('')}
+                  <label title="Pick any custom color" class="w-8 h-8 rounded-full cursor-pointer flex items-center justify-center border-2 border-dashed ${state.dark ? 'border-slate-600' : 'border-slate-300'} relative overflow-hidden ${isCustom ? 'ring-2 ring-offset-2 ring-slate-400 scale-110' : ''}" style="${isCustom ? `background:${hex}; border-style:solid;` : ''}">
+                    <input type="color" value="${hex}" oninput="setColor(this.value)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+                    <span class="text-xs font-bold ${isCustom ? 'text-white' : th.muted}">+</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-4 py-3 ${th.header} border-t shrink-0">
+              <button onclick="go('summary')" class="w-full py-3 rounded-2xl text-white text-xs font-semibold shadow-sm scheme-transition" style="background:${s.btnGradient}">
+                Create Project
+              </button>
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'summary') {
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${dashboardHeader(s, 'summary')}
+
+            <div class="phone-scroll p-4 space-y-3.5">
+              <!-- Executive Vault Hero Card -->
+              <div class="rounded-3xl p-5 text-white shadow-lg relative overflow-hidden scheme-transition" style="background:${s.gradient}">
+                <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10"></div>
+                <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-white/5"></div>
+                <div class="relative z-10">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs text-white/80 font-medium tracking-wide">PROJECT CASH VAULT</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-white/18 text-xs font-semibold backdrop-blur-xs">${isOrg ? 'Organizer' : 'Partner'}</span>
+                  </div>
+                  <div class="text-3xl font-bold tabular-nums tracking-tight mt-1.5">৳ 48,500</div>
+                  <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/20 text-xs">
+                    <div><p class="text-white/75">Revenue</p><p class="font-semibold tabular-nums mt-0.5">৳ 32,000</p></div>
+                    <div><p class="text-white/75">Expenses</p><p class="font-semibold tabular-nums mt-0.5">৳ 18,500</p></div>
+                    <div><p class="text-white/75">Net Profit</p><p class="font-semibold tabular-nums mt-0.5">+৳ 13,500</p></div>
+                  </div>
+                </div>
+              </div>
+
+              ${isOrg ? `
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="go('add_entry')" class="${th.card} rounded-2xl px-3 py-2.5 text-xs font-semibold flex items-center justify-center hover:opacity-90">+ Collection Round</button>
+                  <button onclick="state.entryType='profit'; go('add_entry')" class="${th.card} rounded-2xl px-3 py-2.5 text-xs font-semibold scheme-transition flex items-center justify-center hover:opacity-90" style="color:${schemeText(s)}">Distribute Profit</button>
+                </div>
+              ` : ''}
+
+              <div class="${th.card} rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold uppercase tracking-wider ${th.muted}">Capital Goal Progress</span>
+                  <span class="font-bold tabular-nums" style="color:${schemeText(s)}">78.5%</span>
+                </div>
+                <div class="w-full h-2 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
+                  <div class="h-full rounded-full scheme-transition" style="width:78.5%; background:${s.btnGradient}"></div>
+                </div>
+                <div class="flex justify-between text-xs ${th.muted} tabular-nums">
+                  <span>Raised: ৳ 78,500 / 1,00,000</span>
+                  <span>Ends 30 Apr 2027</span>
+                </div>
+              </div>
+
+              <div class="${th.card} rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider scheme-transition" style="color:${schemeText(s)}">Collection Round #2</span>
+                    <h3 class="text-sm font-bold mt-0.5">Feed &amp; Fertilizer Call</h3>
+                  </div>
+                  <button onclick="state.entryType='deposit'; go('add_entry')" class="px-3.5 py-1.5 rounded-xl text-white text-xs font-semibold shadow-xs scheme-transition" style="background:${s.btnGradient}">Pay Due</button>
+                </div>
+                <div class="w-full h-2 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
+                  <div class="h-full rounded-full scheme-transition" style="width:65%; background:${s.btnGradient}"></div>
+                </div>
+                <div class="flex justify-between text-xs ${th.muted} tabular-nums">
+                  <span>Collected: ৳ 13,000 / 20,000</span>
+                  <span>Your due: ${isOrg ? '৳ 3,500' : '৳ 6,500'}</span>
+                </div>
+              </div>
+
+              <div class="${th.card} rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Capital Ahead / Behind</h3>
+                  <button onclick="state.entryType='settlement'; go('add_entry')" class="text-xs font-semibold scheme-transition" style="color:${schemeText(s)}">Record Settlement</button>
+                </div>
+                <div class="space-y-2 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-medium">Tanvir ${isOrg ? '(You)' : ''}</span>
+                    <span class="font-semibold tabular-nums text-sky-600 bg-sky-500/12 px-2.5 py-0.5 rounded-full">Ahead +৳ 1,500</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-medium">Rahim</span>
+                    <span class="font-semibold tabular-nums ${th.muted} ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} px-2.5 py-0.5 rounded-full">Even ৳ 0</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="font-medium">Karim ${!isOrg ? '(You)' : ''}</span>
+                    <span class="font-semibold tabular-nums text-amber-600 bg-amber-500/12 px-2.5 py-0.5 rounded-full">Behind -৳ 1,500</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="${th.card} rounded-2xl p-4 space-y-2.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Your Net Position</h3>
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xl font-bold tabular-nums">${isOrg ? '৳ 26,400' : '৳ 23,500'}</span>
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:${schemeSoft(s)}; color:${schemeText(s)}">${isOrg ? '27.5%' : '23.0%'} profit share</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-2.5 border-t ${th.divider} text-xs tabular-nums">
+                  <div class="${th.muted}">Capital: <span class="${th.text} font-semibold">${isOrg ? '৳ 21,500' : '৳ 18,500'}</span></div>
+                  <div class="${th.muted}">Profit Share: <span class="${th.text} font-semibold">${isOrg ? '৳ 3,700' : '৳ 3,100'}</span></div>
+                  <div class="${th.muted}">Advances Owed: <span class="${th.text} font-semibold">${isOrg ? '৳ 1,200' : '৳ 1,900'}</span></div>
+                  <div class="${th.muted}">Cash Held: <span class="${th.text} font-semibold">৳ 0</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-4 py-3 ${th.header} border-t shrink-0">
+              <button onclick="go('add_entry')" class="w-full py-3 rounded-2xl text-white text-xs font-semibold shadow-sm scheme-transition" style="background:${s.btnGradient}">
+                + Add Ledger Entry
+              </button>
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'feed') {
+        const allRows = [
+          { date: '05 Dec', time: 'today', title: 'Capital Deposit · Round #2', who: 'Tanvir', tag: 'Vault', type: 'deposit', amtNum: 4000, amt: '+৳ 4,000', tone: 'scheme', dir: 'in', photo: true, voided: false },
+          { date: '04 Dec', time: 'week', title: 'Urea Fertilizer (4 bags)', who: 'Rahim', tag: 'Pocket', type: 'expense', amtNum: -1200, amt: '-৳ 1,200', tone: 'neg', dir: 'out', photo: true, voided: false },
+          { date: '04 Dec', time: 'week', title: 'Harvest Batch A Sale', who: 'Karim', tag: 'Held', type: 'income', amtNum: 12000, amt: '+৳ 12,000', tone: 'pos', dir: 'in', photo: false, voided: false },
+          { date: '03 Dec', time: 'week', title: 'Fish Feed (200 kg)', who: 'Tanvir', tag: 'Vault', type: 'expense', amtNum: -6400, amt: '-৳ 6,400', tone: 'neg', dir: 'out', photo: true, voided: false },
+          { date: '02 Dec', time: 'week', title: 'Cash Handover to Vault', who: 'Karim', tag: 'Handover', type: 'settlement', amtNum: 0, amt: '৳ 8,000', tone: 'muted', dir: 'swap', photo: false, voided: false },
+          { date: '01 Dec', time: 'month', title: 'Diesel Fuel (Duplicate)', who: 'Rahim', tag: 'Voided', type: 'expense', amtNum: 0, amt: '-৳ 800', tone: 'void', dir: 'out', photo: false, voided: true },
+          { date: '28 Nov', time: 'all', title: 'Initial Capital Pool', who: 'Tanvir', tag: 'Vault', type: 'deposit', amtNum: 15000, amt: '+৳ 15,000', tone: 'scheme', dir: 'in', photo: false, voided: false },
+          { date: '27 Nov', time: 'all', title: 'Pond Netting & Lime', who: 'Karim', tag: 'Pocket', type: 'expense', amtNum: -2350, amt: '-৳ 2,350', tone: 'neg', dir: 'out', photo: true, voided: false }
+        ];
+
+        const timeMatch = (r) => {
+          if (state.feedTime === 'today') return r.time === 'today';
+          if (state.feedTime === 'week') return r.time === 'today' || r.time === 'week';
+          if (state.feedTime === 'month') return r.time !== 'all';
+          return true; // 'all' or 'custom'
+        };
+        const personMatch = (r) => {
+          if (state.feedPerson === 'me') return r.who === (isOrg ? 'Tanvir' : 'Karim');
+          if (state.feedPerson === 'all') return true;
+          return r.who.toLowerCase() === state.feedPerson;
+        };
+        const typeMatch = (r) => state.feedType === 'all' || r.type === state.feedType;
+
+        const rows = allRows.filter(r => timeMatch(r) && personMatch(r) && typeMatch(r));
+        const totalIn = rows.filter(r => !r.voided && r.amtNum > 0).reduce((a, b) => a + b.amtNum, 0);
+        const totalOut = rows.filter(r => !r.voided && r.amtNum < 0).reduce((a, b) => a + Math.abs(b.amtNum), 0);
+
+        const isMemo = state.feedView === 'memo';
+        const amtColor = (tone) => {
+          if (tone === 'scheme') return `color:${schemeText(s)}`;
+          if (tone === 'pos') return 'color:#0284C7';
+          if (tone === 'neg') return 'color:#F43F5E';
+          return '';
+        };
+        const dirBadge = (r) => {
+          if (r.voided) return `<span class="w-7 h-7 rounded-xl ${state.dark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'} flex items-center justify-center text-xs font-bold shrink-0">✕</span>`;
+          if (r.dir === 'in') return `<span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold shrink-0" style="background:${schemeSoft(s)}; color:${schemeText(s)}">↓</span>`;
+          if (r.dir === 'out') return `<span class="w-7 h-7 rounded-xl bg-rose-500/12 text-rose-500 flex items-center justify-center text-xs font-bold shrink-0">↑</span>`;
+          return `<span class="w-7 h-7 rounded-xl ${state.dark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'} flex items-center justify-center text-xs font-bold shrink-0">⇄</span>`;
+        };
+
+        const timeLabels = { today: 'Today', week: 'This Week', month: 'This Month', all: 'All Time', custom: 'Custom' };
+        const personLabels = { all: 'Everyone', me: 'My Entries', tanvir: 'Tanvir', rahim: 'Rahim', karim: 'Karim' };
+        const typeLabels = { all: 'All Types', deposit: 'Deposits', expense: 'Expenses', income: 'Sales', settlement: 'Handovers' };
+
+        const filterPill = (menuKey, label, isFiltered) =>
+          renderDropdownTrigger(
+            label,
+            isFiltered,
+            `state.feedMenu = (state.feedMenu==='${menuKey}' ? null : '${menuKey}'); render();`,
+            s, th, 'flex-1 min-w-0 justify-center'
+          );
+
+        const activeMenuOpts = state.feedMenu === 'time'
+          ? Object.entries(timeLabels).map(([k, v]) => ({ k, v, cur: state.feedTime, set: `state.feedTime='${k}'` }))
+          : state.feedMenu === 'person'
+          ? Object.entries(personLabels).map(([k, v]) => ({ k, v, cur: state.feedPerson, set: `state.feedPerson='${k}'` }))
+          : state.feedMenu === 'type'
+          ? Object.entries(typeLabels).map(([k, v]) => ({ k, v, cur: state.feedType, set: `state.feedType='${k}'` }))
+          : null;
+
+        return `
+          <div class="h-full flex flex-col ${th.bg} relative">
+            ${dashboardHeader(s, 'feed')}
+
+            <!-- Custom Pill Filter Chips (No Native Select Chrome) -->
+            <div class="px-4 py-2.5 ${th.header} border-b flex items-center gap-2 shrink-0">
+              ${filterPill('time', timeLabels[state.feedTime], state.feedTime !== 'month')}
+              ${filterPill('person', personLabels[state.feedPerson], state.feedPerson !== 'all')}
+              ${filterPill('type', typeLabels[state.feedType], state.feedType !== 'all')}
+            </div>
+
+            <div class="phone-scroll p-3.5 space-y-2.5">
+              <!-- Filtered Subtotal + Memo/Cards Switch -->
+              <div class="${th.card} rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs tabular-nums">
+                <div class="flex items-center gap-3 font-semibold min-w-0">
+                  <span style="color:${schemeText(s)}">In: ৳${totalIn.toLocaleString()}</span>
+                  <span class="text-rose-500">Out: ৳${totalOut.toLocaleString()}</span>
+                </div>
+                <div class="flex items-center p-0.5 rounded-lg border ${th.surfaceSoft} shrink-0">
+                  <button onclick="state.feedView='memo'; render();" class="px-2 py-0.5 rounded-md font-semibold transition ${isMemo ? `${th.card}` : th.muted}">Memo</button>
+                  <button onclick="state.feedView='cards'; render();" class="px-2 py-0.5 rounded-md font-semibold transition ${!isMemo ? `${th.card}` : th.muted}">Cards</button>
+                </div>
+              </div>
+
+              ${rows.length === 0 ? `
+                <div class="${th.card} rounded-2xl p-6 text-center text-xs ${th.muted}">
+                  No entries match this filter.
+                </div>
+              ` : isMemo ? `
+                <div class="${th.card} rounded-2xl overflow-hidden">
+                  <div class="px-3.5 py-2 border-b ${th.divider} flex items-center justify-between text-xs font-semibold ${th.subtle} uppercase tracking-wider">
+                    <span>Register Memo</span>
+                    <span>Amount</span>
+                  </div>
+                  <div class="divide-y ${th.divide}">
+                    ${rows.map((r, idx) => `
+                      <div onclick="state.selectedEntryIdx=${idx}; state.showReverseForm=false; go('entry_detail');" class="cursor-pointer px-3.5 py-2.5 flex items-center justify-between gap-2.5 ${th.hover} transition ${r.voided ? 'opacity-55' : ''}">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                          ${dirBadge(r)}
+                          <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                              <span class="text-xs font-semibold truncate ${r.voided ? 'line-through' : ''}">${r.title}</span>
+                              ${r.photo ? `<span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${s.primary}"></span>` : ''}
+                            </div>
+                            <p class="text-xs ${th.muted} truncate">${r.date} · ${r.who} · ${r.tag}</p>
+                          </div>
+                        </div>
+                        <span class="text-xs font-bold tabular-nums shrink-0 ${r.voided ? 'line-through' : ''}" style="${amtColor(r.tone)}">${r.amt}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : `
+                ${rows.map((r, idx) => `
+                  <div onclick="state.selectedEntryIdx=${idx}; state.showReverseForm=false; go('entry_detail');" class="cursor-pointer ${th.card} rounded-2xl p-3.5 space-y-2 ${r.voided ? 'opacity-65' : ''}">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2.5">
+                        ${dirBadge(r)}
+                        <div>
+                          <p class="text-sm font-semibold ${r.voided ? 'line-through' : ''}">${r.title}</p>
+                          <p class="text-xs ${th.muted}">${r.who} · ${r.tag}</p>
+                        </div>
+                      </div>
+                      <span class="text-sm font-bold tabular-nums ${r.voided ? 'line-through' : ''}" style="${amtColor(r.tone)}">${r.amt}</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1.5 border-t ${th.divider} text-xs ${th.subtle}">
+                      <span>${r.date}${r.photo ? ' · Receipt photo' : ''}</span>
+                      <span class="font-medium scheme-transition" style="color:${schemeText(s)}">View Details →</span>
+                    </div>
+                  </div>
+                `).join('')}
+              `}
+            </div>
+
+            <div class="px-4 py-3 ${th.header} border-t shrink-0">
+              <button onclick="go('add_entry')" class="w-full py-3 rounded-2xl text-white text-xs font-semibold shadow-sm scheme-transition" style="background:${s.btnGradient}">
+                + Add Ledger Entry
+              </button>
+            </div>
+            ${homeIndicator()}
+
+            <!-- Shared Bottom Sheet Picker Component -->
+            ${activeMenuOpts ? renderBottomSheetPicker(
+              state.feedMenu === 'time' ? 'Time Period' : state.feedMenu === 'person' ? 'Partner' : 'Entry Type',
+              activeMenuOpts,
+              activeMenuOpts[0]?.cur,
+              k => activeMenuOpts.find(x => x.k === k)?.set || '',
+              'state.feedMenu=null; render();',
+              s, th
+            ) : ''}
+          </div>
+        `;
+      }
+
+      if (screenId === 'entry_detail') {
+        const samples = [
+          { date: '05 Dec 2026', title: 'Capital Deposit · Round #2', who: 'Tanvir Rahman', tag: 'Project Cash', amt: '+৳ 4,000', tone: 'scheme', photo: true, voided: false, note: 'Paid my Round #2 contribution into the shared vault via bKash cash-out.' },
+          { date: '04 Dec 2026', title: 'Urea Fertilizer (4 bags)', who: 'Rahim Uddin', tag: 'My Own Pocket', amt: '-৳ 1,200', tone: 'neg', photo: true, voided: false, note: 'Bought 4 bags of urea from Bogra Bazar agro store out of pocket.' },
+          { date: '04 Dec 2026', title: 'Harvest Batch A Sale', who: 'Karim Mia', tag: 'Held by Partner', amt: '+৳ 12,000', tone: 'pos', photo: false, voided: false, note: 'Sold 60 kg rohu fish to local wholesaler; holding cash until Friday handover.' }
+        ];
+        const item = samples[state.selectedEntryIdx % samples.length] || samples[1];
+        const canReverse = isOrg || item.who.startsWith(isOrg ? 'Tanvir' : 'Karim');
+
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${statusBar()}
+            <div class="px-4 py-2.5 flex items-center justify-between ${th.header} border-b shrink-0">
+              <button onclick="go('feed')" class="text-xs font-semibold ${th.muted}">Back</button>
+              <h2 class="text-sm font-bold">Entry Details</h2>
+              ${canReverse && !item.voided
+                ? `<button onclick="state.entryAmount='${item.amt.replace(/[^0-9.]/g,'')}'; state.entryNote='${item.note.replace(/'/g, "\\'")}'; go('add_entry');" class="text-xs font-semibold scheme-transition" style="color:${schemeText(s)}">Edit</button>`
+                : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-500">Voided</span>`}
+            </div>
+
+            <div class="phone-scroll p-4 space-y-4">
+              <!-- Amount & Title Hero -->
+              <div class="${th.card} rounded-3xl p-5 text-center space-y-1.5">
+                <p class="text-xs font-semibold uppercase tracking-wider ${th.muted}">${item.tag}</p>
+                <div class="text-3xl font-bold tabular-nums tracking-tight ${item.tone === 'neg' ? 'text-rose-500' : ''}" style="${item.tone === 'scheme' ? `color:${schemeText(s)}` : ''}">${item.amt}</div>
+                <p class="text-sm font-bold pt-1">${item.title}</p>
+                <p class="text-xs ${th.muted}">${item.who} · ${item.date}</p>
+              </div>
+
+              <!-- Note -->
+              <div class="${th.card} rounded-2xl p-4 space-y-1.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Note</h3>
+                <p class="text-xs leading-relaxed">${item.note}</p>
+              </div>
+
+              <!-- Receipt Photo Preview (If Attached) -->
+              ${item.photo ? `
+                <div class="${th.card} rounded-2xl p-4 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Receipt Photo</h3>
+                    <span class="text-xs font-semibold" style="color:${schemeText(s)}">Tap to zoom</span>
+                  </div>
+                  <div class="w-full h-32 rounded-xl overflow-hidden border ${th.divider} bg-slate-100 flex items-center justify-center">
+                    <svg class="w-full h-full" viewBox="0 0 280 120">
+                      <rect width="280" height="120" fill="#E2E8F0"/>
+                      <rect x="85" y="10" width="110" height="100" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+                      <rect x="100" y="22" width="80" height="7" rx="2" fill="#334155"/>
+                      <rect x="100" y="36" width="52" height="4" rx="1.5" fill="#94A3B8"/>
+                      <rect x="100" y="48" width="80" height="3" rx="1" fill="#CBD5E1"/>
+                      <rect x="100" y="56" width="68" height="3" rx="1" fill="#CBD5E1"/>
+                      <rect x="100" y="64" width="74" height="3" rx="1" fill="#CBD5E1"/>
+                      <line x1="96" y1="78" x2="184" y2="78" stroke="#94A3B8" stroke-dasharray="3 3"/>
+                      <rect x="100" y="88" width="32" height="6" rx="2" fill="#64748B"/>
+                      <rect x="150" y="88" width="30" height="6" rx="2" fill="${s.primary}"/>
+                    </svg>
+                  </div>
+                </div>
+              ` : ''}
+
+              <!-- Immutable Ledger Notice & Reversal Form -->
+              ${state.showReverseForm ? `
+                <div class="${th.card} rounded-2xl p-4 space-y-3 border border-rose-500/30">
+                  <div class="space-y-1">
+                    <h3 class="text-xs font-bold text-rose-500">Void / Reverse This Entry</h3>
+                    <p class="text-xs ${th.muted}">Entries cannot be deleted. Reversing posts an opposite entry and marks this voided.</p>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold ${th.muted} mb-1">Reason (required)</label>
+                    <input type="text" value="${state.reverseReason}" oninput="state.reverseReason=this.value" class="w-full px-3 py-2 rounded-xl border ${th.input} text-xs outline-none" />
+                  </div>
+                  <div class="flex gap-2">
+                    <button onclick="state.showReverseForm=false; render();" class="flex-1 py-2.5 rounded-xl border ${th.pillBtn} text-xs font-semibold">Cancel</button>
+                    <button onclick="state.showReverseForm=false; go('feed');" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">Confirm Void</button>
+                  </div>
+                </div>
+              ` : `
+                <div class="rounded-2xl px-3.5 py-2.5 ${th.surfaceSoft} border text-xs ${th.muted}">
+                  <strong>Edit</strong> creates a corrected entry and automatically voids this one—keeping your audit trail intact.
+                </div>
+              `}
+            </div>
+
+            <div class="px-4 py-3 ${th.header} border-t flex items-center gap-2.5 shrink-0">
+              <button onclick="go('chat')" class="flex-1 py-3 rounded-2xl border ${th.pillBtn} text-xs font-semibold">Discuss in Chat</button>
+              ${canReverse && !state.showReverseForm ? `
+                <button onclick="state.showReverseForm=true; render();" class="flex-1 py-3 rounded-2xl bg-rose-500/12 border border-rose-500/25 text-rose-600 text-xs font-semibold">Void / Reverse</button>
+              ` : ''}
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'add_entry') {
+        const actions = [
+          { id: 'deposit',  icon: '↓', title: 'Put Money In',      sub: 'Add to project pool' },
+          { id: 'expense',  icon: '↑', title: 'Paid for Project',  sub: 'Bought items or paid bills' },
+          { id: 'income',   icon: '★', title: 'Sold / Earned',     sub: 'Money came from sales' },
+          { id: 'handover', icon: '⇄', title: 'Gave Cash to Pool', sub: 'Hand over held sales cash' },
+          { id: 'repay',    icon: '↩', title: 'Got Paid Back',     sub: 'Refund my pocket spend' },
+          { id: 'settlement',icon:'🤝',title: 'Partner Paid Me',   sub: 'Direct cash between us' },
+          ...(isOrg ? [{ id: 'profit', icon: '✦', title: 'Share Profit', sub: 'Pay profit to partners' }] : [])
+        ];
+
+        const sourceOptions = state.entryType === 'expense'
+          ? [
+              { k: 'vault',    icon: '🏦', v: 'Project Cash',  sub: 'Paid from shared pool' },
+              { k: 'personal', icon: '👛', v: 'My Own Pocket', sub: 'Project owes me back' },
+              { k: 'custody',  icon: '💵', v: 'Cash I Hold',   sub: 'From sales I collected' }
+            ]
+          : state.entryType === 'income'
+          ? [
+              { k: 'vault',   icon: '🏦', v: 'Put in Project Cash', sub: 'Added to shared pool' },
+              { k: 'custody', icon: '💵', v: 'I Am Holding It',     sub: 'Will hand over later' }
+            ]
+          : null;
+
+        const selectedSource = sourceOptions
+          ? (sourceOptions.find(x => x.k === state.funding) || sourceOptions[0])
+          : null;
+
+        const ctaLabels = {
+          deposit: 'Save Deposit',
+          expense: 'Save Expense',
+          income: 'Save Income',
+          handover: 'Save Handover',
+          repay: 'Save Payback',
+          settlement: 'Save Settlement',
+          profit: 'Send Profit Share'
+        };
+
+        const selectedAction = actions.find(a => a.id === state.entryType) || actions[0];
+
+        return `
+          <div class="h-full flex flex-col ${th.bg} relative">
+            ${statusBar()}
+            <div class="px-4 py-2.5 flex items-center justify-between ${th.header} border-b shrink-0">
+              <button onclick="go('summary')" class="text-xs font-semibold ${th.muted}">Cancel</button>
+              <h2 class="text-sm font-bold">Record Money</h2>
+              <span class="w-10"></span>
+            </div>
+
+            <div class="phone-scroll p-4 space-y-4">
+              <!-- Editable Big Friendly Amount Box -->
+              <div class="${th.card} rounded-3xl p-4 text-center space-y-2 focus-within:ring-2 focus-within:ring-violet-500/30 transition">
+                <p class="text-xs ${th.muted} font-medium">How much? (BDT)</p>
+                <div class="flex items-center justify-center gap-1">
+                  <span class="text-2xl font-bold ${th.muted}">৳</span>
+                  <input type="text" inputmode="decimal" value="${state.entryAmount}" oninput="this.value=this.value.replace(/[^0-9.]/g,''); state.entryAmount=this.value;" placeholder="0.00" class="w-40 bg-transparent text-3xl font-bold tabular-nums tracking-tight text-center outline-none" />
+                </div>
+                <div class="flex items-center justify-center gap-2 pt-0.5">
+                  ${[500, 1000, 5000].map(q => `<button type="button" onclick="state.entryAmount = String((parseFloat(state.entryAmount)||0) + ${q}); render();" class="px-2.5 py-1 rounded-full text-xs font-semibold ${th.surfaceSoft} border ${th.muted} hover:opacity-80 transition">+${q.toLocaleString()}</button>`).join('')}
+                </div>
+              </div>
+
+              <!-- Step 1: Clean Selector Field Opening Shared Bottom Sheet -->
+              <div class="space-y-1.5">
+                <label class="text-xs font-semibold ${th.muted}">What happened?</label>
+                <button onclick="state.entryMenuOpen = !state.entryMenuOpen; state.sourceMenuOpen = false; render();" class="w-full px-3.5 py-3 rounded-2xl ${th.card} flex items-center justify-between gap-3 text-left transition">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold text-white shrink-0 shadow-xs" style="background:${s.btnGradient}">${selectedAction.icon}</span>
+                    <div class="min-w-0">
+                      <span class="block text-sm font-bold truncate" style="color:${schemeText(s)}">${selectedAction.title}</span>
+                      <span class="block text-xs ${th.muted} truncate">${selectedAction.sub}</span>
+                    </div>
+                  </div>
+                  <svg class="w-4 h-4 ${th.muted} shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+              </div>
+
+              <!-- Step 2: Same Dropdown Component for How Did You Pay / Where Is Money -->
+              ${sourceOptions ? `
+                <div class="space-y-1.5">
+                  <label class="text-xs font-semibold ${th.muted}">
+                    ${state.entryType === 'expense' ? 'How did you pay?' : 'Where is the money now?'}
+                  </label>
+                  <button onclick="state.sourceMenuOpen = !state.sourceMenuOpen; state.entryMenuOpen = false; render();" class="w-full px-3.5 py-3 rounded-2xl ${th.card} flex items-center justify-between gap-3 text-left transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="w-9 h-9 rounded-xl flex items-center justify-center text-sm shrink-0 ${th.surfaceSoft} border">${selectedSource.icon}</span>
+                      <div class="min-w-0">
+                        <span class="block text-sm font-bold truncate">${selectedSource.v}</span>
+                        <span class="block text-xs ${th.muted} truncate">${selectedSource.sub}</span>
+                      </div>
+                    </div>
+                    <svg class="w-4 h-4 ${th.muted} shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                  </button>
+                </div>
+              ` : state.entryType === 'deposit' ? `
+                <div class="${th.card} rounded-2xl p-3.5 flex items-center justify-between text-xs">
+                  <div>
+                    <p class="font-semibold">Count toward Round #2?</p>
+                    <p class="${th.muted}">Feed &amp; Fertilizer Call (Due: ৳ 3,500)</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full font-semibold" style="background:${schemeSoft(s)}; color:${schemeText(s)}">Yes ✓</span>
+                </div>
+              ` : ''}
+
+              <!-- Step 3: Taller Editable Short Note & Premium Receipt Attachment Card -->
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold ${th.muted} mb-1.5">Short note (what was it for?)</label>
+                  <textarea rows="3" oninput="state.entryNote=this.value" placeholder="Write a short note..." class="w-full px-3.5 py-2.5 rounded-2xl border ${th.input} text-xs font-medium leading-relaxed outline-none resize-none focus:ring-2 focus:ring-violet-500/35 transition">${state.entryNote}</textarea>
+                </div>
+
+                <!-- Premium Receipt Attachment Component (With Image Thumbnail Preview) -->
+                <div class="${th.card} rounded-2xl p-3.5 transition">
+                  ${state.entryHasPhoto ? `
+                    <div class="flex items-center gap-3.5">
+                      <!-- Receipt Image Thumbnail Preview -->
+                      <div class="w-16 h-16 rounded-xl overflow-hidden border ${th.divider} shrink-0 relative bg-slate-100 shadow-xs">
+                        <svg class="w-full h-full" viewBox="0 0 80 80">
+                          <rect width="80" height="80" fill="#E2E8F0"/>
+                          <rect x="14" y="8" width="52" height="64" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+                          <rect x="22" y="16" width="36" height="5" rx="2" fill="#334155"/>
+                          <rect x="22" y="26" width="24" height="3" rx="1.5" fill="#94A3B8"/>
+                          <rect x="22" y="34" width="36" height="2.5" rx="1" fill="#CBD5E1"/>
+                          <rect x="22" y="40" width="30" height="2.5" rx="1" fill="#CBD5E1"/>
+                          <rect x="22" y="46" width="34" height="2.5" rx="1" fill="#CBD5E1"/>
+                          <line x1="20" y1="54" x2="60" y2="54" stroke="#94A3B8" stroke-dasharray="2 2"/>
+                          <rect x="22" y="59" width="16" height="4" rx="1.5" fill="#64748B"/>
+                          <rect x="44" y="59" width="14" height="4" rx="1.5" fill="${s.primary}"/>
+                        </svg>
+                      </div>
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <p class="text-xs font-bold truncate">receipt_20261205.jpg</p>
+                        <p class="text-xs ${th.muted}">184 KB · Ready to upload</p>
+                        <div class="flex items-center gap-2 pt-0.5">
+                          <button type="button" onclick="state.entryHasPhoto=false; render();" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/12 text-rose-500">Remove</button>
+                          <span class="text-xs font-semibold scheme-transition" style="color:${schemeText(s)}">Image attached ✓</span>
+                        </div>
+                      </div>
+                    </div>
+                  ` : `
+                    <div onclick="state.entryHasPhoto=true; render();" class="cursor-pointer flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:${schemeSoft(s)}; color:${schemeText(s)}">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                        </span>
+                        <div class="min-w-0">
+                          <p class="text-xs font-bold truncate">Attach Receipt Photo</p>
+                          <p class="text-xs ${th.muted} truncate">Optional · Camera or Gallery</p>
+                        </div>
+                      </div>
+                      <span class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0" style="background:${schemeSoft(s)}; color:${schemeText(s)}">Add</span>
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+
+            <div class="px-4 py-3 ${th.header} border-t shrink-0">
+              <button onclick="go('feed')" class="w-full py-3 rounded-2xl text-white text-xs font-semibold shadow-sm scheme-transition" style="background:${s.btnGradient}">
+                ${ctaLabels[state.entryType] || 'Save'}
+              </button>
+            </div>
+            ${homeIndicator()}
+
+            ${state.entryMenuOpen ? renderBottomSheetPicker(
+              'What happened?',
+              actions.map(a => ({ k: a.id, icon: a.icon, v: a.title, sub: a.sub })),
+              state.entryType,
+              k => `state.entryType='${k}'`,
+              'state.entryMenuOpen=false; render();',
+              s, th
+            ) : ''}
+
+            ${state.sourceMenuOpen && sourceOptions ? renderBottomSheetPicker(
+              state.entryType === 'expense' ? 'How did you pay?' : 'Where is the money now?',
+              sourceOptions,
+              selectedSource.k,
+              k => `state.funding='${k}'`,
+              'state.sourceMenuOpen=false; render();',
+              s, th
+            ) : ''}
+          </div>
+        `;
+      }
+
+      if (screenId === 'settings') {
+        const partners = [
+          { initials: 'TR', name: 'Tanvir Rahman', role: 'Organizer', joined: '12 Nov 2026', capital: '৳ 21,500', share: '27.5%', color: s.primary },
+          { initials: 'RU', name: 'Rahim Uddin', role: 'Partner', joined: '12 Nov 2026', capital: '৳ 20,000', share: '25.5%', color: '#4F46E5' },
+          { initials: 'KM', name: 'Karim Mia', role: 'Partner', joined: '13 Nov 2026', capital: '৳ 18,500', share: '23.5%', color: '#D97706' },
+          { initials: 'SH', name: 'Sajidul Haque', role: 'Partner', joined: '14 Nov 2026', capital: '৳ 18,500', share: '23.5%', color: '#0D9488' }
+        ];
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${statusBar()}
+            <div class="px-4 py-2.5 flex items-center justify-between ${th.header} border-b shrink-0">
+              <button onclick="go('summary')" class="text-xs font-semibold ${th.muted}">Back</button>
+              <h2 class="text-sm font-bold">Project Details</h2>
+              ${isOrg
+                ? `<button onclick="go('create')" class="text-xs font-semibold scheme-transition" style="color:${schemeText(s)}">Edit</button>`
+                : `<span class="w-8"></span>`}
+            </div>
+
+            <div class="phone-scroll p-4 space-y-4">
+              <!-- Project Cover & Overview Card -->
+              <div class="${th.card} rounded-2xl overflow-hidden">
+                <div class="h-24 relative">
+                  ${state.hasCover ? coverArtwork(s) : `<div class="w-full h-full scheme-transition" style="background:${s.gradient}"></div>`}
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent p-3.5 flex items-end justify-between">
+                    <div class="text-white">
+                      <h3 class="text-base font-bold leading-tight">Bogra Agro Batch 01</h3>
+                      <p class="text-xs text-white/80">Created 12 Nov 2026 · BDT (৳)</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20 text-white backdrop-blur-xs">Active</span>
+                  </div>
+                </div>
+                <div class="p-4 space-y-3">
+                  <p class="text-xs ${th.muted} leading-relaxed">
+                    Seasonal fish &amp; paddy venture with 4 partners. Capital pooled equally with collection rounds for feed and fuel.
+                  </p>
+                  <div class="grid grid-cols-3 gap-2 pt-2.5 border-t ${th.divider} text-xs">
+                    <div><p class="${th.subtle}">Target Capital</p><p class="font-bold tabular-nums mt-0.5">৳ 1,00,000</p></div>
+                    <div><p class="${th.subtle}">Target End</p><p class="font-bold mt-0.5">30 Apr 2027</p></div>
+                    <div><p class="${th.subtle}">Profit Split</p><p class="font-bold mt-0.5">Pro-rata</p></div>
+                  </div>
+                </div>
+              </div>
+
+              ${isOrg ? `
+                <!-- Invite Options Card (Organizer Only) -->
+                <div class="${th.card} rounded-2xl p-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Invite Partners</h3>
+                    <span class="font-mono text-xs font-semibold ${th.text}">BGR-2026-X9</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button onclick="copyInviteLink()" class="py-2.5 px-3 rounded-xl border ${th.pillBtn} text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                      ${state.copiedInvite
+                        ? `<svg class="w-3.5 h-3.5" style="color:${s.primary}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span style="color:${schemeText(s)}">Link Copied</span>`
+                        : `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg><span>Copy Link</span>`}
+                    </button>
+                    <button onclick="state.showInviteEmail = !state.showInviteEmail; state.inviteSentTo = null; render();" class="py-2.5 px-3 rounded-xl text-white text-xs font-semibold flex items-center justify-center gap-1.5 scheme-transition" style="background:${s.btnGradient}">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                      <span>Invite Email</span>
+                    </button>
+                  </div>
+
+                  ${state.showInviteEmail ? `
+                    <div class="pt-2.5 border-t ${th.divider} space-y-2">
+                      <label class="block text-xs font-semibold ${th.muted}">Registered Partner’s Email (In-App Invite)</label>
+                      <div class="flex items-center gap-2">
+                        <input type="email" value="${state.inviteEmailValue}" oninput="state.inviteEmailValue=this.value" placeholder="partner@gmail.com" class="flex-1 min-w-0 px-3 py-2 rounded-xl border ${th.input} text-xs font-medium outline-none" />
+                        <button onclick="sendEmailInvite()" class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold shrink-0" style="background:${s.btnGradient}">Send</button>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  ${state.inviteSentTo ? `
+                    <div class="rounded-xl px-3 py-2 text-xs font-semibold flex items-center justify-between" style="background:${schemeSoft(s)}; color:${schemeText(s)}">
+                      <span>✓ In-app invite queued for ${state.inviteSentTo}</span>
+                      <button onclick="state.inviteSentTo=null; render();" class="opacity-70 hover:opacity-100">✕</button>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- Pending Join Requests -->
+                <div class="${th.card} rounded-2xl p-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Pending Join Requests</h3>
+                    <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 text-xs font-semibold">1</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <p class="text-xs font-semibold">Nabil Hasan</p>
+                      <p class="text-xs ${th.muted}">Requested via invite link</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                      <button class="px-2.5 py-1.5 rounded-xl ${th.pillBtn} border text-xs font-semibold">Decline</button>
+                      <button class="px-3 py-1.5 rounded-xl text-white text-xs font-semibold scheme-transition" style="background:${s.btnGradient}">Approve</button>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+
+              <!-- Partners / Members Roster -->
+              <div class="${th.card} rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b ${th.divider} flex items-center justify-between">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider ${th.muted}">Partners (${partners.length})</h3>
+                  ${isOrg ? `<button class="text-xs font-semibold scheme-transition" style="color:${schemeText(s)}">+ Invite</button>` : ''}
+                </div>
+                <div class="divide-y ${th.divide}">
+                  ${partners.map(p => `
+                    <div class="px-4 py-3 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${p.color}">${p.initials}</span>
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-semibold truncate">${p.name}</span>
+                            ${p.role === 'Organizer'
+                              ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold scheme-transition" style="background:${schemeSoft(s)}; color:${schemeText(s)}">Organizer</span>`
+                              : ''}
+                          </div>
+                          <p class="text-xs ${th.muted}">Joined ${p.joined}</p>
+                        </div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <p class="text-xs font-bold tabular-nums">${p.capital}</p>
+                        <p class="text-xs ${th.subtle} tabular-nums">${p.share} share</p>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Governance & Actions -->
+              <div class="${th.card} rounded-2xl divide-y ${th.divide} text-xs">
+                <button onclick="go('roles')" class="w-full px-4 py-3.5 text-left font-semibold flex items-center justify-between ${th.hover} rounded-t-2xl">
+                  <span>Roles &amp; Permissions</span>
+                  <span class="${th.muted}">Manage →</span>
+                </button>
+                <button class="w-full px-4 py-3.5 text-left font-semibold flex items-center justify-between ${th.hover}">
+                  <span>Audit &amp; Activity Log</span>
+                  <span class="${th.muted}">View →</span>
+                </button>
+                ${isOrg ? `
+                  <button class="w-full px-4 py-3.5 text-left font-semibold text-rose-500 ${th.hover} rounded-b-2xl">Archive Project</button>
+                ` : `
+                  <button class="w-full px-4 py-3.5 text-left font-semibold text-rose-500 ${th.hover} rounded-b-2xl">Leave Project</button>
+                `}
+              </div>
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'roles') {
+        const perms = [
+          { key: 'entry:create:vault', label: 'Post Vault Expenses & Deposits', org: true, part: true },
+          { key: 'entry:create:personal', label: 'Post Out-of-Pocket & Held Cash', org: true, part: true },
+          { key: 'entry:reverse:own', label: 'Reverse Own Entries', org: true, part: true },
+          { key: 'chat:send', label: 'Project Chat & Audit View', org: true, part: true },
+          { key: 'member:invite', label: 'Invite & Approve Partners', org: true, part: false },
+          { key: 'capital_call:manage', label: 'Create / Close Collection Rounds', org: true, part: false },
+          { key: 'entry:distribute', label: 'Distribute Profit from Vault', org: true, part: false },
+          { key: 'entry:reverse:any', label: 'Reverse Any Partner’s Entry', org: true, part: false },
+          { key: 'project:update', label: 'Edit Theme, Cover & Archive', org: true, part: false }
+        ];
+        const showOrg = state.selectedRoleTab === 'organizer';
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${statusBar()}
+            <div class="px-4 py-2.5 flex items-center justify-between ${th.header} border-b shrink-0">
+              <button onclick="go('settings')" class="text-xs font-semibold ${th.muted}">Back</button>
+              <h2 class="text-sm font-bold">Roles &amp; Permissions</h2>
+              <span class="w-8"></span>
+            </div>
+
+            <div class="phone-scroll p-4 space-y-4">
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl ${th.card}">
+                <button onclick="state.selectedRoleTab='organizer'; render();" class="py-2 rounded-xl text-xs font-semibold transition" style="${showOrg ? `background:${s.btnGradient}; color:#fff` : ''}">Organizer</button>
+                <button onclick="state.selectedRoleTab='partner'; render();" class="py-2 rounded-xl text-xs font-semibold transition" style="${!showOrg ? `background:${s.btnGradient}; color:#fff` : ''}">Partner</button>
+              </div>
+
+              <p class="text-xs ${th.muted}">
+                ${showOrg
+                  ? 'Organizer manages governance, invites, collection rounds, profit splits, and project theming.'
+                  : 'Partners have full day-to-day ledger access (deposits, expenses, sales, settlements) and chat.'}
+              </p>
+
+              <div class="${th.card} rounded-2xl divide-y ${th.divide}">
+                ${perms.map(p => {
+                  const enabled = showOrg ? p.org : p.part;
+                  return `
+                    <div class="px-4 py-3 flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="text-xs font-semibold truncate">${p.label}</p>
+                        <p class="text-xs ${th.subtle} font-mono">${p.key}</p>
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${enabled ? 'bg-violet-500/12 text-violet-600' : `${state.dark ? 'bg-slate-800 text-slate-500' : 'bg-slate-100 text-slate-400'}`}">
+                        ${enabled ? 'Allowed' : 'Restricted'}
+                      </span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+
+      if (screenId === 'chat') {
+        const cv = state.chatVariant;
+
+        const composer = `
+          <div class="p-3 ${th.header} border-t flex items-center gap-2 shrink-0">
+            <button onclick="go('feed')" title="Link a receipt" class="w-9 h-9 rounded-xl border ${th.pillBtn} flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+            </button>
+            <input type="text" placeholder="Message partners..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl ${state.dark ? 'bg-slate-800 text-slate-100' : 'bg-slate-100 text-slate-900'} text-xs outline-none" />
+            <button class="px-4 py-2.5 rounded-xl text-white text-xs font-semibold shadow-xs scheme-transition shrink-0" style="background:${s.btnGradient}">Send</button>
+          </div>
+        `;
+
+        let bodyHtml = '';
+
+        const dateDivider = (label) => `
+          <div class="flex items-center justify-center py-1">
+            <span class="px-3 py-0.5 rounded-full text-xs font-medium ${th.surfaceSoft} border ${th.muted}">${label}</span>
+          </div>
+        `;
+
+        if (cv === 'bubbles') {
+          bodyHtml = `
+            <div class="phone-scroll p-4 space-y-3">
+              ${dateDivider('Yesterday, 4 Dec')}
+              <div class="flex items-end gap-2 max-w-[88%]">
+                <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">RU</span>
+                <div class="space-y-1">
+                  <span class="text-xs ${th.muted} font-medium">Rahim</span>
+                  <div class="${th.card} rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs space-y-2">
+                    <p class="leading-relaxed">Bought 4 bags of urea out of pocket. Uploaded the slip.</p>
+                    <div onclick="go('feed')" class="cursor-pointer rounded-xl p-2.5 border ${th.surfaceSoft} flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-6 h-6 rounded-lg bg-rose-500/12 text-rose-500 flex items-center justify-center text-xs font-bold shrink-0">↑</span>
+                        <div class="min-w-0">
+                          <p class="font-semibold truncate">Urea Fertilizer</p>
+                          <p class="text-xs ${th.subtle}">My Own Pocket</p>
+                        </div>
+                      </div>
+                      <span class="font-bold tabular-nums text-rose-500 shrink-0">-৳ 1,200</span>
+                    </div>
+                    <p class="text-xs ${th.subtle} text-right">6:42 PM</p>
+                  </div>
+                </div>
+              </div>
+
+              ${dateDivider('Today, 5 Dec')}
+              <div class="flex flex-col items-end gap-1 ml-auto max-w-[82%]">
+                <div class="rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs text-white shadow-sm scheme-transition leading-relaxed space-y-1" style="background:${s.btnGradient}">
+                  <p>Got it, I just put in my Round #2 share into the project cash too.</p>
+                  <div class="flex items-center justify-end gap-1 text-white/80 text-xs">
+                    <span>10:18 AM</span>
+                    <span>✓✓</span>
+                  </div>
+                </div>
+                <span class="text-xs ${th.subtle}">Seen by Rahim, Karim</span>
+              </div>
+
+              <div class="flex items-end gap-2 max-w-[82%]">
+                <span class="w-7 h-7 rounded-full bg-amber-600 text-white text-xs font-bold flex items-center justify-center shrink-0">KM</span>
+                <div class="space-y-1">
+                  <span class="text-xs ${th.muted} font-medium">Karim</span>
+                  <div class="${th.card} rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs leading-relaxed space-y-1">
+                    <p>Awesome, I’ll hand over the Batch A sales cash tomorrow morning.</p>
+                    <p class="text-xs ${th.subtle} text-right">10:21 AM</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (cv === 'timeline') {
+          bodyHtml = `
+            <div class="phone-scroll divide-y ${th.divide}">
+              <div class="px-4 py-2 text-center text-xs font-medium ${th.muted}">Yesterday, 4 Dec</div>
+              <div class="p-4 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">RU</span>
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold">Rahim Uddin</span>
+                    <span class="text-xs ${th.subtle}">6:42 PM</span>
+                  </div>
+                  <p class="text-xs leading-relaxed">Bought 4 bags of urea out of pocket. Uploaded the slip.</p>
+                  <div onclick="go('feed')" class="cursor-pointer rounded-xl px-3 py-2 ${th.card} border-l-4 flex items-center justify-between gap-2" style="border-left-color:#F43F5E">
+                    <span class="text-xs font-semibold truncate">Urea Fertilizer · Pocket</span>
+                    <span class="text-xs font-bold tabular-nums text-rose-500">-৳ 1,200</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 pt-0.5">
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${th.surfaceSoft} border">👍 2</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${th.surfaceSoft} border">✅ Verified</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="px-4 py-2 text-center text-xs font-medium ${th.muted}">Today, 5 Dec</div>
+              <div class="p-4 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-xl text-white text-xs font-bold flex items-center justify-center shrink-0" style="background:${s.btnGradient}">${isOrg ? 'TR' : 'KM'}</span>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-bold">${isOrg ? 'Tanvir Rahman' : 'Karim Mia'}</span>
+                      <span class="px-1.5 py-0.5 rounded text-xs font-semibold" style="background:${schemeSoft(s)}; color:${schemeText(s)}">${isOrg ? 'Organizer' : 'Partner'}</span>
+                    </div>
+                    <span class="text-xs ${th.subtle}">10:18 AM ✓✓</span>
+                  </div>
+                  <p class="text-xs leading-relaxed">Got it, I just put in my Round #2 share into the project cash too.</p>
+                  <p class="text-xs ${th.subtle}">Seen by Rahim, Karim</p>
+                </div>
+              </div>
+
+              <div class="p-4 flex items-start gap-3">
+                <span class="w-8 h-8 rounded-xl bg-amber-600 text-white text-xs font-bold flex items-center justify-center shrink-0">KM</span>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold">Karim Mia</span>
+                    <span class="text-xs ${th.subtle}">10:21 AM</span>
+                  </div>
+                  <p class="text-xs leading-relaxed">Awesome, I’ll hand over the Batch A sales cash tomorrow morning.</p>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          // Blended Activity + Chat Stream (With Date Separators, Timestamps & Delivery/Seen By)
+          bodyHtml = `
+            <div class="phone-scroll p-4 space-y-3">
+              ${dateDivider('Yesterday, 4 Dec')}
+
+              <!-- Inline Ledger Event Pill -->
+              <div onclick="go('feed')" class="cursor-pointer mx-auto w-fit max-w-full px-3 py-1.5 rounded-full ${th.card} flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                <span class="${th.muted} truncate">Rahim paid <strong class="${th.text}">৳ 1,200</strong> (Urea) · 6:40 PM</span>
+              </div>
+
+              <div class="flex items-end gap-2 max-w-[85%]">
+                <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">RU</span>
+                <div class="space-y-1">
+                  <span class="text-xs ${th.muted} font-medium">Rahim</span>
+                  <div class="${th.card} rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs leading-relaxed space-y-1">
+                    <p>Uploaded the receipt above—let me know when we settle pocket spends.</p>
+                    <p class="text-xs ${th.subtle} text-right">6:42 PM</p>
+                  </div>
+                </div>
+              </div>
+
+              ${dateDivider('Today, 5 Dec')}
+
+              <!-- Inline Ledger Event Pill -->
+              <div onclick="go('feed')" class="cursor-pointer mx-auto w-fit max-w-full px-3 py-1.5 rounded-full ${th.card} flex items-center gap-2 text-xs">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${s.primary}"></span>
+                <span class="${th.muted} truncate">Tanvir deposited <strong style="color:${schemeText(s)}">৳ 4,000</strong> · 10:15 AM</span>
+              </div>
+
+              <div class="flex flex-col items-end gap-1 ml-auto max-w-[84%]">
+                <div class="rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs text-white shadow-sm scheme-transition leading-relaxed space-y-1" style="background:${s.btnGradient}">
+                  <p>Just deposited Round #2! We can pay back your pocket spend this Friday.</p>
+                  <div class="flex items-center justify-end gap-1 text-white/80 text-xs">
+                    <span>10:18 AM</span>
+                    <span title="Seen">✓✓</span>
+                  </div>
+                </div>
+                <span class="text-xs ${th.subtle}">Delivered · Seen by Rahim, Karim</span>
+              </div>
+
+              <div class="flex flex-col items-end gap-1 ml-auto max-w-[78%]">
+                <div class="rounded-2xl rounded-br-sm px-3.5 py-2 text-xs text-white shadow-sm scheme-transition leading-relaxed space-y-1" style="background:${s.btnGradient}">
+                  <p>Also let’s check the feed before Friday.</p>
+                  <div class="flex items-center justify-end gap-1 text-white/80 text-xs">
+                    <span>10:20 AM</span>
+                    <span title="Sent">✓</span>
+                  </div>
+                </div>
+                <span class="text-xs ${th.subtle}">Sent</span>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="h-full flex flex-col ${th.bg}">
+            ${dashboardHeader(s, 'chat')}
+            ${bodyHtml}
+            ${composer}
+            ${homeIndicator()}
+          </div>
+        `;
+      }
+    }
+
+    function setColor(hex) { state.colorHex = hex; render(); }
+    function setRole(role) {
+      state.role = role;
+      if (role === 'partner' && state.entryType === 'profit') state.entryType = 'deposit';
+      render();
+    }
+    function toggleDark() { state.dark = !state.dark; render(); }
+    function go(screenId) {
+      state.screen = screenId;
+      if (state.viewMode === 'gallery') state.viewMode = 'single';
+      render();
+    }
+    function setViewMode(mode) { state.viewMode = mode; render(); }
+    function copyInviteLink() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText('https://coshare.app/join/BGR-2026-X9').catch(() => {});
+      }
+      state.copiedInvite = true;
+      render();
+      setTimeout(() => { state.copiedInvite = false; render(); }, 1800);
+    }
+    function sendEmailInvite() {
+      const val = (state.inviteEmailValue || '').trim();
+      if (!val) return;
+      state.inviteSentTo = val;
+      state.showInviteEmail = false;
+      render();
+    }
+
+    function applyPageTheme() {
+      const b = document.body;
+      if (state.dark) {
+        b.style.setProperty('--background', '#0F131D');
+        b.style.setProperty('--card', '#181E2E');
+        b.style.setProperty('--border', 'rgba(255,255,255,0.08)');
+        b.style.setProperty('--foreground', '#E2E8F0');
+        b.style.setProperty('--muted-foreground', '#94A3B8');
+        b.style.backgroundColor = '#0F131D';
+        b.style.color = '#E2E8F0';
+      } else {
+        b.style.setProperty('--background', '#F6F7FB');
+        b.style.setProperty('--card', '#FFFFFF');
+        b.style.setProperty('--border', '#E2E8F0');
+        b.style.setProperty('--foreground', '#0F172A');
+        b.style.setProperty('--muted-foreground', '#64748B');
+        b.style.backgroundColor = '#F6F7FB';
+        b.style.color = '#0F172A';
+      }
+    }
+
+    function render() {
+      applyPageTheme();
+      document.getElementById('top-brand-icon').innerHTML = coshareLogoSvg('w-5 h-5');
+      document.getElementById('theme-label').textContent = state.dark ? 'Dark Mode' : 'Light Mode';
+      document.getElementById('theme-icon').textContent = state.dark ? '🌙' : '☀️';
+
+      const orgBtn = document.getElementById('btn-role-organizer');
+      const partBtn = document.getElementById('btn-role-partner');
+      orgBtn.className = `px-2.5 py-1 rounded-lg font-semibold transition ${state.role === 'organizer' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-xs' : 'text-[var(--muted-foreground)]'}`;
+      partBtn.className = `px-2.5 py-1 rounded-lg font-semibold transition ${state.role === 'partner' ? 'bg-[var(--card)] text-[var(--foreground)] shadow-xs' : 'text-[var(--muted-foreground)]'}`;
+
+      const topPresets = PRESET_COLORS.slice(0, 6);
+      const isCustomTop = !PRESET_COLORS.some(p => p.hex.toLowerCase() === state.colorHex.toLowerCase());
+      document.getElementById('scheme-pills').innerHTML =
+        topPresets.map(p => {
+          const active = p.hex.toLowerCase() === state.colorHex.toLowerCase();
+          return `<button onclick="setColor('${p.hex}')" title="${p.name}" class="w-5 h-5 rounded-full transition transform ${active ? 'scale-110 ring-2 ring-offset-2 ring-slate-400' : 'opacity-80 hover:opacity-100'}" style="background:${p.hex}"></button>`;
+        }).join('') +
+        `<label title="Custom color" class="w-5 h-5 rounded-full cursor-pointer flex items-center justify-center border border-dashed border-slate-400 relative overflow-hidden ${isCustomTop ? 'ring-2 ring-offset-2 ring-slate-400 scale-110' : ''}" style="${isCustomTop ? `background:${state.colorHex}; border-style:solid;` : ''}">
+          <input type="color" value="${state.colorHex}" oninput="setColor(this.value)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+          <span class="text-xs font-bold leading-none ${isCustomTop ? 'text-white' : 'text-[var(--muted-foreground)]'}">+</span>
+        </label>`;
+
+      const singleBtn = document.getElementById('btn-mode-single');
+      const galleryBtn = document.getElementById('btn-mode-gallery');
+      const tokensBtn = document.getElementById('btn-mode-tokens');
+      const activeTabCls = 'px-3 py-1.5 rounded-lg font-medium bg-[var(--card)] text-[var(--foreground)] shadow-xs';
+      const idleTabCls = 'px-3 py-1.5 rounded-lg font-medium text-[var(--muted-foreground)]';
+
+      singleBtn.className = state.viewMode === 'single' ? activeTabCls : idleTabCls;
+      galleryBtn.className = state.viewMode === 'gallery' ? activeTabCls : idleTabCls;
+      tokensBtn.className = state.viewMode === 'tokens' ? activeTabCls : idleTabCls;
+
+      document.getElementById('single-mode').classList.toggle('hidden', state.viewMode !== 'single');
+      document.getElementById('gallery-mode').classList.toggle('hidden', state.viewMode !== 'gallery');
+      document.getElementById('tokens-mode').classList.toggle('hidden', state.viewMode !== 'tokens');
+
+      document.getElementById('screen-nav').innerHTML = SCREENS.map(sc => {
+        const active = sc.id === state.screen;
+        return `
+          <button onclick="go('${sc.id}')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition ${active ? 'bg-gradient-to-r from-violet-600 to-purple-500 text-white shadow-xs' : 'hover:bg-[var(--background)] text-[var(--foreground)]'}">
+            ${sc.label}
+          </button>
+        `;
+      }).join('');
+
+      const fontCls = state.fontSize === 'sm' ? 'font-sm' : state.fontSize === 'lg' ? 'font-lg' : 'font-md';
+      const activeMeta = SCREENS.find(x => x.id === state.screen);
+      const mount = document.getElementById('single-phone-mount');
+      const prevScroll = mount.querySelector('.phone-scroll')?.scrollTop || 0;
+      mount.innerHTML = `<div class="phone-frame ${fontCls}">${renderScreen(state.screen, state.colorHex)}</div>`;
+      const nextScrollEl = mount.querySelector('.phone-scroll');
+      if (nextScrollEl && prevScroll > 0) nextScrollEl.scrollTop = prevScroll;
+      document.getElementById('screen-caption').textContent = activeMeta.caption;
+
+      if (state.viewMode === 'gallery') {
+        document.getElementById('gallery-grid').innerHTML = SCREENS.map(sc => `
+          <div class="flex flex-col items-center gap-2.5">
+            <span class="text-xs font-semibold text-[var(--muted-foreground)]">${sc.label}</span>
+            <div class="phone-frame ${fontCls}">${renderScreen(sc.id, state.colorHex)}</div>
+          </div>
+        `).join('');
+      }
+
+      if (state.viewMode === 'tokens') {
+        renderDesignTokens();
+      }
+    }
+
+    function renderDesignTokens() {
+      const s = getSchemeByHex(state.colorHex);
+      const scaleMult = state.fontSize === 'sm' ? 0.92 : state.fontSize === 'lg' ? 1.12 : 1.0;
+      const sp = (base) => `${Math.round(base * scaleMult)}sp`;
+
+      const coreColors = [
+        { token: 'brandPrimary',       hex: '#7C3AED', usage: 'Core app primary (logo, sign-in, toggles)' },
+        { token: 'brandSecondary',     hex: '#A855F7', usage: 'Core brand gradient end stop' },
+        { token: 'lightBackground',    hex: '#F6F7FB', usage: 'Light mode screen canvas' },
+        { token: 'lightSurface',       hex: '#FFFFFF', usage: 'Light mode elevated cards & headers' },
+        { token: 'lightTextPrimary',   hex: '#0F172A', usage: 'Light mode headings & amounts' },
+        { token: 'lightTextMuted',     hex: '#64748B', usage: 'Light mode secondary labels' },
+        { token: 'darkBackground',     hex: '#121622', usage: 'Dark mode soft obsidian canvas' },
+        { token: 'darkSurface',        hex: '#1A2030', usage: 'Dark mode elevated cards' },
+        { token: 'darkTextPrimary',    hex: '#E2E8F0', usage: 'Dark mode primary text' },
+        { token: 'darkDivider',        hex: 'rgba(255,255,255,0.06)', usage: 'Whisper-soft dark dividers' },
+        { token: 'semanticPositive',   hex: '#0284C7', usage: 'Sales / Ahead balance highlights' },
+        { token: 'semanticNegative',   hex: '#F43F5E', usage: 'Expenses, Behind balance, Void/Delete' },
+        { token: 'semanticWarning',    hex: '#D97706', usage: 'Vault deficit / Behind indicator' }
+      ];
+
+      const projectTokens = [
+        { token: 'project.primary',         val: s.primary,         usage: 'Active project accent & active borders' },
+        { token: 'project.primarySoft',     val: s.primarySoft,     usage: 'Light mode badge & selected row tint' },
+        { token: 'project.primarySoftDark', val: s.primarySoftDark, usage: 'Dark mode badge & selected row tint' },
+        { token: 'project.textLight',       val: s.primaryText,     usage: 'High-contrast accent text (Light)' },
+        { token: 'project.textDark',        val: s.primaryTextDark, usage: 'High-contrast accent text (Dark)' }
+      ];
+
+      const typeScale = [
+        { role: 'displayAmount',  base: 30, weight: '700 (Bold)',     tracking: '-0.02em', extra: 'tabular-nums', sample: '৳ 48,500' },
+        { role: 'headlineMedium', base: 20, weight: '700 (Bold)',     tracking: '-0.015em',extra: 'Screen titles', sample: 'Ventures' },
+        { role: 'titleMedium',    base: 16, weight: '700 (Bold)',     tracking: '-0.01em', extra: 'Card hero titles', sample: 'Bogra Agro Batch 01' },
+        { role: 'titleSmall',     base: 14, weight: '600 (SemiBold)', tracking: '0em',     extra: 'Top bar & section headers', sample: 'Project Details' },
+        { role: 'bodyMedium',     base: 13, weight: '400 / 500',      tracking: '0em',     extra: 'Notes, chat & descriptions', sample: 'Bought 4 bags of urea out of pocket.' },
+        { role: 'labelMedium',    base: 12, weight: '600 (SemiBold)', tracking: '0.01em',  extra: 'Buttons, chips, memo rows', sample: 'Capital Deposit · Round #2' },
+        { role: 'labelOverline',  base: 11, weight: '700 (Bold)',     tracking: '0.06em',  extra: 'Uppercase section labels', sample: 'COLLECTION ROUND #2' }
+      ];
+
+      const coreComposables = [
+        {
+          name: 'CoShareButton', kind: 'Core',
+          note: 'Primary gradient CTA, Outlined secondary, and Danger soft-rose variants.',
+          preview: () => `
+            <div class="flex flex-wrap items-center gap-2">
+              <button class="px-4 py-2 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">Save Deposit</button>
+              <button class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold">Cancel</button>
+              <button class="px-4 py-2 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-600 text-xs font-semibold">Delete</button>
+            </div>`
+        },
+        {
+          name: 'CoShareTextField', kind: 'Core',
+          note: 'External label + rounded-2xl outlined box (single-line, decimal, multiline).',
+          preview: () => `
+            <div class="w-full max-w-xs space-y-1">
+              <label class="block text-xs font-semibold text-[var(--muted-foreground)]">Short note</label>
+              <input type="text" value="Bought 4 bags of urea" readonly class="w-full px-3.5 py-2 rounded-2xl border border-[var(--border)] bg-[var(--background)] text-xs font-medium outline-none" />
+            </div>`
+        },
+        {
+          name: 'CoShareBottomSheetPicker', kind: 'Core',
+          note: 'Unified sheet picker supporting title, title+subtitle, or icon+title+subtitle.',
+          preview: () => `
+            <div class="w-full max-w-xs p-2.5 rounded-2xl border flex items-center justify-between gap-2.5" style="background:${s.primarySoft}; border-color:${s.primary}55">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl text-white text-xs font-bold flex items-center justify-center" style="background:${s.btnGradient}">↑</span>
+                <div><p class="text-xs font-bold" style="color:${s.primaryText}">Paid for Project</p><p class="text-xs text-[var(--muted-foreground)]">Bought items or paid bills</p></div>
+              </div>
+              <span class="text-xs font-bold" style="color:${s.primary}">✓</span>
+            </div>`
+        },
+        {
+          name: 'CoShareCard', kind: 'Core',
+          note: 'Elevated surface card (card-elevated-light / card-elevated-dark) across all screens.',
+          preview: () => `
+            <div class="w-full max-w-xs p-3.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] shadow-sm flex items-center justify-between text-xs">
+              <div><p class="font-bold">Vault Balance</p><p class="text-[var(--muted-foreground)]">4 active partners</p></div>
+              <span class="font-bold tabular-nums">৳ 48,500</span>
+            </div>`
+        },
+        {
+          name: 'CoShareSegmentedControl', kind: 'Core',
+          note: 'Shared pill switcher for Dashboard tabs, Memo|Cards, Role, Font Size & Chat Style.',
+          preview: () => `
+            <div class="inline-flex p-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+              <span class="px-3 py-1 rounded-lg bg-[var(--card)] font-semibold shadow-xs" style="color:${s.primary}">Memo</span>
+              <span class="px-3 py-1 rounded-lg text-[var(--muted-foreground)] font-semibold">Cards</span>
+            </div>`
+        },
+        {
+          name: 'CoShareSwitch', kind: 'Core',
+          note: 'Interactive toggle for Dark Mode, Push Notifications & Biometric Lock.',
+          preview: () => `
+            <div class="flex items-center gap-3 text-xs">
+              <span class="w-11 h-6 rounded-full p-0.5 bg-violet-600 flex items-center justify-end"><span class="w-5 h-5 rounded-full bg-white"></span></span>
+              <span class="font-semibold">Enabled</span>
+            </div>`
+        },
+        {
+          name: 'CoShareTopBar', kind: 'Core',
+          note: 'Frosted header with Back, Title, and single contextual right action.',
+          preview: () => `
+            <div class="w-full max-w-xs px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-between text-xs">
+              <span class="text-[var(--muted-foreground)] font-semibold">Back</span>
+              <span class="font-bold">Project Details</span>
+              <span class="font-semibold" style="color:${s.primary}">Edit</span>
+            </div>`
+        },
+        {
+          name: 'CoShareAvatar', kind: 'Core',
+          note: 'Partner initials circle with optional camera edit badge.',
+          preview: () => `
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background:linear-gradient(135deg,#7C3AED 0%,#A855F7 100%)">TR</span>
+              <span class="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background:${s.primary}">RU</span>
+            </div>`
+        },
+        {
+          name: 'CoSharePhoneInput', kind: 'Unify',
+          note: 'Split country code + phone input; unify country picker with CoShareBottomSheetPicker in Compose.',
+          preview: () => `
+            <div class="flex items-center gap-2 text-xs">
+              <span class="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-semibold">🇧🇩 +880 ▾</span>
+              <span class="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] tabular-nums">1711-000000</span>
+            </div>`
+        }
+      ];
+
+      const featureCatalog = [
+        {
+          id: 'onboarding', name: 'Onboarding',
+          items: [
+            { name: 'OnboardingVaultHero', note: 'Animated sparkline vault card with floating partner chips.', preview: () => `<div class="px-4 py-3 rounded-2xl text-white text-xs font-bold" style="background:linear-gradient(135deg,#7C3AED 0%,#A855F7 100%)">Shared Vault · ৳ 1,25,000 (+18.4%)</div>` },
+            { name: 'SlideIndicatorDots', note: 'Interactive 3-slide pill indicator above Google Sign-In.', preview: () => `<div class="flex gap-1.5"><span class="w-6 h-1.5 rounded-full bg-violet-600"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span></div>` }
+          ]
+        },
+        {
+          id: 'home', name: 'Home & Invites',
+          items: [
+            { name: 'InviteAttentionBanner', note: 'Highlighted invite card above portfolio net worth.', preview: () => `<div class="px-3.5 py-2.5 rounded-xl border-2 border-violet-500/45 bg-violet-500/10 text-xs font-semibold text-violet-600">Action Needed · Gazipur Dairy Pool → Review</div>` },
+            { name: 'PortfolioNetCard', note: 'Aggregated net position across all active ventures.', preview: () => `<div class="px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs flex gap-4"><span class="font-bold tabular-nums">৳ 80,900</span><span class="text-violet-500 font-semibold">3 Active</span></div>` },
+            { name: 'ProjectListCard', note: 'Venture card with cover artwork, role badge & vault/share.', preview: () => `<div class="w-56 rounded-xl overflow-hidden border border-[var(--border)] text-xs"><div class="h-2" style="background:${s.primary}"></div><div class="p-2.5 font-bold">Bogra Agro Batch 01 · ৳ 48,500</div></div>` }
+          ]
+        },
+        {
+          id: 'setup', name: 'Project Setup',
+          items: [
+            { name: 'ProjectCoverBanner', note: 'Cover photo / gradient banner with Change Cover action.', preview: () => `<div class="w-56 h-14 rounded-xl text-white p-2.5 text-xs font-bold flex items-end" style="background:${s.gradient}">Bogra Agro Batch 01</div>` },
+            { name: 'ProjectColorSwatchGrid', note: '6-column preset swatches + custom hex color picker.', preview: () => `<div class="flex gap-1.5">${['#0891B2','#4F46E5','#7C3AED','#DB2777','#EA580C'].map(c=>`<span class="w-5 h-5 rounded-full" style="background:${c}"></span>`).join('')}</div>` },
+            { name: 'FinancialPlanCard', note: 'Optional Target Capital, Target End Date & Pro-rata badge.', preview: () => `<div class="px-3 py-2 rounded-xl border border-[var(--border)] text-xs tabular-nums">Target: <strong>৳ 1,00,000</strong> · Ends 30 Apr 2027</div>` }
+          ]
+        },
+        {
+          id: 'details', name: 'Details & RBAC',
+          items: [
+            { name: 'PartnerRosterRow', note: 'Partner avatar, role pill, joined date & capital share.', preview: () => `<div class="flex items-center gap-2 text-xs"><span class="w-6 h-6 rounded-full text-white flex items-center justify-center font-bold" style="background:${s.primary}">TR</span><span class="font-semibold">Tanvir Rahman · 27.5%</span></div>` },
+            { name: 'JoinRequestCard', note: 'Pending member request with Approve / Decline actions.', preview: () => `<div class="flex items-center gap-2 text-xs"><span class="font-semibold">Nabil Hasan</span><span class="px-2.5 py-1 rounded-lg text-white font-semibold" style="background:${s.btnGradient}">Approve</span></div>` },
+            { name: 'PermissionMatrixRow', note: 'Permission label, RBAC key & Allowed/Restricted badge.', preview: () => `<div class="flex items-center gap-3 text-xs"><code class="font-mono">entry:distribute</code><span class="px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-500 font-semibold">Allowed</span></div>` }
+          ]
+        },
+        {
+          id: 'summary', name: 'Summary Hub',
+          items: [
+            { name: 'VaultHeroCard', note: 'Project-themed hero showing Vault, Revenue, Expenses & Profit.', preview: () => `<div class="px-4 py-2.5 rounded-2xl text-white text-xs font-bold tabular-nums" style="background:${s.gradient}">Vault: ৳ 48,500 · Profit +৳ 13,500</div>` },
+            { name: 'CollectionRoundCard', note: 'Progress bar, collected vs target & Pay Due action.', preview: () => `<div class="w-56 space-y-1 text-xs"><div class="flex justify-between font-semibold"><span>Round #2</span><span>65%</span></div><div class="h-1.5 rounded-full bg-slate-200"><div class="h-full w-2/3 rounded-full" style="background:${s.primary}"></div></div></div>` },
+            { name: 'AheadBehindRow', note: 'Partner capital gap pill (Ahead / Even / Behind).', preview: () => `<div class="flex items-center gap-3 text-xs"><span class="font-semibold">Tanvir</span><span class="px-2 py-0.5 rounded-full bg-sky-500/12 text-sky-600 font-semibold">Ahead +৳ 1,500</span></div>` }
+          ]
+        },
+        {
+          id: 'ledger', name: 'Ledger & Entry',
+          items: [
+            { name: 'LedgerMemoRow', note: 'Compact register row with direction badge, receipt dot & amount.', preview: () => `<div class="flex items-center gap-3 text-xs"><span class="w-6 h-6 rounded-lg flex items-center justify-center font-bold" style="background:${s.primarySoft}; color:${s.primaryText}">↓</span><span class="font-semibold">Capital Deposit</span><span class="font-bold tabular-nums" style="color:${s.primary}">+৳ 4,000</span></div>` },
+            { name: 'AmountHeroInput', note: 'Borderless decimal input + quick-add chips (+500, +1k, +5k).', preview: () => `<div class="text-lg font-bold tabular-nums">৳ 2,500</div>` },
+            { name: 'ReceiptAttachmentCard', note: '64×64 receipt thumbnail preview with size & Remove action.', preview: () => `<div class="px-3 py-1.5 rounded-xl border border-[var(--border)] text-xs font-semibold">receipt_20261205.jpg · 184 KB ✓</div>` }
+          ]
+        },
+        {
+          id: 'chat', name: 'Project Chat',
+          items: [
+            { name: 'ChatDateDivider', note: 'Centered date pill (Yesterday, 4 Dec / Today, 5 Dec).', preview: () => `<span class="px-3 py-0.5 rounded-full border border-[var(--border)] text-xs">Today, 5 Dec</span>` },
+            { name: 'ChatEventPill', note: 'Clickable inline ledger event pill inside Blended chat.', preview: () => `<span class="px-3 py-1 rounded-full border border-[var(--border)] text-xs">Tanvir deposited <strong>৳ 4,000</strong></span>` },
+            { name: 'ChatBubble', note: 'Incoming/outgoing message bubble with timestamp & ✓✓ Seen by.', preview: () => `<div class="px-3 py-1.5 rounded-2xl text-white text-xs" style="background:${s.btnGradient}">Just deposited Round #2! · 10:18 AM ✓✓</div>` }
+          ]
+        }
+      ];
+
+      const activeCore = coreComposables.find(c => c.name === state.selectedCoreComp) || coreComposables[0];
+      const activeFeat = state.selectedFeature ? featureCatalog.find(f => f.id === state.selectedFeature) : null;
+      const activeFeatItem = activeFeat
+        ? (activeFeat.items.find(i => i.name === state.selectedFeatureComp) || activeFeat.items[0])
+        : null;
+
+      document.getElementById('tokens-mode').innerHTML = `
+        <!-- CoShare App Icon Showcase -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="text-sm font-bold">CoShare App Icon (Deal + Growth)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Clasped handshake with rising asset growth arrow—scalable from 24dp monochrome to 512px Play Store icon.</p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="w-14 h-14 rounded-2xl text-white flex items-center justify-center shadow-md" style="background:linear-gradient(135deg,#7C3AED 0%,#A855F7 100%)" title="Launcher 56dp">${coshareLogoSvg('w-8 h-8')}</div>
+            <div class="w-10 h-10 rounded-xl text-white flex items-center justify-center shadow-xs" style="background:linear-gradient(135deg,#7C3AED 0%,#A855F7 100%)" title="Header 40dp">${coshareLogoSvg('w-6 h-6')}</div>
+            <div class="w-10 h-10 rounded-xl border border-[var(--border)] bg-[var(--background)] text-violet-600 flex items-center justify-center" title="Monochrome">${coshareLogoSvg('w-6 h-6')}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Core Color Tokens -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">Core App &amp; Semantic Colors</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">Android MaterialTheme</span>
+            </div>
+            <div class="divide-y divide-[var(--border)]">
+              ${coreColors.map(c => `
+                <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-7 h-7 rounded-lg border border-black/10 shrink-0" style="background:${c.hex}"></span>
+                    <div class="min-w-0">
+                      <p class="font-mono font-semibold truncate">${c.token}</p>
+                      <p class="text-[var(--muted-foreground)] truncate">${c.usage}</p>
+                    </div>
+                  </div>
+                  <code class="font-mono font-semibold shrink-0">${c.hex}</code>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Active Project Dynamic Tokens + Component Audit -->
+          <div class="space-y-6">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold">Active Project Dynamic Tokens</h2>
+                <span class="text-xs font-mono font-semibold" style="color:${s.primary}">${s.name} (${s.primary})</span>
+              </div>
+              <div class="h-12 rounded-xl text-white px-4 flex items-center justify-between text-xs font-semibold" style="background:${s.gradient}">
+                <span>project.gradient</span>
+                <span class="font-mono">${s.primary}</span>
+              </div>
+              <div class="divide-y divide-[var(--border)]">
+                ${projectTokens.map(pt => `
+                  <div class="py-2 flex items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-5 h-5 rounded-md border border-black/10 shrink-0" style="background:${pt.val}"></span>
+                      <span class="font-mono font-semibold truncate">${pt.token}</span>
+                    </div>
+                    <code class="font-mono text-[var(--muted-foreground)] shrink-0">${pt.val}</code>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Core Composables (Left) & Feature Composables (Right) Side-by-Side -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Core Composables -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-bold">Core Composables (<code class="font-mono text-xs">core/ui</code>)</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Click any composable to preview it in isolation</p>
+              </div>
+              <span class="text-xs font-semibold text-violet-500">${coreComposables.length} shared</span>
+            </div>
+
+            <!-- Isolated Core Preview Stage -->
+            <div class="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono font-bold">${activeCore.name}</span>
+                <span class="px-2 py-0.5 rounded-full font-semibold ${activeCore.kind === 'Core' ? 'bg-violet-500/15 text-violet-500' : 'bg-amber-500/15 text-amber-500'}">${activeCore.kind}</span>
+              </div>
+              <div class="py-2 flex items-center">${activeCore.preview()}</div>
+            </div>
+
+            <!-- Core List -->
+            <div class="divide-y divide-[var(--border)]">
+              ${coreComposables.map(ca => {
+                const isSel = ca.name === activeCore.name;
+                return `
+                  <button onclick="state.selectedCoreComp='${ca.name}'; render();" class="w-full py-2.5 px-2.5 text-left flex items-center justify-between gap-3 text-xs rounded-xl transition ${isSel ? 'bg-violet-500/10' : 'hover:bg-[var(--background)]'}">
+                    <div class="min-w-0">
+                      <p class="font-mono font-semibold ${isSel ? 'text-violet-500' : ''}">${ca.name}</p>
+                      <p class="text-[var(--muted-foreground)] truncate mt-0.5">${ca.note}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full font-semibold shrink-0 ${ca.kind === 'Core' ? 'bg-violet-500/15 text-violet-500' : 'bg-amber-500/15 text-amber-500'}">${ca.kind}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Feature Composables (Drill-Down to Core-Like List + Isolation Preview) -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+            ${!activeFeat ? `
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-bold">Feature Composables (<code class="font-mono text-xs">feature/*</code>)</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Click a feature to inspect its composables</p>
+                </div>
+                <span class="text-xs font-semibold text-[var(--muted-foreground)]">${featureCatalog.length} features</span>
+              </div>
+              <div class="divide-y divide-[var(--border)]">
+                ${featureCatalog.map(fc => `
+                  <button onclick="state.selectedFeature='${fc.id}'; state.selectedFeatureComp='${fc.items[0].name}'; render();" class="w-full py-3 px-2.5 text-left flex items-center justify-between gap-3 text-xs hover:bg-[var(--background)] rounded-xl transition">
+                    <div class="min-w-0">
+                      <p class="font-bold">${fc.name}</p>
+                      <p class="font-mono text-[var(--muted-foreground)] truncate mt-0.5">${fc.items.map(i => i.name).join(', ')}</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] font-semibold shrink-0">${fc.items.length} →</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <button onclick="state.selectedFeature=null; render();" class="px-2.5 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-semibold">← Features</button>
+                  <h2 class="text-sm font-bold">${activeFeat.name}</h2>
+                </div>
+                <span class="text-xs font-semibold text-violet-500">${activeFeat.items.length} composables</span>
+              </div>
+
+              <!-- Isolated Feature Composable Preview -->
+              <div class="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono font-bold">${activeFeatItem.name}</span>
+                  <span class="px-2 py-0.5 rounded-full font-semibold bg-violet-500/15 text-violet-500">${activeFeat.name}</span>
+                </div>
+                <div class="py-2 flex items-center">${activeFeatItem.preview()}</div>
+              </div>
+
+              <!-- Core-Like Composable List for Selected Feature -->
+              <div class="divide-y divide-[var(--border)]">
+                ${activeFeat.items.map(it => {
+                  const isSel = it.name === activeFeatItem.name;
+                  return `
+                    <button onclick="state.selectedFeatureComp='${it.name}'; render();" class="w-full py-2.5 px-2.5 text-left flex items-center justify-between gap-3 text-xs rounded-xl transition ${isSel ? 'bg-violet-500/10' : 'hover:bg-[var(--background)]'}">
+                      <div class="min-w-0">
+                        <p class="font-mono font-semibold ${isSel ? 'text-violet-500' : ''}">${it.name}</p>
+                        <p class="text-[var(--muted-foreground)] truncate mt-0.5">${it.note}</p>
+                      </div>
+                      <span class="text-xs font-semibold shrink-0 ${isSel ? 'text-violet-500' : 'text-[var(--muted-foreground)]'}">${isSel ? 'Viewing' : 'Preview'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+
+        <!-- Typography Scale (Reflects Font Size Preference) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold">Font Families &amp; Typography Scale (Jetpack Compose)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">UI &amp; Display: Inter / Roboto (Android System) · Mono: JetBrains Mono · Numerals: Tabular (tnum)</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-[var(--background)] border border-[var(--border)] rounded-xl p-1 text-xs">
+              <span class="px-2 text-[var(--muted-foreground)] font-medium">Preview Scale:</span>
+              ${[
+                { id: 'sm', label: 'Small (0.92x)' },
+                { id: 'md', label: 'Medium (1.0x)' },
+                { id: 'lg', label: 'Large (1.12x)' }
+              ].map(fs => `
+                <button onclick="state.fontSize='${fs.id}'; render();" class="px-2.5 py-1 rounded-lg font-semibold transition ${state.fontSize===fs.id ? 'bg-[var(--card)] text-[var(--foreground)] shadow-xs' : 'text-[var(--muted-foreground)]'}">${fs.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Font Family Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1 text-xs">
+              <span class="text-[var(--muted-foreground)] font-semibold uppercase tracking-wider">Primary UI Font</span>
+              <p class="text-sm font-bold">Inter / Roboto</p>
+              <p class="text-[var(--muted-foreground)]">Headings, body, buttons &amp; labels</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1 text-xs">
+              <span class="text-[var(--muted-foreground)] font-semibold uppercase tracking-wider">Monospace Font</span>
+              <p class="text-sm font-bold font-mono">JetBrains Mono</p>
+              <p class="text-[var(--muted-foreground)]">Invite codes, hex colors &amp; RBAC keys</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1 text-xs">
+              <span class="text-[var(--muted-foreground)] font-semibold uppercase tracking-wider">Financial Numerals</span>
+              <p class="text-sm font-bold tabular-nums">৳ 1,25,000.00 (tnum)</p>
+              <p class="text-[var(--muted-foreground)]">fontFeatureSettings = "tnum"</p>
+            </div>
+          </div>
+          <div class="divide-y divide-[var(--border)]">
+            ${typeScale.map(ts => `
+              <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="font-mono font-bold">${ts.role}</span>
+                    <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] font-mono">${sp(ts.base)}</span>
+                    <span class="text-[var(--muted-foreground)]">${ts.weight} · ${ts.extra}</span>
+                  </div>
+                </div>
+                <div class="tabular-nums truncate" style="font-size:${Math.round(ts.base * scaleMult)}px; font-weight:${ts.weight.split(' ')[0]}; letter-spacing:${ts.tracking};">
+                  ${ts.sample}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
