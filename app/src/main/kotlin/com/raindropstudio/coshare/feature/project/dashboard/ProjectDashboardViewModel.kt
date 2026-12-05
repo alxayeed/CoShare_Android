@@ -1,0 +1,601 @@
+package com.raindropstudio.coshare.feature.project.dashboard
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.core.ui.error.toUiText
+import com.raindropstudio.coshare.domain.model.AppError
+import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.CapitalCall
+import com.raindropstudio.coshare.domain.model.CapitalCallStatus
+import com.raindropstudio.coshare.domain.model.CreateCapitalCallInput
+import com.raindropstudio.coshare.domain.model.EntrySubmissionStatus
+import com.raindropstudio.coshare.domain.model.FeedTimePeriod
+import com.raindropstudio.coshare.domain.model.FeedViewStyle
+import com.raindropstudio.coshare.domain.model.LedgerEntry
+import com.raindropstudio.coshare.domain.model.LedgerEntryType
+import com.raindropstudio.coshare.domain.model.LedgerFeedFilter
+import com.raindropstudio.coshare.domain.model.MembershipStatus
+import com.raindropstudio.coshare.domain.model.MoneyFormatter
+import com.raindropstudio.coshare.domain.model.ProjectDetails
+import com.raindropstudio.coshare.domain.model.ProjectOverview
+import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
+import com.raindropstudio.coshare.domain.model.ProjectSummary
+import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.LedgerRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
+import com.raindropstudio.coshare.domain.repository.ProjectRepository
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel(assistedFactory = ProjectDashboardViewModel.Factory::class)
+class ProjectDashboardViewModel @AssistedInject constructor(
+  @Assisted("projectId") private val projectId: String,
+  @Assisted("initialTab") private val initialTab: String,
+  private val projectRepository: ProjectRepository,
+  private val ledgerRepository: LedgerRepository,
+  private val authRepository: AuthRepository,
+  private val preferencesRepository: PreferencesRepository,
+) : ViewModel() {
+
+  @AssistedFactory
+  interface Factory {
+    fun create(
+      @Assisted("projectId") projectId: String,
+      @Assisted("initialTab") initialTab: String,
+    ): ProjectDashboardViewModel
+  }
+
+  private val _uiState = MutableStateFlow(
+    ProjectDashboardUiState(
+      projectId = projectId,
+      activeTab = DashboardTab.fromKey(initialTab),
+    ),
+  )
+  val uiState: StateFlow<ProjectDashboardUiState> = _uiState.asStateFlow()
+
+  private val _events = MutableSharedFlow<ProjectDashboardEvent>(extraBufferCapacity = 12)
+  val events: SharedFlow<ProjectDashboardEvent> = _events.asSharedFlow()
+
+  private var feedOffset = 0
+  private var latestSummaryTargetEndDate: LocalDate? = null
+  private var skipNextResumeRefresh = true
+  private var seenOutboxKeys: Set<String> = emptySet()
+  private val discardedOutboxKeys = mutableSetOf<String>()
+
+  init {
+    observeCachedStreams()
+    refreshAll()
+  }
+
+  fun onAction(action: ProjectDashboardAction) {
+    when (action) {
+      is ProjectDashboardAction.SelectTab -> {
+        _uiState.update { it.copy(activeTab = action.tab, activeFeedMenu = null) }
+      }
+      ProjectDashboardAction.Refresh -> refreshAll()
+      ProjectDashboardAction.ScreenResumed -> {
+        if (skipNextResumeRefresh) {
+          skipNextResumeRefresh = false
+        } else {
+          refreshAll()
+        }
+      }
+      ProjectDashboardAction.OpenSettings -> {
+        _events.tryEmit(ProjectDashboardEvent.NavigateToSettings(projectId))
+      }
+      is ProjectDashboardAction.OpenAddEntry -> {
+        _events.tryEmit(ProjectDashboardEvent.NavigateToAddEntry(projectId, action.initialType))
+      }
+      is ProjectDashboardAction.OpenEntryDetail -> {
+        _events.tryEmit(ProjectDashboardEvent.NavigateToEntryDetail(projectId, action.entryId))
+      }
+      is ProjectDashboardAction.SelectFeedViewMode -> {
+        _uiState.update { it.copy(feedViewMode = action.mode) }
+      }
+      is ProjectDashboardAction.OpenFeedFilterMenu -> {
+        _uiState.update { it.copy(activeFeedMenu = action.menu) }
+      }
+      is ProjectDashboardAction.SelectFeedTimePeriod -> {
+        if (action.period == FeedTimePeriod.CUSTOM) {
+          _uiState.update { it.copy(activeFeedMenu = null, showCustomDatePicker = true) }
+        } else {
+          val nextFilter = _uiState.value.feedFilter.copy(
+            timePeriod = action.period,
+            customFrom = null,
+            customTo = null,
+          )
+          _uiState.update { it.copy(activeFeedMenu = null, feedFilter = nextFilter) }
+          loadFeed(reset = true)
+        }
+      }
+      is ProjectDashboardAction.ApplyCustomDateRange -> {
+        val nextFilter = _uiState.value.feedFilter.copy(
+          timePeriod = FeedTimePeriod.CUSTOM,
+          customFrom = action.from,
+          customTo = action.to,
+        )
+        _uiState.update { it.copy(showCustomDatePicker = false, feedFilter = nextFilter) }
+        loadFeed(reset = true)
+      }
+      ProjectDashboardAction.DismissCustomDatePicker -> {
+        _uiState.update { it.copy(showCustomDatePicker = false) }
+      }
+      is ProjectDashboardAction.SelectFeedPartner -> {
+        val nextFilter = _uiState.value.feedFilter.copy(memberUserId = action.userId)
+        _uiState.update { it.copy(activeFeedMenu = null, feedFilter = nextFilter) }
+        loadFeed(reset = true)
+      }
+      is ProjectDashboardAction.SelectFeedEntryType -> {
+        val nextFilter = _uiState.value.feedFilter.copy(entryType = action.entryType)
+        _uiState.update { it.copy(activeFeedMenu = null, feedFilter = nextFilter) }
+        loadFeed(reset = true)
+      }
+      ProjectDashboardAction.LoadMoreFeed -> {
+        if (!_uiState.value.isLoadingMoreFeed && _uiState.value.feedHasMore) {
+          loadFeed(reset = false)
+        }
+      }
+      is ProjectDashboardAction.RetryOutboxEntry -> retryOutbox(action.idempotencyKey)
+      is ProjectDashboardAction.DiscardOutboxEntry -> discardOutbox(action.idempotencyKey)
+      ProjectDashboardAction.OpenCreateRoundSheet -> {
+        _uiState.update {
+          it.copy(
+            showCreateRoundSheet = true,
+            roundTitleInput = "",
+            roundAmountInput = "",
+            roundDueOn = null,
+            roundTitleError = null,
+            roundAmountError = null,
+          )
+        }
+      }
+      ProjectDashboardAction.DismissCreateRoundSheet -> {
+        _uiState.update { it.copy(showCreateRoundSheet = false) }
+      }
+      is ProjectDashboardAction.UpdateRoundTitle -> {
+        _uiState.update { it.copy(roundTitleInput = action.title, roundTitleError = null) }
+      }
+      is ProjectDashboardAction.UpdateRoundAmount -> {
+        val clean = action.amount.filter { it.isDigit() || it == '.' }
+        _uiState.update { it.copy(roundAmountInput = clean, roundAmountError = null) }
+      }
+      is ProjectDashboardAction.UpdateRoundDueOn -> {
+        _uiState.update { it.copy(roundDueOn = action.dueOn) }
+      }
+      ProjectDashboardAction.SubmitCreateRound -> submitCreateRound()
+      is ProjectDashboardAction.CloseRound -> closeRound(action.callId)
+      ProjectDashboardAction.OpenHeldSubmissionsSheet -> {
+        _uiState.update { it.copy(showHeldSubmissionsSheet = true) }
+      }
+      ProjectDashboardAction.DismissHeldSubmissionsSheet -> {
+        _uiState.update { it.copy(showHeldSubmissionsSheet = false) }
+      }
+      is ProjectDashboardAction.DecideHeldSubmission -> {
+        decideSubmission(action.submissionId, action.approve)
+      }
+    }
+  }
+
+  private fun observeCachedStreams() {
+    viewModelScope.launch {
+      val preferredStyle = runCatching {
+        preferencesRepository.preferences.first().defaultFeedView
+      }.getOrDefault(FeedViewStyle.MEMO)
+      _uiState.update {
+        it.copy(
+          feedViewMode = if (preferredStyle == FeedViewStyle.CARDS) FeedViewMode.CARDS else FeedViewMode.MEMO,
+        )
+      }
+
+      val currentUserId = (authRepository.authState.value as? AuthState.Authenticated)?.user?.id.orEmpty()
+
+      combine(
+        projectRepository.observeProjectOverview(projectId),
+        projectRepository.observeProjectDetails(projectId),
+        ledgerRepository.observeProjectSummary(projectId),
+        ledgerRepository.observeCapitalCalls(projectId),
+        ledgerRepository.observeEntrySubmissions(projectId),
+      ) { overview, details, summary, calls, submissions ->
+        CombinedDashboardData(
+          currentUserId = details?.myUserId?.takeIf { it.isNotBlank() } ?: currentUserId,
+          overview = overview,
+          details = details,
+          summary = summary,
+          calls = calls,
+          submissions = submissions,
+        )
+      }.collect { data ->
+        applyCombinedData(data)
+      }
+    }
+
+    viewModelScope.launch {
+      ledgerRepository.observePendingOutboxEntries(projectId).collect { outbox ->
+        val currentKeys = outbox.map { it.idempotencyKey ?: it.id }.toSet()
+        val drainedKeys = seenOutboxKeys - currentKeys - discardedOutboxKeys
+        discardedOutboxKeys.retainAll(currentKeys)
+        val shouldRefreshAfterSync = seenOutboxKeys.isNotEmpty() && drainedKeys.isNotEmpty()
+        seenOutboxKeys = currentKeys
+        _uiState.update { it.copy(pendingOutboxEntries = outbox) }
+        if (shouldRefreshAfterSync) {
+          refreshAll()
+        }
+      }
+    }
+  }
+
+  private fun applyCombinedData(data: CombinedDashboardData) {
+    val overview = data.overview
+    val details = data.details
+    val summary = data.summary
+    val userId = data.currentUserId
+
+    latestSummaryTargetEndDate = details?.targetEndDate ?: overview?.targetEndDate
+
+    val projectName = details?.name ?: overview?.name ?: _uiState.value.projectName
+    val currency = summary?.currency ?: details?.currency ?: overview?.currency ?: "BDT"
+    val colorHex = details?.colorHex ?: overview?.colorHex ?: _uiState.value.colorHex
+    val activeMemberCount = details?.members?.count { it.status == MembershipStatus.ACTIVE }
+      ?: overview?.memberCount
+      ?: summary?.members?.count { it.status == MembershipStatus.ACTIVE }
+      ?: _uiState.value.memberCount
+
+    val myRoleName = details?.members?.firstOrNull { it.userId == userId }?.roleName
+      ?: overview?.roleName
+      ?: summary?.members?.firstOrNull { it.userId == userId }?.roleName
+      ?: _uiState.value.roleName
+
+    val isOrganizer = details?.isMyRoleOrganizer
+      ?: myRoleName.equals("Organizer", ignoreCase = true)
+
+    val permissions = details?.myPermissions.orEmpty()
+    val canManageCalls = isOrganizer || permissions.contains(ProjectPermissionKey.CAPITAL_CALL_MANAGE)
+    val canDistribute = isOrganizer || permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
+    val canApproveHeld = isOrganizer || permissions.contains(ProjectPermissionKey.ENTRY_APPROVE_HELD)
+
+    val mySummary = summary?.members?.firstOrNull { it.userId == userId }
+    val sharePercentLabel = if (summary != null && summary.totalCapital > BigDecimal.ZERO && mySummary != null) {
+      mySummary.capital
+        .multiply(BigDecimal(100))
+        .divide(summary.totalCapital, 1, RoundingMode.HALF_UP)
+        .toPlainString()
+    } else {
+      "0.0"
+    }
+
+    val targetCap = summary?.targetCapital ?: details?.targetCapital ?: overview?.targetCapital
+    val goalDisplay = if (targetCap != null && targetCap > BigDecimal.ZERO && summary != null) {
+      val pct = summary.totalCapital
+        .multiply(BigDecimal(100))
+        .divide(targetCap, 1, RoundingMode.HALF_UP)
+      val fraction = (pct.toFloat() / 100f).coerceIn(0f, 1f)
+      SummaryGoalDisplay(
+        targetAmount = targetCap,
+        raisedAmount = summary.totalCapital,
+        progressFraction = fraction,
+        percentLabel = pct.toPlainString(),
+        endDateLabel = latestSummaryTargetEndDate?.format(GOAL_DATE_FORMATTER),
+      )
+    } else {
+      null
+    }
+
+    val totalRounds = data.calls.size
+    val openCalls = data.calls
+      .mapIndexed { idx, call ->
+        val chronologicalRoundNumber = (totalRounds - idx).coerceAtLeast(1)
+        val totalDue = call.totalDue
+        val totalCollected = call.totalCollected
+        val progress = if (totalDue > BigDecimal.ZERO) {
+          totalCollected.divide(totalDue, 4, RoundingMode.HALF_UP).toFloat().coerceIn(0f, 1f)
+        } else {
+          0f
+        }
+        val myRemaining = call.members.firstOrNull { it.userId == userId }?.remaining ?: BigDecimal.ZERO
+        CapitalCallDisplay(
+          call = call,
+          roundIndex = chronologicalRoundNumber,
+          totalCollected = totalCollected,
+          totalDue = totalDue,
+          progressFraction = progress,
+          myRemainingDue = myRemaining,
+        )
+      }
+      .filter { it.call.status == CapitalCallStatus.OPEN }
+
+    val partnerOptions = buildList {
+      details?.members
+        ?.filter { it.status == MembershipStatus.ACTIVE }
+        ?.forEach { add(PartnerFilterItem(it.userId, it.fullName)) }
+        ?: summary?.members
+          ?.filter { it.status == MembershipStatus.ACTIVE }
+          ?.forEach { add(PartnerFilterItem(it.userId, it.fullName)) }
+    }
+
+    val pendingSubmissions = data.submissions.filter { it.status == EntrySubmissionStatus.PENDING }
+
+    _uiState.update { state ->
+      state.copy(
+        projectName = projectName,
+        currency = currency,
+        colorHex = colorHex,
+        memberCount = activeMemberCount,
+        roleName = myRoleName,
+        isOrganizer = isOrganizer,
+        canManageCapitalCalls = canManageCalls,
+        canDistributeProfit = canDistribute,
+        canApproveHeld = canApproveHeld,
+        currentUserId = userId,
+        summary = summary,
+        mySummary = mySummary,
+        myProfitSharePercentLabel = sharePercentLabel,
+        goalDisplay = goalDisplay,
+        openCapitalCalls = openCalls,
+        pendingHeldSubmissions = pendingSubmissions,
+        partnerFilterOptions = partnerOptions,
+        isSummaryLoading = if (summary != null) false else state.isSummaryLoading,
+      )
+    }
+  }
+
+  private fun refreshAll() {
+    viewModelScope.launch {
+      _uiState.update { it.copy(isRefreshing = true) }
+      coroutineScope {
+        listOf(
+          async { projectRepository.refreshProjectDetails(projectId) },
+          async { ledgerRepository.refreshProjectSummary(projectId) },
+          async { ledgerRepository.refreshCapitalCalls(projectId) },
+          async { ledgerRepository.refreshEntrySubmissions(projectId) },
+        ).awaitAll()
+      }
+      _uiState.update { it.copy(isRefreshing = false, isSummaryLoading = false) }
+    }
+    loadFeed(reset = true)
+  }
+
+  private fun loadFeed(reset: Boolean) {
+    viewModelScope.launch {
+      val filter = _uiState.value.feedFilter
+      val nextOffset = if (reset) 0 else feedOffset
+      _uiState.update {
+        if (reset) {
+          it.copy(isFeedLoading = it.feedEntries.isEmpty(), isRefreshing = true)
+        } else {
+          it.copy(isLoadingMoreFeed = true)
+        }
+      }
+
+      when (val res = ledgerRepository.getProjectEntries(projectId, filter, limit = FEED_PAGE_SIZE, offset = nextOffset)) {
+        is AppResult.Success -> {
+          val page = res.data
+          feedOffset = nextOffset + page.entries.size
+          _uiState.update { state ->
+            val combined = if (reset) page.entries else (state.feedEntries + page.entries).distinctBy { it.id }
+            state.copy(
+              isFeedLoading = false,
+              isRefreshing = false,
+              isLoadingMoreFeed = false,
+              isFeedOfflineFallback = false,
+              feedEntries = combined,
+              feedTotalIn = page.totalIn,
+              feedTotalOut = page.totalOut,
+              feedHasMore = page.hasMore,
+            )
+          }
+        }
+        is AppResult.Error -> {
+          if (reset && res.error is AppError.NetworkUnavailable) {
+            val cached = ledgerRepository.observeCachedFeedEntries(projectId).first()
+            val filtered = applyLocalFeedFilter(cached, filter)
+            val (totalIn, totalOut) = computeSubtotals(filtered)
+            _uiState.update {
+              it.copy(
+                isFeedLoading = false,
+                isRefreshing = false,
+                isLoadingMoreFeed = false,
+                isFeedOfflineFallback = true,
+                feedEntries = filtered,
+                feedTotalIn = totalIn,
+                feedTotalOut = totalOut,
+                feedHasMore = false,
+              )
+            }
+          } else {
+            _uiState.update {
+              it.copy(isFeedLoading = false, isRefreshing = false, isLoadingMoreFeed = false)
+            }
+            _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
+          }
+        }
+      }
+    }
+  }
+
+  private fun applyLocalFeedFilter(
+    entries: List<LedgerEntry>,
+    filter: LedgerFeedFilter,
+  ): List<LedgerEntry> {
+    val today = LocalDate.now()
+    val fromDate = when (filter.timePeriod) {
+      FeedTimePeriod.TODAY -> today
+      FeedTimePeriod.THIS_WEEK -> today.minusDays(today.dayOfWeek.value.toLong() - 1)
+      FeedTimePeriod.THIS_MONTH -> today.withDayOfMonth(1)
+      FeedTimePeriod.ALL_TIME -> null
+      FeedTimePeriod.CUSTOM -> filter.customFrom
+    }
+    val toDate = when (filter.timePeriod) {
+      FeedTimePeriod.CUSTOM -> filter.customTo
+      FeedTimePeriod.ALL_TIME -> null
+      else -> today
+    }
+    return entries.filter { entry ->
+      val afterFrom = fromDate == null || !entry.occurredOn.isBefore(fromDate)
+      val beforeTo = toDate == null || !entry.occurredOn.isAfter(toDate)
+      val matchesMember = filter.memberUserId == null ||
+        entry.createdBy == filter.memberUserId ||
+        entry.attributedMemberId == filter.memberUserId
+      val matchesType = filter.entryType == null || entry.entryType == filter.entryType
+      val matchesVoid = filter.includeVoided || (!entry.isVoided && entry.entryType != LedgerEntryType.REVERSAL)
+      afterFrom && beforeTo && matchesMember && matchesType && matchesVoid
+    }
+  }
+
+  private fun computeSubtotals(entries: List<LedgerEntry>): Pair<BigDecimal, BigDecimal> {
+    var totalIn = BigDecimal.ZERO
+    var totalOut = BigDecimal.ZERO
+    entries.forEach { entry ->
+      if (!entry.isVoided) {
+        when (entry.entryType) {
+          LedgerEntryType.CAPITAL_DEPOSIT, LedgerEntryType.INCOME -> totalIn += entry.amount
+          LedgerEntryType.EXPENSE, LedgerEntryType.ADVANCE_REPAYMENT, LedgerEntryType.PROFIT_DISTRIBUTION ->
+            totalOut += entry.amount
+          else -> Unit
+        }
+      }
+    }
+    return totalIn to totalOut
+  }
+
+  private fun submitCreateRound() {
+    val state = _uiState.value
+    val title = state.roundTitleInput.trim()
+    val amount = MoneyFormatter.parseOrNull(state.roundAmountInput)
+    var hasError = false
+    if (title.isEmpty()) {
+      _uiState.update {
+        it.copy(roundTitleError = UiText.StringResource(R.string.summary_round_validation_title))
+      }
+      hasError = true
+    }
+    if (amount == null || amount <= BigDecimal.ZERO) {
+      _uiState.update {
+        it.copy(roundAmountError = UiText.StringResource(R.string.summary_round_validation_amount))
+      }
+      hasError = true
+    }
+    if (hasError || amount == null) return
+
+    viewModelScope.launch {
+      _uiState.update { it.copy(isCreatingRound = true) }
+      when (
+        val res = ledgerRepository.createCapitalCall(
+          projectId = projectId,
+          input = CreateCapitalCallInput(
+            title = title,
+            amountPerMember = amount,
+            dueOn = state.roundDueOn,
+          ),
+        )
+      ) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(isCreatingRound = false, showCreateRoundSheet = false) }
+          _events.tryEmit(
+            ProjectDashboardEvent.ShowMessage(
+              UiText.StringResource(R.string.summary_round_created_success),
+            ),
+          )
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(isCreatingRound = false) }
+          _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun closeRound(callId: String) {
+    viewModelScope.launch {
+      _uiState.update { it.copy(closingRoundId = callId) }
+      when (val res = ledgerRepository.closeCapitalCall(projectId, callId)) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(closingRoundId = null) }
+          _events.tryEmit(
+            ProjectDashboardEvent.ShowMessage(
+              UiText.StringResource(R.string.summary_round_closed_success),
+            ),
+          )
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(closingRoundId = null) }
+          _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun decideSubmission(submissionId: String, approve: Boolean) {
+    viewModelScope.launch {
+      _uiState.update { it.copy(decidingSubmissionId = submissionId) }
+      when (val res = ledgerRepository.decideSubmission(projectId, submissionId, approve)) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(decidingSubmissionId = null) }
+          val msgRes = if (approve) {
+            R.string.summary_held_approved_toast
+          } else {
+            R.string.summary_held_declined_toast
+          }
+          _events.tryEmit(ProjectDashboardEvent.ShowMessage(UiText.StringResource(msgRes)))
+          loadFeed(reset = true)
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(decidingSubmissionId = null) }
+          _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun retryOutbox(idempotencyKey: String) {
+    viewModelScope.launch {
+      when (val res = ledgerRepository.retryOutboxEntry(idempotencyKey)) {
+        is AppResult.Success -> Unit
+        is AppResult.Error -> _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
+      }
+    }
+  }
+
+  private fun discardOutbox(idempotencyKey: String) {
+    discardedOutboxKeys += idempotencyKey
+    viewModelScope.launch {
+      ledgerRepository.discardOutboxEntry(idempotencyKey)
+    }
+  }
+
+  private data class CombinedDashboardData(
+    val currentUserId: String,
+    val overview: ProjectOverview?,
+    val details: ProjectDetails?,
+    val summary: ProjectSummary?,
+    val calls: List<CapitalCall>,
+    val submissions: List<com.raindropstudio.coshare.domain.model.HeldSubmission>,
+  )
+
+  private companion object {
+    const val FEED_PAGE_SIZE = 50
+    val GOAL_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
+  }
+}

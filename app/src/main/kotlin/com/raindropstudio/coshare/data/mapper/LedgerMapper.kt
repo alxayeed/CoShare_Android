@@ -260,32 +260,41 @@ fun JournalEntryLineDto.toDomain(): JournalEntryLine = JournalEntryLine(
   credit = MoneyFormatter.parseOrZero(credit),
 )
 
-fun LedgerEntryDetailDto.toDomain(): LedgerEntryDetail = LedgerEntryDetail(
-  entry = LedgerEntry(
-    id = id,
-    projectId = projectId,
-    entryType = LedgerEntryType.fromWire(entryType),
-    custody = CustodyType.fromWire(custody),
-    description = description,
-    occurredOn = runCatching { LocalDate.parse(occurredOn) }.getOrElse { LocalDate.now() },
-    photoKey = photoKey,
-    capitalCallId = capitalCallId,
-    createdBy = createdBy,
-    createdByName = createdByName,
-    attributedMemberId = null,
-    attributedMemberName = null,
-    clientRecordedAt = parseInstantOrNull(clientRecordedAt) ?: Instant.EPOCH,
-    createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
-    reversesEntryId = reversesEntryId,
-    reversedByEntryId = reversedByEntryId,
-    reversalReason = reversalReason,
-    reviewFlag = reviewFlag,
-    isVoided = isVoided,
-    amount = MoneyFormatter.parseOrZero(amount),
-    syncStatus = SyncStatus.SYNCED,
-  ),
-  lines = lines.map { it.toDomain() },
-)
+fun LedgerEntryDetailDto.toDomain(): LedgerEntryDetail {
+  val attributedLine = lines
+    .filter { !it.memberId.isNullOrBlank() }
+    .sortedWith(
+      compareByDescending<JournalEntryLineDto> { MoneyFormatter.parseOrZero(it.credit) }
+        .thenByDescending { MoneyFormatter.parseOrZero(it.debit) },
+    )
+    .firstOrNull()
+  return LedgerEntryDetail(
+    entry = LedgerEntry(
+      id = id,
+      projectId = projectId,
+      entryType = LedgerEntryType.fromWire(entryType),
+      custody = CustodyType.fromWire(custody),
+      description = description,
+      occurredOn = runCatching { LocalDate.parse(occurredOn) }.getOrElse { LocalDate.now() },
+      photoKey = photoKey,
+      capitalCallId = capitalCallId,
+      createdBy = createdBy,
+      createdByName = createdByName,
+      attributedMemberId = attributedLine?.memberId,
+      attributedMemberName = attributedLine?.memberName,
+      clientRecordedAt = parseInstantOrNull(clientRecordedAt) ?: Instant.EPOCH,
+      createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
+      reversesEntryId = reversesEntryId,
+      reversedByEntryId = reversedByEntryId,
+      reversalReason = reversalReason,
+      reviewFlag = reviewFlag,
+      isVoided = isVoided,
+      amount = MoneyFormatter.parseOrZero(amount),
+      syncStatus = SyncStatus.SYNCED,
+    ),
+    lines = lines.map { it.toDomain() },
+  )
+}
 
 fun EntrySubmissionDto.toDomain(): HeldSubmission = HeldSubmission(
   id = id,

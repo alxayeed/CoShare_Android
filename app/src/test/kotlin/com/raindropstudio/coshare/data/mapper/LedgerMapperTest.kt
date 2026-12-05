@@ -4,6 +4,8 @@ import com.raindropstudio.coshare.data.remote.dto.CapitalCallDto
 import com.raindropstudio.coshare.data.remote.dto.CapitalCallMemberDueDto
 import com.raindropstudio.coshare.data.remote.dto.EntrySubmissionDto
 import com.raindropstudio.coshare.data.remote.dto.EntrySubmissionPayloadDto
+import com.raindropstudio.coshare.data.remote.dto.JournalEntryLineDto
+import com.raindropstudio.coshare.data.remote.dto.LedgerEntryDetailDto
 import com.raindropstudio.coshare.data.remote.dto.LedgerEntryDto
 import com.raindropstudio.coshare.data.remote.dto.MemberSummaryDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectSummaryDto
@@ -134,5 +136,47 @@ class LedgerMapperTest {
     val entryDomain = entryDto.toDomain("p-1")
     assertEquals("vault_overdrawn", entryDomain.reviewFlag)
     assertTrue(entryDomain.amount == BigDecimal("1200.00"))
+  }
+
+  @Test
+  fun entryDetailPopulatesAttributedMemberFromJournalLines() {
+    val detailDto = LedgerEntryDetailDto(
+      id = "e-2",
+      projectId = "p-1",
+      entryType = "capital_settlement",
+      custody = null,
+      description = "Partner balance settlement",
+      occurredOn = "2026-12-05",
+      createdBy = "u-1",
+      createdByName = "Tanvir Rahman",
+      clientRecordedAt = "2026-12-05T10:00:00Z",
+      createdAt = "2026-12-05T10:00:00Z",
+      amount = "1500",
+      lines = listOf(
+        JournalEntryLineDto(
+          id = "l-1",
+          accountCode = "3010",
+          accountName = "Partner Capital",
+          memberId = "u-1",
+          memberName = "Tanvir Rahman",
+          debit = "1500",
+          credit = "0",
+        ),
+        JournalEntryLineDto(
+          id = "l-2",
+          accountCode = "3010",
+          accountName = "Partner Capital",
+          memberId = "u-2",
+          memberName = "Rahim Uddin",
+          debit = "0",
+          credit = "1500",
+        ),
+      ),
+    )
+
+    val detail = detailDto.toDomain()
+    assertEquals("u-2", detail.entry.attributedMemberId)
+    assertEquals("Rahim Uddin", detail.entry.attributedMemberName)
+    assertEquals(2, detail.lines.size)
   }
 }
