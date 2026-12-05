@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Required on Android 17 (API 37) for debug builds connecting to local dev server on 10.0.2.2 / LAN -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <application
         android:networkSecurityConfig="@xml/network_security_config" />
 

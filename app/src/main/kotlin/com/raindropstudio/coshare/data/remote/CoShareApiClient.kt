@@ -1,6 +1,5 @@
 package com.raindropstudio.coshare.data.remote
 
-import com.raindropstudio.coshare.core.security.StoredSession
 import com.raindropstudio.coshare.core.security.TokenStore
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -175,7 +174,7 @@ class CoShareApiClient @Inject constructor(
       return null
     }
     val dto = response.body<RefreshSessionDto>()
-    val updated = StoredSession(
+    val updated = latest.copy(
       accessToken = dto.accessToken,
       refreshToken = dto.refreshToken,
       expiresAtEpochSeconds = (System.currentTimeMillis() / 1000L) + dto.expiresIn,
