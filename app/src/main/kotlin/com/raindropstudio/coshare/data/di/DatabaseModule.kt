@@ -3,6 +3,7 @@ package com.raindropstudio.coshare.data.di
 import android.content.Context
 import androidx.room.Room
 import com.raindropstudio.coshare.data.local.db.CoShareDatabase
+import com.raindropstudio.coshare.data.local.db.dao.ChatDao
 import com.raindropstudio.coshare.data.local.db.dao.LedgerDao
 import com.raindropstudio.coshare.data.local.db.dao.ProjectDao
 import dagger.Module
@@ -32,4 +33,7 @@ object DatabaseModule {
 
   @Provides
   fun provideLedgerDao(db: CoShareDatabase): LedgerDao = db.ledgerDao()
+
+  @Provides
+  fun provideChatDao(db: CoShareDatabase): ChatDao = db.chatDao()
 }
