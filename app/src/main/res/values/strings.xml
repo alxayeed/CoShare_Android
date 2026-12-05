@@ -10,6 +10,49 @@
     <string name="common_retry">Try Again</string>
     <string name="common_close">Close</string>
 
+    <!-- Onboarding & Auth (Screen 1) -->
+    <string name="auth_skip">Skip</string>
+    <string name="auth_back_arrow">← Back</string>
+    <string name="auth_next">Next</string>
+    <string name="auth_step_indicator">Step %1$d of %2$d</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_signin_footnote">Instant sign-in · Works offline after setup</string>
+    <string name="auth_dev_signin_button">Local Dev Sign In</string>
+    <string name="auth_dev_signin_title">Local Dev Sign In</string>
+    <string name="auth_dev_signin_subtitle">Sign into your local Supabase stack without a Google Play account.</string>
+    <string name="auth_dev_email_label">Email</string>
+    <string name="auth_dev_name_label">Full name</string>
+    <string name="auth_dev_submit">Sign In</string>
+    <string name="auth_dev_validation_empty">Enter both email and full name.</string>
+    <string name="auth_google_missing_client_id">Google Web Client ID is not configured in local.properties.</string>
+    <string name="auth_google_failed">Google Sign-In failed. Please try again.</string>
+
+    <string name="auth_slide_1_title">Pool Capital, Zero Guesswork</string>
+    <string name="auth_slide_1_desc">Form a venture with partners, track every deposit, and see each person’s live share.</string>
+    <string name="auth_slide_2_title">Receipts That Never Get Lost</string>
+    <string name="auth_slide_2_desc">Log out-of-pocket expenses and sales even offline—auto-synced with photo proof.</string>
+    <string name="auth_slide_3_title">Fair Settlements &amp; Profit Splits</string>
+    <string name="auth_slide_3_desc">Know who is ahead or behind at a glance and distribute profits proportionally.</string>
+
+    <string name="auth_art_round_label">Round #2</string>
+    <string name="auth_art_partners_count">4 Partners</string>
+    <string name="auth_art_round_amount">+৳ 40,000</string>
+    <string name="auth_art_sample_project">Bogra Agro</string>
+    <string name="auth_art_sample_split" formatted="false">25% Split</string>
+    <string name="auth_art_sample_amount">৳ 48,500</string>
+    <string name="auth_art_vault_title">CoShare Vault</string>
+    <string name="auth_art_vault_live">Live</string>
+    <string name="auth_art_vault_balance">৳ 1,25,000</string>
+    <string name="auth_art_vault_caption">Pro-rata profit · Audit-ready</string>
+    <string name="auth_art_sync_label">SYNC</string>
+    <string name="auth_art_sync_pct">100%</string>
+    <string name="auth_art_donut_total">৳ 1.25L</string>
+    <string name="auth_art_donut_shares">4 Shares</string>
+
+    <!-- Temporary Home Session Shell (Replaced in Home Feature) -->
+    <string name="home_signed_in_as">Signed in as</string>
+    <string name="home_sign_out">Sign Out</string>
+
     <!-- App Errors -->
     <string name="error_network_unavailable">No internet connection. Changes will sync when you are back online.</string>
     <string name="error_unauthorized">Your session has expired. Please sign in again.</string>
