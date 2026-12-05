@@ -12,5 +12,5 @@ fun UserDto.toDomain(): User = User(
   fullName = fullName,
   bio = bio,
   avatarUrl = avatarUrl,
-  createdAt = runCatching { Instant.parse(createdAt) }.getOrElse { Instant.EPOCH },
+  createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
 )

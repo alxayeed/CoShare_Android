@@ -149,8 +149,13 @@ class HomeViewModelTest {
     override fun observeProjectOverview(projectId: String): Flow<ProjectOverview?> =
       dashboardFlow.map { d -> d.projects.firstOrNull { it.id == projectId } }
 
+    override fun observeProjectDetails(projectId: String) = MutableStateFlow(null)
+
     override suspend fun refreshDashboard(): AppResult<ProjectsDashboard> =
       AppResult.Success(dashboardFlow.value)
+
+    override suspend fun refreshProjectDetails(projectId: String) =
+      AppResult.Error(AppError.NotFound())
 
     override suspend fun getProjectEditable(projectId: String): AppResult<ProjectEditable> =
       AppResult.Error(AppError.NotFound())
@@ -186,8 +191,22 @@ class HomeViewModelTest {
     override suspend fun joinByInviteCode(inviteCode: String): AppResult<JoinProjectResult> =
       AppResult.Error(AppError.Unknown)
 
+    override suspend fun createInvite(projectId: String, email: String?, refreshCode: Boolean) =
+      AppResult.Error(AppError.Unknown)
+
     override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean) =
       AppResult.Success(Unit)
+
+    override suspend fun removeOrLeaveMember(projectId: String, memberId: String) =
+      AppResult.Success(Unit)
+
+    override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) =
+      AppResult.Success(Unit)
+
+    override suspend fun archiveProject(projectId: String) = AppResult.Success(Unit)
+
+    override suspend fun getAuditLogs(projectId: String, limit: Int, offset: Int) =
+      AppResult.Success(emptyList<com.raindropstudio.coshare.domain.model.AuditLogItem>())
 
     override suspend fun getSignedPhotoUrl(projectId: String, photoKey: String) =
       AppResult.Success("http://localhost/photo")

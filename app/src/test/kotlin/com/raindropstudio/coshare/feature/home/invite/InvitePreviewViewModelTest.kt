@@ -134,7 +134,9 @@ class InvitePreviewViewModelTest {
 
     override fun observeDashboard(): Flow<ProjectsDashboard> = emptyFlow()
     override fun observeProjectOverview(projectId: String): Flow<ProjectOverview?> = emptyFlow()
+    override fun observeProjectDetails(projectId: String) = emptyFlow<com.raindropstudio.coshare.domain.model.ProjectDetails?>()
     override suspend fun refreshDashboard() = AppResult.Error(AppError.Unknown)
+    override suspend fun refreshProjectDetails(projectId: String) = AppResult.Error(AppError.NotFound())
     override suspend fun getProjectEditable(projectId: String): AppResult<ProjectEditable> =
       AppResult.Error(AppError.NotFound())
 
@@ -155,10 +157,19 @@ class InvitePreviewViewModelTest {
       JoinProjectResult(projectId = "p-inv", projectName = "Gazipur Dairy Pool", memberId = "m-1"),
     )
 
+    override suspend fun createInvite(projectId: String, email: String?, refreshCode: Boolean) =
+      AppResult.Error(AppError.Unknown)
+
     override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean): AppResult<Unit> {
       respondedCall = Triple(projectId, memberId, accept)
       return AppResult.Success(Unit)
     }
+
+    override suspend fun removeOrLeaveMember(projectId: String, memberId: String) = AppResult.Success(Unit)
+    override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) = AppResult.Success(Unit)
+    override suspend fun archiveProject(projectId: String) = AppResult.Success(Unit)
+    override suspend fun getAuditLogs(projectId: String, limit: Int, offset: Int) =
+      AppResult.Success(emptyList<com.raindropstudio.coshare.domain.model.AuditLogItem>())
 
     override suspend fun getSignedPhotoUrl(projectId: String, photoKey: String) =
       AppResult.Success("http://localhost/signed/$photoKey")

@@ -2,22 +2,28 @@ package com.raindropstudio.coshare.data.repository
 
 import com.raindropstudio.coshare.data.local.db.dao.ProjectDao
 import com.raindropstudio.coshare.data.local.db.entity.PortfolioMetaEntity
+import com.raindropstudio.coshare.data.mapper.toDetailsEntity
 import com.raindropstudio.coshare.data.mapper.toDomain
 import com.raindropstudio.coshare.data.mapper.toEditableDomain
 import com.raindropstudio.coshare.data.mapper.toEntity
 import com.raindropstudio.coshare.data.mapper.toInvitePreview
+import com.raindropstudio.coshare.data.mapper.toMemberEntities
+import com.raindropstudio.coshare.data.remote.dto.CreateInviteRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectRequest
 import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRequest
 import com.raindropstudio.coshare.data.remote.safeCall
 import com.raindropstudio.coshare.data.remote.source.ProjectRemoteDataSource
 import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.AuditLogItem
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
 import com.raindropstudio.coshare.domain.model.CreatedProjectResult
 import com.raindropstudio.coshare.domain.model.InvitePreview
 import com.raindropstudio.coshare.domain.model.JoinProjectResult
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
+import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectEditable
+import com.raindropstudio.coshare.domain.model.ProjectInviteResult
 import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectsDashboard
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
@@ -26,6 +32,7 @@ import io.ktor.http.ContentType
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -54,6 +61,14 @@ class ProjectRepositoryImpl @Inject constructor(
   override fun observeProjectOverview(projectId: String): Flow<ProjectOverview?> =
     projectDao.observeProject(projectId).map { it?.toDomain() }
 
+  override fun observeProjectDetails(projectId: String): Flow<ProjectDetails?> =
+    combine(
+      projectDao.observeProjectDetails(projectId),
+      projectDao.observeProjectMembers(projectId),
+    ) { detailsEntity, memberEntities ->
+      detailsEntity?.toDomain(members = memberEntities, json = json)
+    }
+
   override suspend fun refreshDashboard(): AppResult<ProjectsDashboard> =
     safeCall(json) {
       val overviewDto = remoteDataSource.getProjectsOverview()
@@ -73,6 +88,23 @@ class ProjectRepositoryImpl @Inject constructor(
         projects = overviewDto.projects.map { it.toDomain() },
         pendingInvites = overviewDto.pendingInvites.map { it.toDomain() },
       )
+    }
+
+  override suspend fun refreshProjectDetails(projectId: String): AppResult<ProjectDetails> =
+    safeCall(json) {
+      val detailsDto = remoteDataSource.getProjectDetails(projectId)
+      val summaryDto = try {
+        remoteDataSource.getProjectCapitalSummary(projectId)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Throwable) {
+        null
+      }
+      val nowMs = System.currentTimeMillis()
+      val detailsEntity = detailsDto.toDetailsEntity(json = json, syncedAtMs = nowMs)
+      val memberEntities = detailsDto.toMemberEntities(summaryDto)
+      projectDao.replaceProjectDetails(details = detailsEntity, members = memberEntities)
+      detailsDto.toDomain(summaryDto)
     }
 
   override suspend fun getProjectEditable(projectId: String): AppResult<ProjectEditable> =
@@ -118,6 +150,7 @@ class ProjectRepositoryImpl @Inject constructor(
     }.also { result ->
       if (result is AppResult.Success) {
         refreshDashboard()
+        refreshProjectDetails(projectId)
       }
     }
 
@@ -174,6 +207,25 @@ class ProjectRepositoryImpl @Inject constructor(
       }
     }
 
+  override suspend fun createInvite(
+    projectId: String,
+    email: String?,
+    refreshCode: Boolean,
+  ): AppResult<ProjectInviteResult> =
+    safeCall(json) {
+      remoteDataSource.createInvite(
+        projectId = projectId,
+        request = CreateInviteRequest(
+          email = email?.trim()?.takeIf { it.isNotEmpty() },
+          refreshCode = refreshCode,
+        ),
+      ).toDomain()
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshProjectDetails(projectId)
+      }
+    }
+
   override suspend fun respondToInvite(
     projectId: String,
     memberId: String,
@@ -189,7 +241,53 @@ class ProjectRepositoryImpl @Inject constructor(
     }.also { result ->
       if (result is AppResult.Success) {
         refreshDashboard()
+        refreshProjectDetails(projectId)
       }
+    }
+
+  override suspend fun removeOrLeaveMember(
+    projectId: String,
+    memberId: String,
+  ): AppResult<Unit> =
+    safeCall(json) {
+      remoteDataSource.removeOrLeaveMember(projectId = projectId, memberId = memberId)
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshDashboard()
+      }
+    }
+
+  override suspend fun transferOwnership(
+    projectId: String,
+    newOwnerUserId: String,
+  ): AppResult<Unit> =
+    safeCall(json) {
+      remoteDataSource.transferOwnership(projectId = projectId, newOwnerUserId = newOwnerUserId)
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshDashboard()
+        refreshProjectDetails(projectId)
+      }
+    }
+
+  override suspend fun archiveProject(projectId: String): AppResult<Unit> =
+    safeCall(json) {
+      remoteDataSource.archiveProject(projectId = projectId)
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshDashboard()
+        refreshProjectDetails(projectId)
+      }
+    }
+
+  override suspend fun getAuditLogs(
+    projectId: String,
+    limit: Int,
+    offset: Int,
+  ): AppResult<List<AuditLogItem>> =
+    safeCall(json) {
+      remoteDataSource.getAuditLogs(projectId = projectId, limit = limit, offset = offset)
+        .map { it.toDomain() }
     }
 
   override suspend fun getSignedPhotoUrl(projectId: String, photoKey: String): AppResult<String> =
