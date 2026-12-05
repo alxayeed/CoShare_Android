@@ -1,6 +1,6 @@
-package com.coshare.app.ui.main
+package com.raindropstudio.coshare.ui.main
 
-import com.coshare.app.data.DataRepository
+import com.raindropstudio.coshare.data.DataRepository
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first

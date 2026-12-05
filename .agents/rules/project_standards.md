@@ -53,7 +53,7 @@ Before marking any task complete:
 ## 3. "Scan Project Against Project Standard" Audit Protocol
 
 When the developer asks to scan or audit the project against the standard:
-1. Run `studio_grep` checks across `app/src/main/kotlin/com/coshare/app/` for:
+1. Run `studio_grep` checks across `app/src/main/kotlin/com/raindropstudio/coshare/` for:
    * Forbidden imports (`androidx.room`, `io.ktor`, `io.github.jan.supabase`, `android.`) inside `domain/`
    * Cross-feature or data-layer imports inside `feature/`
    * `Float` / `Double` in `domain/model/` and ledger/summary files

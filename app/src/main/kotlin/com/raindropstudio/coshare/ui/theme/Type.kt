@@ -1,4 +1,4 @@
-package com.coshare.app.ui.theme
+package com.raindropstudio.coshare.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

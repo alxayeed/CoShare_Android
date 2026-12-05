@@ -5,10 +5,10 @@ plugins {
 }
 
 android {
-  namespace = "com.coshare.app"
+  namespace = "com.raindropstudio.coshare"
   compileSdk = 37
   defaultConfig {
-    applicationId = "com.coshare.app"
+    applicationId = "com.raindropstudio.coshare"
     minSdk = 24
     targetSdk = 37
     versionCode = 1

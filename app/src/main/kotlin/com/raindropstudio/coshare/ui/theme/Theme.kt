@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.coshare.app.ui.theme
+package com.raindropstudio.coshare.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme

@@ -1,4 +1,4 @@
-package com.coshare.app.data
+package com.raindropstudio.coshare.data
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.coshare.app.ui.theme
+package com.raindropstudio.coshare.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

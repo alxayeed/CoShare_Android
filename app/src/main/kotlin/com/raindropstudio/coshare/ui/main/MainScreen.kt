@@ -1,4 +1,4 @@
-package com.coshare.app.ui.main
+package com.raindropstudio.coshare.ui.main
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.coshare.app.R
-import com.coshare.app.data.DefaultDataRepository
-import com.coshare.app.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.data.DefaultDataRepository
+import com.raindropstudio.coshare.ui.theme.CoShareTheme
 
 @Composable
 fun MainScreen(

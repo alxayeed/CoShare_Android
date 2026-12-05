@@ -51,10 +51,10 @@ Aligned with `gradle/libs.versions.toml` and `app/build.gradle.kts`:
 
 ## 3. Canonical Folder & Package Structure
 
-All code lives under `app/src/main/kotlin/com/coshare/app/`:
+All code lives under `app/src/main/kotlin/com/raindropstudio/coshare/`:
 
 ```text
-com/coshare/app/
+com/raindropstudio/coshare/
 ├── CoShareApplication.kt              # @HiltAndroidApp + HiltWorkerFactory (WorkManager)
 ├── MainActivity.kt                    # Single-Activity edge-to-edge host, biometric gate, root Theme + NavDisplay
 │

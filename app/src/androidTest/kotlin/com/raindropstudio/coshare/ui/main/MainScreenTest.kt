@@ -1,4 +1,4 @@
-package com.coshare.app.ui.main
+package com.raindropstudio.coshare.ui.main
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -7,7 +7,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** UI tests for [com.coshare.app.ui.main.MainScreen]. */
+/** UI tests for [com.raindropstudio.coshare.ui.main.MainScreen]. */
 class MainScreenTest {
 
   @get:Rule val composeTestRule = createAndroidComposeRule<ComponentActivity>()
