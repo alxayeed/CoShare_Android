@@ -1,0 +1,195 @@
+package com.raindropstudio.coshare.feature.home
+
+import com.raindropstudio.coshare.domain.model.AppError
+import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.CreateProjectInput
+import com.raindropstudio.coshare.domain.model.CreatedProjectResult
+import com.raindropstudio.coshare.domain.model.InvitePreview
+import com.raindropstudio.coshare.domain.model.JoinProjectResult
+import com.raindropstudio.coshare.domain.model.ProjectEditable
+import com.raindropstudio.coshare.domain.model.ProjectOverview
+import com.raindropstudio.coshare.domain.model.ProjectStatus
+import com.raindropstudio.coshare.domain.model.ProjectsDashboard
+import com.raindropstudio.coshare.domain.model.UpdateProjectInput
+import com.raindropstudio.coshare.domain.model.User
+import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.ProjectRepository
+import java.math.BigDecimal
+import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTest {
+
+  private val dispatcher = UnconfinedTestDispatcher()
+
+  @Before
+  fun setUp() {
+    Dispatchers.setMain(dispatcher)
+  }
+
+  @After
+  fun tearDown() {
+    Dispatchers.resetMain()
+  }
+
+  @Test
+  fun loadsUserAndProjectsIntoUiState() = runTest {
+    val authRepo = FakeAuthRepository()
+    val projectRepo = FakeProjectRepository(
+      initialDashboard = ProjectsDashboard(
+        portfolioNetPosition = BigDecimal("80900"),
+        projects = listOf(
+          ProjectOverview(
+            id = "p-1",
+            name = "Bogra Agro Batch 01",
+            description = null,
+            projectType = "shared_business",
+            currency = "BDT",
+            colorHex = "#0891B2",
+            coverPhotoKey = null,
+            targetCapital = null,
+            targetEndDate = null,
+            status = ProjectStatus.ACTIVE,
+            roleName = "Organizer",
+            memberCount = 4,
+            vaultBalance = BigDecimal("48500"),
+            myNetPosition = BigDecimal("26400"),
+          ),
+        ),
+        pendingInvites = emptyList(),
+      ),
+    )
+
+    val viewModel = HomeViewModel(projectRepo, authRepo)
+    val state = viewModel.uiState.value
+
+    assertEquals("Tanvir", state.userFirstName)
+    assertEquals(BigDecimal("80900"), state.portfolioNetPosition)
+    assertEquals(1, state.projects.size)
+    assertFalse(state.isLoading)
+  }
+
+  @Test
+  fun submitEmptyJoinCode_setsValidationError() = runTest {
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository())
+    viewModel.onAction(HomeAction.OpenJoinCodeSheet)
+    viewModel.onAction(HomeAction.SubmitJoinCodeLookup)
+
+    assertNotNull(viewModel.uiState.value.joinCodeError)
+  }
+
+  @Test
+  fun submitValidJoinCode_emitsNavigateToInviteByCode() = runTest {
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository())
+    viewModel.onAction(HomeAction.OpenJoinCodeSheet)
+    viewModel.onAction(HomeAction.UpdateJoinCode("csh-abc123"))
+    viewModel.onAction(HomeAction.SubmitJoinCodeLookup)
+
+    val event = viewModel.events.first()
+    assertEquals(HomeEvent.NavigateToInviteByCode("CSH-ABC123"), event)
+    assertFalse(viewModel.uiState.value.showJoinCodeSheet)
+  }
+
+  private class FakeAuthRepository : AuthRepository {
+    override val authState: StateFlow<AuthState> = MutableStateFlow(
+      AuthState.Authenticated(
+        User(
+          id = "u-1",
+          email = "tanvir@coshare.test",
+          phoneCountryCode = null,
+          phone = null,
+          fullName = "Tanvir Rahman",
+          bio = null,
+          avatarUrl = null,
+          createdAt = Instant.EPOCH,
+        ),
+      ),
+    )
+
+    override suspend fun signInWithGoogle(idToken: String, nonce: String?) = error("unused")
+    override suspend fun signInDev(email: String, fullName: String) = error("unused")
+    override suspend fun refreshProfile() = error("unused")
+    override suspend fun updateProfile(
+      fullName: String?,
+      phoneCountryCode: String?,
+      phone: String?,
+      bio: String?,
+      avatarUrl: String?,
+    ) = error("unused")
+
+    override suspend fun registerDeviceToken(fcmToken: String) = AppResult.Success(Unit)
+    override suspend fun signOut() = AppResult.Success(Unit)
+    override suspend fun deleteAccount() = AppResult.Success(Unit)
+  }
+
+  private class FakeProjectRepository(
+    initialDashboard: ProjectsDashboard = ProjectsDashboard(BigDecimal.ZERO, emptyList(), emptyList()),
+  ) : ProjectRepository {
+    private val dashboardFlow = MutableStateFlow(initialDashboard)
+
+    override fun observeDashboard(): Flow<ProjectsDashboard> = dashboardFlow
+    override fun observeProjectOverview(projectId: String): Flow<ProjectOverview?> =
+      dashboardFlow.map { d -> d.projects.firstOrNull { it.id == projectId } }
+
+    override suspend fun refreshDashboard(): AppResult<ProjectsDashboard> =
+      AppResult.Success(dashboardFlow.value)
+
+    override suspend fun getProjectEditable(projectId: String): AppResult<ProjectEditable> =
+      AppResult.Error(AppError.NotFound())
+
+    override suspend fun createProject(input: CreateProjectInput): AppResult<CreatedProjectResult> =
+      AppResult.Error(AppError.Unknown)
+
+    override suspend fun updateProject(projectId: String, input: UpdateProjectInput) =
+      AppResult.Success(Unit)
+
+    override suspend fun uploadCoverPhoto(projectId: String, imageBytes: ByteArray, fileExtension: String) =
+      AppResult.Success("covers/test.jpg")
+
+    override suspend fun getInvitePreviewByCode(inviteCode: String): AppResult<InvitePreview> =
+      AppResult.Success(
+        InvitePreview(
+          projectId = "p-inv",
+          projectName = "Gazipur Dairy Pool",
+          description = null,
+          currency = "BDT",
+          colorHex = "#0D9488",
+          coverPhotoKey = null,
+          targetCapital = null,
+          targetEndDate = null,
+          myMembershipStatus = null,
+          partners = emptyList(),
+        ),
+      )
+
+    override suspend fun getPendingInvitePreview(projectId: String): AppResult<InvitePreview> =
+      AppResult.Error(AppError.NotFound())
+
+    override suspend fun joinByInviteCode(inviteCode: String): AppResult<JoinProjectResult> =
+      AppResult.Error(AppError.Unknown)
+
+    override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean) =
+      AppResult.Success(Unit)
+
+    override suspend fun getSignedPhotoUrl(projectId: String, photoKey: String) =
+      AppResult.Success("http://localhost/photo")
+  }
+}

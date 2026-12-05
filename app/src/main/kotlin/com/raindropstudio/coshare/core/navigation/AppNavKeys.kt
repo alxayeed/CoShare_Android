@@ -17,7 +17,10 @@ data object AuthKey : CoShareNavKey {
 data object HomeKey : CoShareNavKey
 
 @Serializable
-data class InvitePreviewKey(val code: String) : CoShareNavKey
+data class InvitePreviewKey(
+  val code: String? = null,
+  val projectId: String? = null,
+) : CoShareNavKey
 
 @Serializable
 data class CreateEditProjectKey(val projectId: String? = null) : CoShareNavKey

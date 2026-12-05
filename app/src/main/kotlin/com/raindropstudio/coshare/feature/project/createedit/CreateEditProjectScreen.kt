@@ -1,0 +1,718 @@
+package com.raindropstudio.coshare.feature.project.createedit
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
+import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareDivider
+import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
+import com.raindropstudio.coshare.core.ui.component.CoShareTextField
+import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
+import com.raindropstudio.coshare.core.ui.component.EmptyStateView
+import com.raindropstudio.coshare.core.ui.component.PickerOption
+import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
+import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
+import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.core.ui.theme.PresetProjectColors
+import com.raindropstudio.coshare.core.ui.theme.normalizeHexOrNull
+import com.raindropstudio.coshare.domain.model.MoneyFormatter
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
+private val SupportedCurrencies = listOf(
+  PickerOption("BDT", "BDT (৳)", "Bangladeshi Taka", "৳"),
+  PickerOption("USD", "USD ($)", "US Dollar", "$"),
+  PickerOption("EUR", "EUR (€)", "Euro", "€"),
+  PickerOption("GBP", "GBP (£)", "British Pound", "£"),
+  PickerOption("INR", "INR (₹)", "Indian Rupee", "₹"),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CreateEditProjectScreen(
+  uiState: CreateEditProjectUiState,
+  onAction: (CreateEditProjectAction) -> Unit,
+  onPickCoverPhoto: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  CoShareTheme(accentHex = uiState.colorHex) {
+    val colors = CoShareTheme.colors
+    val titleRes = if (uiState.isEditMode) {
+      R.string.create_project_title_edit
+    } else {
+      R.string.create_project_title_new
+    }
+
+    Column(
+      modifier = modifier
+        .fillMaxSize()
+        .background(colors.canvas),
+    ) {
+      CoShareTopAppBar(
+        title = stringResource(titleRes),
+        onBackClick = { onAction(CreateEditProjectAction.Back) },
+        backLabel = stringResource(R.string.common_cancel),
+        trailingContent = {
+          if (!uiState.isLoading && uiState.loadError == null) {
+            Text(
+              text = stringResource(R.string.common_save),
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.SemiBold,
+              color = colors.project.primaryText,
+              modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(
+                  enabled = !uiState.isSaving,
+                  role = Role.Button,
+                  onClick = { onAction(CreateEditProjectAction.Submit) },
+                )
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+          }
+        },
+      )
+
+      CoShareAdaptiveContainer(
+        maxContentWidth = 680.dp,
+        modifier = Modifier.weight(1f),
+      ) {
+        if (uiState.isLoading) {
+          CreateEditSkeleton(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(16.dp),
+          )
+        } else if (uiState.loadError != null) {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(16.dp),
+          ) {
+            EmptyStateView(
+              title = stringResource(titleRes),
+              message = uiState.loadError.asString(),
+              actionLabel = stringResource(R.string.common_retry),
+              onAction = { onAction(CreateEditProjectAction.RetryLoad) },
+              useProjectAccent = true,
+            )
+          }
+        } else {
+          CreateEditFormBody(
+            uiState = uiState,
+            onAction = onAction,
+            onPickCoverPhoto = onPickCoverPhoto,
+          )
+        }
+      }
+
+      if (!uiState.isLoading && uiState.loadError == null) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.header),
+        ) {
+          CoShareDivider()
+          CoShareAdaptiveContainer(
+            maxContentWidth = 680.dp,
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(74.dp),
+          ) {
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+              CoSharePrimaryButton(
+                text = stringResource(
+                  if (uiState.isEditMode) {
+                    R.string.create_project_submit_save
+                  } else {
+                    R.string.create_project_submit_create
+                  },
+                ),
+                onClick = { onAction(CreateEditProjectAction.Submit) },
+                isLoading = uiState.isSaving,
+                useProjectAccent = true,
+                modifier = Modifier.fillMaxWidth(),
+              )
+            }
+          }
+        }
+      }
+    }
+
+    if (uiState.showCurrencyPicker) {
+      CoShareBottomSheetPicker(
+        title = stringResource(R.string.create_project_currency_picker_title),
+        options = SupportedCurrencies,
+        selectedKey = uiState.currency,
+        onSelect = { onAction(CreateEditProjectAction.SelectCurrency(it)) },
+        onDismiss = { onAction(CreateEditProjectAction.DismissCurrencyPicker) },
+        useProjectAccent = true,
+      )
+    }
+
+    if (uiState.showDatePicker) {
+      val initialMillis = uiState.targetEndDate
+        ?.atStartOfDay(ZoneOffset.UTC)
+        ?.toInstant()
+        ?.toEpochMilli()
+      val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+      DatePickerDialog(
+        onDismissRequest = { onAction(CreateEditProjectAction.DismissDatePicker) },
+        confirmButton = {
+          TextButton(
+            onClick = {
+              val millis = datePickerState.selectedDateMillis
+              if (millis != null) {
+                val date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                onAction(CreateEditProjectAction.SelectTargetEndDate(date))
+              } else {
+                onAction(CreateEditProjectAction.DismissDatePicker)
+              }
+            },
+          ) {
+            Text(stringResource(R.string.common_done))
+          }
+        },
+        dismissButton = {
+          Row {
+            if (uiState.targetEndDate != null) {
+              TextButton(onClick = { onAction(CreateEditProjectAction.ClearTargetEndDate) }) {
+                Text(stringResource(R.string.common_clear))
+              }
+            }
+            TextButton(onClick = { onAction(CreateEditProjectAction.DismissDatePicker) }) {
+              Text(stringResource(R.string.common_cancel))
+            }
+          }
+        },
+      ) {
+        DatePicker(state = datePickerState)
+      }
+    }
+
+    if (uiState.showCustomColorDialog) {
+      CustomColorHexDialog(
+        hexInput = uiState.customColorInput,
+        errorText = uiState.customColorError?.asString(),
+        onHexChange = { onAction(CreateEditProjectAction.UpdateCustomColorHex(it)) },
+        onConfirm = { onAction(CreateEditProjectAction.ConfirmCustomColor) },
+        onDismiss = { onAction(CreateEditProjectAction.DismissCustomColorDialog) },
+      )
+    }
+  }
+}
+
+@Composable
+private fun CreateEditFormBody(
+  uiState: CreateEditProjectUiState,
+  onAction: (CreateEditProjectAction) -> Unit,
+  onPickCoverPhoto: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val coverModel: Any? = uiState.pendingCoverUriString ?: uiState.existingCoverPhotoUrl
+  val hasCustomPhoto = coverModel != null
+  val currencySymbol = MoneyFormatter.currencySymbol(uiState.currency)
+  val dateFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy")
+
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .verticalScroll(rememberScrollState())
+      .padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    CoShareCard(modifier = Modifier.fillMaxWidth()) {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(116.dp),
+      ) {
+        ProjectCoverArtwork(
+          photoModel = coverModel,
+          contentDescription = uiState.name,
+          modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(
+              Brush.verticalGradient(
+                colors = listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.68f)),
+              ),
+            )
+            .padding(14.dp),
+        ) {
+          Surface(
+            onClick = onPickCoverPhoto,
+            modifier = Modifier.align(Alignment.TopEnd),
+            shape = RoundedCornerShape(10.dp),
+            color = Color.Black.copy(alpha = 0.48f),
+          ) {
+            Text(
+              text = stringResource(
+                if (hasCustomPhoto) {
+                  R.string.create_project_change_cover
+                } else {
+                  R.string.create_project_add_cover
+                },
+              ),
+              style = MaterialTheme.typography.labelMedium,
+              color = Color.White,
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+          }
+
+          Column(modifier = Modifier.align(Alignment.BottomStart)) {
+            Text(
+              text = uiState.name.ifBlank { stringResource(R.string.create_project_default_name) },
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.Bold,
+              color = Color.White,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = "${stringResource(R.string.common_role_organizer)} · ${uiState.currency} ($currencySymbol)",
+              style = MaterialTheme.typography.bodyMedium,
+              color = Color.White.copy(alpha = 0.85f),
+            )
+          }
+        }
+      }
+    }
+
+    CoShareTextField(
+      label = stringResource(R.string.create_project_name_label),
+      value = uiState.name,
+      onValueChange = { onAction(CreateEditProjectAction.UpdateName(it)) },
+      placeholder = stringResource(R.string.create_project_name_placeholder),
+      errorText = uiState.nameError?.asString(),
+      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+    )
+
+    CoShareTextField(
+      label = stringResource(R.string.create_project_desc_label),
+      value = uiState.description,
+      onValueChange = { onAction(CreateEditProjectAction.UpdateDescription(it)) },
+      placeholder = stringResource(R.string.create_project_desc_placeholder),
+      singleLine = false,
+      minLines = 2,
+      maxLines = 3,
+      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    )
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Text(
+        text = stringResource(R.string.create_project_currency_label),
+        style = MaterialTheme.typography.labelMedium,
+        color = colors.textMuted,
+      )
+      Spacer(modifier = Modifier.height(6.dp))
+      Surface(
+        onClick = { onAction(CreateEditProjectAction.OpenCurrencyPicker) },
+        enabled = !uiState.isEditMode,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.inputBg,
+        border = BorderStroke(1.dp, colors.inputBorder),
+      ) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Text(
+            text = "${uiState.currency} ($currencySymbol)",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = colors.textPrimary,
+          )
+          if (!uiState.isEditMode) {
+            Icon(
+              painter = painterResource(R.drawable.ic_chevron_down),
+              contentDescription = null,
+              tint = colors.textMuted,
+              modifier = Modifier.size(16.dp),
+            )
+          }
+        }
+      }
+      if (uiState.isEditMode) {
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+          text = stringResource(R.string.create_project_currency_locked),
+          style = MaterialTheme.typography.labelMedium,
+          color = colors.textSubtle,
+        )
+      }
+    }
+
+    CoShareCard(modifier = Modifier.fillMaxWidth()) {
+      Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Text(
+            text = stringResource(R.string.create_project_financial_plan_title).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted,
+          )
+          Text(
+            text = stringResource(R.string.create_project_pro_rata_badge),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textSubtle,
+          )
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          CoShareTextField(
+            label = stringResource(R.string.create_project_target_capital_label),
+            value = uiState.targetCapitalInput,
+            onValueChange = { onAction(CreateEditProjectAction.UpdateTargetCapital(it)) },
+            placeholder = stringResource(R.string.create_project_target_capital_placeholder),
+            errorText = uiState.targetCapitalError?.asString(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            leadingContent = {
+              Text(
+                text = currencySymbol,
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.textMuted,
+              )
+            },
+            modifier = Modifier.weight(1f),
+          )
+
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.create_project_target_date_label),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textMuted,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+              onClick = { onAction(CreateEditProjectAction.OpenDatePicker) },
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
+              shape = RoundedCornerShape(16.dp),
+              color = colors.inputBg,
+              border = BorderStroke(1.dp, colors.inputBorder),
+            ) {
+              Row(
+                modifier = Modifier
+                  .fillMaxSize()
+                  .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                Text(
+                  text = uiState.targetEndDate?.format(dateFormatter)
+                    ?: stringResource(R.string.create_project_target_date_placeholder),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = if (uiState.targetEndDate != null) {
+                    colors.textPrimary
+                  } else {
+                    colors.textSubtle
+                  },
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f),
+                )
+                Icon(
+                  painter = painterResource(R.drawable.ic_calendar),
+                  contentDescription = null,
+                  tint = colors.textMuted,
+                  modifier = Modifier.size(16.dp),
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+
+    ProjectColorPickerCard(
+      selectedHex = uiState.colorHex,
+      onSelectPreset = { onAction(CreateEditProjectAction.SelectPresetColor(it)) },
+      onOpenCustom = { onAction(CreateEditProjectAction.OpenCustomColorDialog) },
+    )
+  }
+}
+
+@Composable
+private fun ProjectColorPickerCard(
+  selectedHex: String,
+  onSelectPreset: (String) -> Unit,
+  onOpenCustom: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val isCustom = PresetProjectColors.none { it.hex.equals(selectedHex, ignoreCase = true) }
+
+  CoShareCard(modifier = Modifier.fillMaxWidth()) {
+    Column(
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = stringResource(R.string.create_project_color_label),
+          style = MaterialTheme.typography.labelMedium,
+          color = colors.textMuted,
+        )
+        Text(
+          text = colors.project.name,
+          style = CoShareTextStyles.monoCode,
+          color = colors.project.primaryText,
+        )
+      }
+
+      val row1 = PresetProjectColors.take(6)
+      val row2 = PresetProjectColors.drop(6)
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        row1.forEach { preset ->
+          ColorSwatchCircle(
+            color = preset.color,
+            selected = preset.hex.equals(selectedHex, ignoreCase = true),
+            onClick = { onSelectPreset(preset.hex) },
+          )
+        }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        row2.forEach { preset ->
+          ColorSwatchCircle(
+            color = preset.color,
+            selected = preset.hex.equals(selectedHex, ignoreCase = true),
+            onClick = { onSelectPreset(preset.hex) },
+          )
+        }
+
+        Box(
+          modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .then(
+              if (isCustom) {
+                Modifier
+                  .background(colors.project.primary)
+                  .border(2.dp, colors.textPrimary, CircleShape)
+              } else {
+                Modifier
+                  .background(colors.surfaceSoft)
+                  .border(1.5.dp, colors.textSubtle, CircleShape)
+              },
+            )
+            .clickable(role = Role.Button, onClick = onOpenCustom),
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = "+",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (isCustom) Color.White else colors.textMuted,
+          )
+        }
+
+        Spacer(modifier = Modifier.size(34.dp))
+      }
+    }
+  }
+}
+
+@Composable
+private fun ColorSwatchCircle(
+  color: Color,
+  selected: Boolean,
+  onClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Box(
+    modifier = Modifier
+      .size(34.dp)
+      .clip(CircleShape)
+      .background(color)
+      .then(
+        if (selected) {
+          Modifier.border(2.5.dp, colors.textPrimary, CircleShape)
+        } else {
+          Modifier
+        },
+      )
+      .clickable(role = Role.Button, onClick = onClick),
+    contentAlignment = Alignment.Center,
+  ) {
+    if (selected) {
+      Icon(
+        painter = painterResource(R.drawable.ic_check),
+        contentDescription = null,
+        tint = Color.White,
+        modifier = Modifier.size(16.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun CustomColorHexDialog(
+  hexInput: String,
+  errorText: String?,
+  onHexChange: (String) -> Unit,
+  onConfirm: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val previewHex = normalizeHexOrNull(hexInput) ?: "#7C3AED"
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    containerColor = CoShareTheme.colors.card,
+    title = {
+      Text(
+        text = stringResource(R.string.create_project_custom_color_title),
+        style = MaterialTheme.typography.titleMedium,
+      )
+    },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CoShareTheme(accentHex = previewHex) {
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(44.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .background(CoShareTheme.colors.project.heroGradient),
+          )
+        }
+        CoShareTextField(
+          label = stringResource(R.string.create_project_custom_color_hex),
+          value = hexInput,
+          onValueChange = onHexChange,
+          placeholder = "#0891B2",
+          errorText = errorText,
+          keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+        )
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onConfirm) {
+        Text(stringResource(R.string.common_done))
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(stringResource(R.string.common_cancel))
+      }
+    },
+  )
+}
+
+@Composable
+private fun CreateEditSkeleton(modifier: Modifier = Modifier) {
+  Column(
+    modifier = modifier,
+    verticalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    ShimmerBox(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(116.dp),
+      shape = RoundedCornerShape(16.dp),
+    )
+    repeat(3) {
+      ShimmerBox(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(54.dp),
+        shape = RoundedCornerShape(16.dp),
+      )
+    }
+  }
+}
+
+@PreviewLightDark
+@Composable
+private fun CreateEditProjectScreenPreview() {
+  CoShareTheme {
+    CreateEditProjectScreen(
+      uiState = CreateEditProjectUiState(
+        name = "Bogra Agro Batch 01",
+        description = "Seasonal fish & paddy venture with 4 partners",
+        currency = "BDT",
+        colorHex = "#0891B2",
+        targetCapitalInput = "100000",
+      ),
+      onAction = {},
+      onPickCoverPhoto = {},
+    )
+  }
+}

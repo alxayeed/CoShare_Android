@@ -16,6 +16,7 @@ import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.User
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.LocalCacheCleaner
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +30,7 @@ import kotlinx.serialization.json.Json
 class AuthRepositoryImpl @Inject constructor(
   private val remoteDataSource: AuthRemoteDataSource,
   private val tokenStore: TokenStore,
+  private val localCacheCleaner: LocalCacheCleaner,
   private val json: Json,
   @param:ApplicationScope applicationScope: CoroutineScope,
 ) : AuthRepository {
@@ -55,6 +57,7 @@ class AuthRepositoryImpl @Inject constructor(
   override suspend fun signInWithGoogle(idToken: String, nonce: String?): AppResult<User> =
     safeCall(json) {
       val sessionDto = remoteDataSource.signInWithGoogle(GoogleAuthRequest(idToken = idToken, nonce = nonce))
+      localCacheCleaner.clearAll()
       persistSession(sessionDto)
       sessionDto.user.toDomain()
     }
@@ -62,6 +65,7 @@ class AuthRepositoryImpl @Inject constructor(
   override suspend fun signInDev(email: String, fullName: String): AppResult<User> =
     safeCall(json) {
       val sessionDto = remoteDataSource.signInDev(DevAuthRequest(email = email, fullName = fullName))
+      localCacheCleaner.clearAll()
       persistSession(sessionDto)
       sessionDto.user.toDomain()
     }
@@ -101,6 +105,7 @@ class AuthRepositoryImpl @Inject constructor(
 
   override suspend fun signOut(): AppResult<Unit> {
     val remoteRes = safeCall(json) { remoteDataSource.logout() }
+    localCacheCleaner.clearAll()
     tokenStore.clearSession()
     return if (remoteRes is AppResult.Error) AppResult.Success(Unit) else remoteRes
   }
@@ -108,6 +113,7 @@ class AuthRepositoryImpl @Inject constructor(
   override suspend fun deleteAccount(): AppResult<Unit> =
     safeCall(json) {
       remoteDataSource.deleteMyAccount()
+      localCacheCleaner.clearAll()
       tokenStore.clearSession()
     }
 
