@@ -92,6 +92,14 @@ class CoShareApiClient @Inject constructor(
     setBody(body)
   }.decodeOrThrow(json)
 
+  suspend inline fun <reified Res> postEmpty(
+    path: String,
+  ): Res = executeAuthorized { token ->
+    httpClient.post(buildUrl(path)) {
+      applyStandardHeaders(token)
+    }
+  }.decodeOrThrow(json)
+
   suspend inline fun <reified Req, reified Res> patch(
     path: String,
     body: Req,
@@ -142,6 +150,18 @@ class CoShareApiClient @Inject constructor(
       httpClient.delete(buildUrl(path)) {
         applyStandardHeaders(token)
       }
+    }.ensureSuccess(json)
+  }
+
+  suspend fun putBinary(
+    signedUrl: String,
+    bytes: ByteArray,
+    contentType: ContentType,
+  ) {
+    httpClient.put(signedUrl) {
+      contentType(contentType)
+      header("x-upsert", "true")
+      setBody(bytes)
     }.ensureSuccess(json)
   }
 

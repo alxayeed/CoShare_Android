@@ -165,6 +165,7 @@ dependencies {
   implementation(libs.androidx.camera.view)
   implementation(libs.coil.compose)
   implementation(libs.coil.network.okhttp)
+  implementation(libs.androidx.exifinterface)
 
   // Push Notifications (FCM)
   implementation(platform(libs.firebase.bom))

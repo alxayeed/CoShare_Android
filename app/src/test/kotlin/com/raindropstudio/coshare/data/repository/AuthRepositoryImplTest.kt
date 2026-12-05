@@ -14,6 +14,7 @@ import com.raindropstudio.coshare.data.remote.source.AuthRemoteDataSource
 import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.repository.LocalCacheCleaner
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -35,6 +36,10 @@ class AuthRepositoryImplTest {
     encodeDefaults = true
   }
 
+  private val noopCleaner = object : LocalCacheCleaner {
+    override suspend fun clearAll() = Unit
+  }
+
   private val passthroughEncryptor = object : StringEncryptor {
     override fun encrypt(plaintext: String): String = plaintext
     override fun decrypt(ciphertextBase64: String): String = ciphertextBase64
@@ -54,6 +59,7 @@ class AuthRepositoryImplTest {
     val repo = AuthRepositoryImpl(
       remoteDataSource = fakeRemote,
       tokenStore = tokenStore,
+      localCacheCleaner = noopCleaner,
       json = json,
       applicationScope = backgroundScope,
     )
@@ -82,6 +88,7 @@ class AuthRepositoryImplTest {
     val repo = AuthRepositoryImpl(
       remoteDataSource = fakeRemote,
       tokenStore = tokenStore,
+      localCacheCleaner = noopCleaner,
       json = json,
       applicationScope = backgroundScope,
     )
@@ -104,6 +111,7 @@ class AuthRepositoryImplTest {
     val repo = AuthRepositoryImpl(
       remoteDataSource = fakeRemote,
       tokenStore = tokenStore,
+      localCacheCleaner = noopCleaner,
       json = json,
       applicationScope = backgroundScope,
     )

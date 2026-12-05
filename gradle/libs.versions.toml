@@ -32,6 +32,7 @@ googleServices = "4.6.0"
 materialIconsExtended = "1.7.8"
 material3WindowSizeClass = "1.5.0"
 desugarJdkLibs = "2.1.5"
+exifinterface = "1.4.2"
 
 [libraries]
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
@@ -86,6 +87,7 @@ googleid = { module = "com.google.android.libraries.identity.googleid:googleid",
 
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 
 androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camera" }
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }

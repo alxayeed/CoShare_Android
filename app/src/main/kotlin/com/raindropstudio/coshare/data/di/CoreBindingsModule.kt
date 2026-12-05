@@ -9,10 +9,16 @@ import com.raindropstudio.coshare.core.security.CryptoManager
 import com.raindropstudio.coshare.core.security.StringEncryptor
 import com.raindropstudio.coshare.data.remote.source.AuthRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.CoShareAuthRemoteDataSource
+import com.raindropstudio.coshare.data.remote.source.CoShareProjectRemoteDataSource
+import com.raindropstudio.coshare.data.remote.source.ProjectRemoteDataSource
 import com.raindropstudio.coshare.data.repository.AuthRepositoryImpl
 import com.raindropstudio.coshare.data.repository.PreferencesRepositoryImpl
+import com.raindropstudio.coshare.data.repository.ProjectRepositoryImpl
+import com.raindropstudio.coshare.data.repository.RoomCacheCleaner
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.LocalCacheCleaner
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
+import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -50,6 +56,18 @@ abstract class CoreBindingsModule {
   @Binds
   @Singleton
   abstract fun bindAuthRepository(impl: AuthRepositoryImpl): AuthRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindProjectRemoteDataSource(impl: CoShareProjectRemoteDataSource): ProjectRemoteDataSource
+
+  @Binds
+  @Singleton
+  abstract fun bindProjectRepository(impl: ProjectRepositoryImpl): ProjectRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindLocalCacheCleaner(impl: RoomCacheCleaner): LocalCacheCleaner
 }
 
 @Module
