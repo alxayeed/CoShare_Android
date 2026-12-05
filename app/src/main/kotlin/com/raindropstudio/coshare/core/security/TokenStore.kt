@@ -4,14 +4,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import javax.inject.Inject
+import javax.inject.Named
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
-import javax.inject.Named
-import javax.inject.Singleton
 
 @Serializable
 data class StoredSession(
@@ -19,6 +19,7 @@ data class StoredSession(
   val refreshToken: String,
   val expiresAtEpochSeconds: Long,
   val userId: String,
+  val cachedUserJson: String? = null,
 )
 
 @Singleton
@@ -44,6 +45,11 @@ class TokenStore @Inject constructor(
     dataStore.edit { prefs ->
       prefs[KEY_ENCRYPTED_SESSION] = encrypted
     }
+  }
+
+  suspend fun updateCachedUserJson(userJson: String) {
+    val current = getSession() ?: return
+    saveSession(current.copy(cachedUserJson = userJson))
   }
 
   suspend fun clearSession() {

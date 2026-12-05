@@ -1,0 +1,56 @@
+package com.raindropstudio.coshare.data.remote.source
+
+import com.raindropstudio.coshare.data.remote.CoShareApiClient
+import com.raindropstudio.coshare.data.remote.dto.AuthSessionDto
+import com.raindropstudio.coshare.data.remote.dto.DevAuthRequest
+import com.raindropstudio.coshare.data.remote.dto.GoogleAuthRequest
+import com.raindropstudio.coshare.data.remote.dto.RegisterDeviceRequest
+import com.raindropstudio.coshare.data.remote.dto.UpdateProfileRequest
+import com.raindropstudio.coshare.data.remote.dto.UserDto
+import javax.inject.Inject
+import javax.inject.Singleton
+
+interface AuthRemoteDataSource {
+  suspend fun signInWithGoogle(request: GoogleAuthRequest): AuthSessionDto
+
+  suspend fun signInDev(request: DevAuthRequest): AuthSessionDto
+
+  suspend fun getMyProfile(): UserDto
+
+  suspend fun updateMyProfile(request: UpdateProfileRequest): UserDto
+
+  suspend fun registerDevice(request: RegisterDeviceRequest)
+
+  suspend fun logout()
+
+  suspend fun deleteMyAccount()
+}
+
+@Singleton
+class CoShareAuthRemoteDataSource @Inject constructor(
+  private val apiClient: CoShareApiClient,
+) : AuthRemoteDataSource {
+  override suspend fun signInWithGoogle(request: GoogleAuthRequest): AuthSessionDto =
+    apiClient.postPublic("/v1/auth/google", request)
+
+  override suspend fun signInDev(request: DevAuthRequest): AuthSessionDto =
+    apiClient.postPublic("/v1/auth/dev", request)
+
+  override suspend fun getMyProfile(): UserDto =
+    apiClient.get("/v1/users/me")
+
+  override suspend fun updateMyProfile(request: UpdateProfileRequest): UserDto =
+    apiClient.patch("/v1/users/me", request)
+
+  override suspend fun registerDevice(request: RegisterDeviceRequest) {
+    apiClient.putUnit("/v1/users/me/devices", request)
+  }
+
+  override suspend fun logout() {
+    apiClient.postEmptyUnit("/v1/auth/logout")
+  }
+
+  override suspend fun deleteMyAccount() {
+    apiClient.deleteUnit("/v1/users/me")
+  }
+}
