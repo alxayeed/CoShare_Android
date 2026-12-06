@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.LocalWindowSizeClass
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
@@ -130,7 +132,7 @@ fun ProjectDashboardScreen(
       },
     ) { innerPadding ->
       CoShareAdaptiveContainer(
-        maxContentWidth = 720.dp,
+        maxContentWidth = 960.dp,
         modifier = Modifier
           .fillMaxSize()
           .padding(innerPadding),
@@ -336,75 +338,162 @@ private fun SummaryHubTab(
   }
 
   val summary = uiState.summary
-  LazyColumn(
-    modifier = Modifier.fillMaxSize(),
-    contentPadding = PaddingValues(16.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
-  ) {
-    if (summary != null) {
-      item(key = "vault_hero") {
-        VaultHeroCard(
-          summary = summary,
-          roleName = uiState.roleName.ifBlank { stringResource(R.string.common_role_partner) },
-        )
+  val isExpanded = LocalWindowSizeClass.current.widthSizeClass == WindowWidthSizeClass.Expanded
+
+  if (isExpanded) {
+    Row(
+      modifier = Modifier.fillMaxSize(),
+      horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+      LazyColumn(
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        if (summary != null) {
+          item(key = "vault_hero") {
+            VaultHeroCard(
+              summary = summary,
+              roleName = uiState.roleName.ifBlank { stringResource(R.string.common_role_partner) },
+            )
+          }
+        }
+        if (uiState.canManageCapitalCalls || uiState.canDistributeProfit) {
+          item(key = "organizer_quick_actions") {
+            OrganizerQuickActionsRow(
+              canManageCapitalCalls = uiState.canManageCapitalCalls,
+              canDistributeProfit = uiState.canDistributeProfit,
+              onCreateRound = { onAction(ProjectDashboardAction.OpenCreateRoundSheet) },
+              onDistributeProfit = { onAction(ProjectDashboardAction.OpenAddEntry("profit")) },
+            )
+          }
+        }
+        if (uiState.pendingHeldSubmissions.isNotEmpty()) {
+          item(key = "held_banner") {
+            HeldSubmissionsBannerCard(
+              count = uiState.pendingHeldSubmissions.size,
+              onReviewClick = { onAction(ProjectDashboardAction.OpenHeldSubmissionsSheet) },
+            )
+          }
+        }
+        uiState.goalDisplay?.let { goal ->
+          item(key = "capital_goal") {
+            CapitalGoalProgressCard(goal = goal, currency = uiState.currency)
+          }
+        }
+      }
+
+      LazyColumn(
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxSize(),
+        contentPadding = PaddingValues(end = 16.dp, top = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
+          CollectionRoundCard(
+            display = callDisplay,
+            currency = uiState.currency,
+            canManage = uiState.canManageCapitalCalls,
+            isClosing = uiState.closingRoundId == callDisplay.call.id,
+            onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit")) },
+            onCloseRound = { onAction(ProjectDashboardAction.CloseRound(callDisplay.call.id)) },
+          )
+        }
+        if (summary != null && summary.members.isNotEmpty()) {
+          item(key = "ahead_behind") {
+            CapitalAheadBehindCard(
+              members = summary.members.filter { it.status == MembershipStatus.ACTIVE },
+              currentUserId = uiState.currentUserId,
+              currency = uiState.currency,
+              onRecordSettlement = { onAction(ProjectDashboardAction.OpenAddEntry("settlement")) },
+            )
+          }
+        }
+        uiState.mySummary?.let { me ->
+          item(key = "my_net_position") {
+            YourNetPositionCard(
+              me = me,
+              currency = uiState.currency,
+              profitSharePercent = uiState.myProfitSharePercentLabel,
+            )
+          }
+        }
       }
     }
-
-    if (uiState.canManageCapitalCalls || uiState.canDistributeProfit) {
-      item(key = "organizer_quick_actions") {
-        OrganizerQuickActionsRow(
-          canManageCapitalCalls = uiState.canManageCapitalCalls,
-          canDistributeProfit = uiState.canDistributeProfit,
-          onCreateRound = { onAction(ProjectDashboardAction.OpenCreateRoundSheet) },
-          onDistributeProfit = { onAction(ProjectDashboardAction.OpenAddEntry("profit")) },
-        )
+  } else {
+    LazyColumn(
+      modifier = Modifier.fillMaxSize(),
+      contentPadding = PaddingValues(16.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      if (summary != null) {
+        item(key = "vault_hero") {
+          VaultHeroCard(
+            summary = summary,
+            roleName = uiState.roleName.ifBlank { stringResource(R.string.common_role_partner) },
+          )
+        }
       }
-    }
 
-    if (uiState.pendingHeldSubmissions.isNotEmpty()) {
-      item(key = "held_banner") {
-        HeldSubmissionsBannerCard(
-          count = uiState.pendingHeldSubmissions.size,
-          onReviewClick = { onAction(ProjectDashboardAction.OpenHeldSubmissionsSheet) },
-        )
+      if (uiState.canManageCapitalCalls || uiState.canDistributeProfit) {
+        item(key = "organizer_quick_actions") {
+          OrganizerQuickActionsRow(
+            canManageCapitalCalls = uiState.canManageCapitalCalls,
+            canDistributeProfit = uiState.canDistributeProfit,
+            onCreateRound = { onAction(ProjectDashboardAction.OpenCreateRoundSheet) },
+            onDistributeProfit = { onAction(ProjectDashboardAction.OpenAddEntry("profit")) },
+          )
+        }
       }
-    }
 
-    uiState.goalDisplay?.let { goal ->
-      item(key = "capital_goal") {
-        CapitalGoalProgressCard(goal = goal, currency = uiState.currency)
+      if (uiState.pendingHeldSubmissions.isNotEmpty()) {
+        item(key = "held_banner") {
+          HeldSubmissionsBannerCard(
+            count = uiState.pendingHeldSubmissions.size,
+            onReviewClick = { onAction(ProjectDashboardAction.OpenHeldSubmissionsSheet) },
+          )
+        }
       }
-    }
 
-    items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
-      CollectionRoundCard(
-        display = callDisplay,
-        currency = uiState.currency,
-        canManage = uiState.canManageCapitalCalls,
-        isClosing = uiState.closingRoundId == callDisplay.call.id,
-        onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit")) },
-        onCloseRound = { onAction(ProjectDashboardAction.CloseRound(callDisplay.call.id)) },
-      )
-    }
+      uiState.goalDisplay?.let { goal ->
+        item(key = "capital_goal") {
+          CapitalGoalProgressCard(goal = goal, currency = uiState.currency)
+        }
+      }
 
-    if (summary != null && summary.members.isNotEmpty()) {
-      item(key = "ahead_behind") {
-        CapitalAheadBehindCard(
-          members = summary.members.filter { it.status == MembershipStatus.ACTIVE },
-          currentUserId = uiState.currentUserId,
+      items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
+        CollectionRoundCard(
+          display = callDisplay,
           currency = uiState.currency,
-          onRecordSettlement = { onAction(ProjectDashboardAction.OpenAddEntry("settlement")) },
+          canManage = uiState.canManageCapitalCalls,
+          isClosing = uiState.closingRoundId == callDisplay.call.id,
+          onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit")) },
+          onCloseRound = { onAction(ProjectDashboardAction.CloseRound(callDisplay.call.id)) },
         )
       }
-    }
 
-    uiState.mySummary?.let { me ->
-      item(key = "my_net_position") {
-        YourNetPositionCard(
-          me = me,
-          currency = uiState.currency,
-          profitSharePercent = uiState.myProfitSharePercentLabel,
-        )
+      if (summary != null && summary.members.isNotEmpty()) {
+        item(key = "ahead_behind") {
+          CapitalAheadBehindCard(
+            members = summary.members.filter { it.status == MembershipStatus.ACTIVE },
+            currentUserId = uiState.currentUserId,
+            currency = uiState.currency,
+            onRecordSettlement = { onAction(ProjectDashboardAction.OpenAddEntry("settlement")) },
+          )
+        }
+      }
+
+      uiState.mySummary?.let { me ->
+        item(key = "my_net_position") {
+          YourNetPositionCard(
+            me = me,
+            currency = uiState.currency,
+            profitSharePercent = uiState.myProfitSharePercentLabel,
+          )
+        }
       }
     }
   }

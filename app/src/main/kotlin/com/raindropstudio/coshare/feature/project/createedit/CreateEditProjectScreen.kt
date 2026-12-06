@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -541,6 +543,7 @@ private fun ProjectColorPickerCard(
         row1.forEach { preset ->
           ColorSwatchCircle(
             color = preset.color,
+            label = preset.label,
             selected = preset.hex.equals(selectedHex, ignoreCase = true),
             onClick = { onSelectPreset(preset.hex) },
           )
@@ -554,11 +557,13 @@ private fun ProjectColorPickerCard(
         row2.forEach { preset ->
           ColorSwatchCircle(
             color = preset.color,
+            label = preset.label,
             selected = preset.hex.equals(selectedHex, ignoreCase = true),
             onClick = { onSelectPreset(preset.hex) },
           )
         }
 
+        val customColorLabel = stringResource(R.string.create_project_custom_color)
         Box(
           modifier = Modifier
             .size(34.dp)
@@ -574,6 +579,7 @@ private fun ProjectColorPickerCard(
                   .border(1.5.dp, colors.textSubtle, CircleShape)
               },
             )
+            .semantics { contentDescription = customColorLabel }
             .clickable(role = Role.Button, onClick = onOpenCustom),
           contentAlignment = Alignment.Center,
         ) {
@@ -594,6 +600,7 @@ private fun ProjectColorPickerCard(
 @Composable
 private fun ColorSwatchCircle(
   color: Color,
+  label: String,
   selected: Boolean,
   onClick: () -> Unit,
 ) {
@@ -610,6 +617,7 @@ private fun ColorSwatchCircle(
           Modifier
         },
       )
+      .semantics { contentDescription = label }
       .clickable(role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {

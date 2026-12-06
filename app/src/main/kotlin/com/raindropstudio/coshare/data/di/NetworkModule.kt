@@ -13,6 +13,7 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import java.util.concurrent.TimeUnit
 import javax.inject.Named
@@ -64,6 +65,10 @@ object NetworkModule {
           }
         }
         level = LogLevel.HEADERS
+        sanitizeHeader { header ->
+          header.equals(HttpHeaders.Authorization, ignoreCase = true) ||
+            header.equals("apikey", ignoreCase = true)
+        }
       }
     }
   }
