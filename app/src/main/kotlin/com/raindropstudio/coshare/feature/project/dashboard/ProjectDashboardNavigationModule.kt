@@ -3,6 +3,7 @@ package com.raindropstudio.coshare.feature.project.dashboard
 import com.raindropstudio.coshare.core.navigation.EntryProviderInstaller
 import com.raindropstudio.coshare.core.navigation.Navigator
 import com.raindropstudio.coshare.core.navigation.ProjectDashboardKey
+import com.raindropstudio.coshare.feature.project.chat.ChatTabRoute
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,6 +22,13 @@ object ProjectDashboardNavigationModule {
         projectId = key.projectId,
         initialTab = key.initialTab,
         navigator = navigator,
+        chatTabContent = {
+          ChatTabRoute(
+            projectId = key.projectId,
+            initialReferencedEntryId = key.discussEntryId,
+            navigator = navigator,
+          )
+        },
       )
     }
   }

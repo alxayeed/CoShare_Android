@@ -12,17 +12,23 @@ import com.raindropstudio.coshare.core.security.StringEncryptor
 import com.raindropstudio.coshare.core.sync.SyncScheduler
 import com.raindropstudio.coshare.core.sync.WorkManagerSyncScheduler
 import com.raindropstudio.coshare.data.remote.source.AuthRemoteDataSource
+import com.raindropstudio.coshare.data.remote.source.ChatRealtimeSource
+import com.raindropstudio.coshare.data.remote.source.ChatRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.CoShareAuthRemoteDataSource
+import com.raindropstudio.coshare.data.remote.source.CoShareChatRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.CoShareLedgerRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.CoShareProjectRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.LedgerRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.ProjectRemoteDataSource
+import com.raindropstudio.coshare.data.remote.source.SupabaseChatRealtimeSource
 import com.raindropstudio.coshare.data.repository.AuthRepositoryImpl
+import com.raindropstudio.coshare.data.repository.ChatRepositoryImpl
 import com.raindropstudio.coshare.data.repository.LedgerRepositoryImpl
 import com.raindropstudio.coshare.data.repository.PreferencesRepositoryImpl
 import com.raindropstudio.coshare.data.repository.ProjectRepositoryImpl
 import com.raindropstudio.coshare.data.repository.RoomCacheCleaner
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.ChatRepository
 import com.raindropstudio.coshare.domain.repository.LedgerRepository
 import com.raindropstudio.coshare.domain.repository.LocalCacheCleaner
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
@@ -80,6 +86,18 @@ abstract class CoreBindingsModule {
   @Binds
   @Singleton
   abstract fun bindLedgerRepository(impl: LedgerRepositoryImpl): LedgerRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindChatRemoteDataSource(impl: CoShareChatRemoteDataSource): ChatRemoteDataSource
+
+  @Binds
+  @Singleton
+  abstract fun bindChatRealtimeSource(impl: SupabaseChatRealtimeSource): ChatRealtimeSource
+
+  @Binds
+  @Singleton
+  abstract fun bindChatRepository(impl: ChatRepositoryImpl): ChatRepository
 
   @Binds
   @Singleton

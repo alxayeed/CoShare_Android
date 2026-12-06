@@ -89,7 +89,7 @@ class EntryDetailViewModel @AssistedInject constructor(
       }
       EntryDetailAction.ConfirmReverse -> confirmReverse()
       EntryDetailAction.DiscussInChat -> {
-        _events.tryEmit(EntryDetailEvent.NavigateToChat(projectId))
+        _events.tryEmit(EntryDetailEvent.NavigateToChat(projectId, entryId))
       }
       EntryDetailAction.OpenPhotoZoom -> {
         _uiState.update { it.copy(showZoomPhotoDialog = true) }

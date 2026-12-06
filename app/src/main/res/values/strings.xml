@@ -439,4 +439,26 @@
     <string name="add_entry_queued_offline">Saved offline. Will sync automatically when online.</string>
     <string name="add_entry_held_notice">Submitted for Organizer approval (%1$s).</string>
     <string name="add_entry_edited_notice">Corrected entry saved and old entry voided.</string>
+
+    <!-- Project Chat (Screen 8) -->
+    <string name="chat_style_blended">Blended</string>
+    <string name="chat_style_bubbles">Bubbles</string>
+    <string name="chat_style_thread">Thread</string>
+    <string name="chat_composer_placeholder">Message partners…</string>
+    <string name="chat_send_button">Send</string>
+    <string name="chat_attach_entry_cd">Attach a ledger entry</string>
+    <string name="chat_attach_sheet_title">Link a Ledger Entry</string>
+    <string name="chat_attach_sheet_subtitle">Partners can tap the card in chat to inspect its audit trail.</string>
+    <string name="chat_attach_sheet_empty">No ledger entries yet in this venture.</string>
+    <string name="chat_remove_attachment_cd">Remove attached entry</string>
+    <string name="chat_status_sending">Sending…</string>
+    <string name="chat_status_sent">Sent</string>
+    <string name="chat_status_failed">Failed · Tap to retry</string>
+    <string name="chat_seen_by">Seen by %1$s</string>
+    <string name="chat_empty_title">Start the conversation</string>
+    <string name="chat_empty_desc">Discuss expenses, link receipts, or coordinate payouts with partners.</string>
+    <string name="chat_permission_read_only">You have view-only chat access in this venture.</string>
+    <string name="chat_date_today">Today, %1$s</string>
+    <string name="chat_date_yesterday">Yesterday, %1$s</string>
+    <string name="chat_send_failed">Could not send message. Tap the message to retry.</string>
 </resources>

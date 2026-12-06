@@ -2,9 +2,11 @@ package com.raindropstudio.coshare.data.local.db
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import com.raindropstudio.coshare.data.local.db.dao.ChatDao
 import com.raindropstudio.coshare.data.local.db.dao.LedgerDao
 import com.raindropstudio.coshare.data.local.db.dao.ProjectDao
 import com.raindropstudio.coshare.data.local.db.entity.CapitalCallEntity
+import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
 import com.raindropstudio.coshare.data.local.db.entity.EntrySubmissionEntity
 import com.raindropstudio.coshare.data.local.db.entity.LedgerEntryEntity
 import com.raindropstudio.coshare.data.local.db.entity.OutboxEntryEntity
@@ -27,11 +29,13 @@ import com.raindropstudio.coshare.data.local.db.entity.ProjectSummaryEntity
     LedgerEntryEntity::class,
     OutboxEntryEntity::class,
     EntrySubmissionEntity::class,
+    ChatMessageEntity::class,
   ],
-  version = 3,
+  version = 4,
   exportSchema = true,
 )
 abstract class CoShareDatabase : RoomDatabase() {
   abstract fun projectDao(): ProjectDao
   abstract fun ledgerDao(): LedgerDao
+  abstract fun chatDao(): ChatDao
 }

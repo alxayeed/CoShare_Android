@@ -1,0 +1,495 @@
+package com.raindropstudio.coshare.feature.project.chat
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.core.ui.error.toUiText
+import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.ChatMessage
+import com.raindropstudio.coshare.domain.model.ChatMessageType
+import com.raindropstudio.coshare.domain.model.ChatViewStyle
+import com.raindropstudio.coshare.domain.model.CustodyType
+import com.raindropstudio.coshare.domain.model.LedgerEntry
+import com.raindropstudio.coshare.domain.model.LedgerEntryType
+import com.raindropstudio.coshare.domain.model.LedgerFeedFilter
+import com.raindropstudio.coshare.domain.model.MoneyFormatter
+import com.raindropstudio.coshare.domain.model.ProjectDetails
+import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
+import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
+import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.ChatRepository
+import com.raindropstudio.coshare.domain.repository.LedgerRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
+import com.raindropstudio.coshare.domain.repository.ProjectRepository
+import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@HiltViewModel(assistedFactory = ChatViewModel.Factory::class)
+class ChatViewModel @AssistedInject constructor(
+  @Assisted("projectId") private val projectId: String,
+  @Assisted("initialReferencedEntryId") private val initialReferencedEntryId: String?,
+  private val chatRepository: ChatRepository,
+  private val projectRepository: ProjectRepository,
+  private val ledgerRepository: LedgerRepository,
+  private val preferencesRepository: PreferencesRepository,
+  private val authRepository: AuthRepository,
+  private val checkPermissionUseCase: CheckPermissionUseCase,
+) : ViewModel() {
+
+  @AssistedFactory
+  interface Factory {
+    fun create(
+      @Assisted("projectId") projectId: String,
+      @Assisted("initialReferencedEntryId") initialReferencedEntryId: String?,
+    ): ChatViewModel
+  }
+
+  private val _uiState = MutableStateFlow(ChatTabUiState(projectId = projectId))
+  val uiState: StateFlow<ChatTabUiState> = _uiState.asStateFlow()
+
+  private val _events = MutableSharedFlow<ChatEvent>(extraBufferCapacity = 8)
+  val events: SharedFlow<ChatEvent> = _events.asSharedFlow()
+
+  private var latestMessages: List<ChatMessage> = emptyList()
+  private var latestCachedEntries: List<LedgerEntry> = emptyList()
+  private var latestCurrency: String = "BDT"
+  private var currentUserId: String = ""
+  private var currentUserName: String = "Partner"
+  private var lastMarkedReadMessageId: String? = null
+  private var appliedInitialEntryId: String? = null
+  private var skipNextResumeRefresh = true
+
+  init {
+    observeStreams()
+    observeRealtime()
+    refresh(isManual = false)
+    preloadAttachmentOptionsIfNeeded()
+    resolveInitialReferencedEntry(initialReferencedEntryId)
+  }
+
+  fun onAction(action: ChatAction) {
+    when (action) {
+      ChatAction.Refresh -> refresh(isManual = true)
+      ChatAction.ScreenResumed -> {
+        if (skipNextResumeRefresh) {
+          skipNextResumeRefresh = false
+        } else {
+          refreshIncremental()
+        }
+        markLatestMessageReadIfNeeded()
+      }
+      ChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
+      is ChatAction.SelectStyle -> {
+        viewModelScope.launch {
+          preferencesRepository.setChatStyle(action.style)
+        }
+      }
+      is ChatAction.UpdateComposer -> {
+        _uiState.update { it.copy(composerText = action.text) }
+      }
+      ChatAction.SendMessage -> sendMessage()
+      is ChatAction.RetryFailedMessage -> retryFailedMessage(action.messageId)
+      is ChatAction.OpenAttachSheet -> {
+        _uiState.update { it.copy(showAttachSheet = action.show) }
+      }
+      is ChatAction.SelectAttachment -> {
+        _uiState.update { it.copy(selectedAttachment = action.entry, showAttachSheet = false) }
+      }
+      is ChatAction.ClickEntry -> {
+        _events.tryEmit(ChatEvent.NavigateToEntryDetail(projectId = projectId, entryId = action.entryId))
+      }
+    }
+  }
+
+  fun applyExternalReferencedEntry(entryId: String?) {
+    resolveInitialReferencedEntry(entryId)
+  }
+
+  private fun observeStreams() {
+    viewModelScope.launch {
+      combine(
+        chatRepository.observeMessages(projectId),
+        projectRepository.observeProjectDetails(projectId),
+        ledgerRepository.observeCachedFeedEntries(projectId),
+        preferencesRepository.preferences,
+        authRepository.authState,
+      ) { messages, details, feedEntries, prefs, auth ->
+        StreamSnapshot(messages, details, feedEntries, prefs.chatStyle, auth)
+      }.collect { snap ->
+        latestMessages = snap.messages
+        latestCachedEntries = snap.feedEntries
+        val authUser = (snap.auth as? AuthState.Authenticated)?.user
+        currentUserId = snap.details?.myUserId?.takeIf { it.isNotBlank() }
+          ?: authUser?.id.orEmpty()
+        currentUserName = authUser?.fullName?.takeIf { it.isNotBlank() }
+          ?: snap.details?.members?.firstOrNull { it.userId == currentUserId }?.fullName
+          ?: "Partner"
+        latestCurrency = snap.details?.currency ?: "BDT"
+
+        val canSend = snap.details == null ||
+          snap.details.isMyRoleOrganizer ||
+          checkPermissionUseCase(
+            permissions = snap.details.myPermissions,
+            requiredPermission = ProjectPermissionKey.CHAT_SEND,
+          )
+
+        val organizerIds = snap.details?.members
+          ?.asSequence()
+          ?.filter { it.roleName.equals("Organizer", ignoreCase = true) }
+          ?.map { it.userId }
+          ?.toSet()
+          .orEmpty()
+
+        val recentUiEntries = snap.feedEntries
+          .filter { !it.isVoided }
+          .take(25)
+          .map { it.toAttachmentUi(latestCurrency) }
+
+        val timeline = buildTimelineItems(
+          messages = snap.messages,
+          style = snap.chatStyle,
+          currency = latestCurrency,
+          currentUserId = currentUserId,
+          organizerUserIds = organizerIds,
+        )
+
+        _uiState.update { state ->
+          val initialMatch = if (
+            (initialReferencedEntryId != null && appliedInitialEntryId != initialReferencedEntryId) &&
+            state.selectedAttachment == null
+          ) {
+            recentUiEntries.firstOrNull { it.id == initialReferencedEntryId }
+          } else {
+            null
+          }
+          if (initialMatch != null) {
+            appliedInitialEntryId = initialReferencedEntryId
+          }
+
+          state.copy(
+            colorHex = snap.details?.colorHex ?: state.colorHex,
+            currency = latestCurrency,
+            chatStyle = snap.chatStyle,
+            items = timeline,
+            recentEntries = recentUiEntries,
+            selectedAttachment = initialMatch ?: state.selectedAttachment,
+            canSend = canSend,
+            isLoading = if (snap.messages.isNotEmpty()) false else state.isLoading,
+          )
+        }
+        markLatestMessageReadIfNeeded()
+      }
+    }
+  }
+
+  private fun observeRealtime() {
+    viewModelScope.launch {
+      chatRepository.observeRealtimeSignals(projectId).collect {
+        refreshIncremental()
+      }
+    }
+  }
+
+  private fun refresh(isManual: Boolean) {
+    viewModelScope.launch {
+      _uiState.update {
+        if (isManual) it.copy(isRefreshing = true) else it.copy(isLoading = latestMessages.isEmpty())
+      }
+      when (val result = chatRepository.refreshMessages(projectId = projectId, afterMessageId = null)) {
+        is AppResult.Success -> markLatestMessageReadIfNeeded(result.data)
+        is AppResult.Error -> {
+          if (isManual) {
+            _events.tryEmit(ChatEvent.ShowMessage(result.error.toUiText()))
+          }
+        }
+      }
+      _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
+    }
+  }
+
+  private fun refreshIncremental() {
+    val latestSyncedId = latestMessages
+      .lastOrNull { !it.isPendingLocal && !it.isFailedLocal }
+      ?.id
+    viewModelScope.launch {
+      when (val result = chatRepository.refreshMessages(projectId = projectId, afterMessageId = latestSyncedId)) {
+        is AppResult.Success -> {
+          if (result.data.isNotEmpty()) {
+            markLatestMessageReadIfNeeded(result.data)
+          }
+        }
+        is AppResult.Error -> Unit
+      }
+    }
+  }
+
+  private fun preloadAttachmentOptionsIfNeeded() {
+    viewModelScope.launch {
+      if (latestCachedEntries.isEmpty()) {
+        ledgerRepository.getProjectEntries(
+          projectId = projectId,
+          filter = LedgerFeedFilter(),
+          limit = 25,
+          offset = 0,
+        )
+      }
+    }
+  }
+
+  private fun resolveInitialReferencedEntry(entryId: String?) {
+    if (entryId.isNullOrBlank() || appliedInitialEntryId == entryId) return
+    val cached = latestCachedEntries.firstOrNull { it.id == entryId }
+    if (cached != null) {
+      appliedInitialEntryId = entryId
+      _uiState.update { it.copy(selectedAttachment = cached.toAttachmentUi(latestCurrency)) }
+      return
+    }
+    viewModelScope.launch {
+      when (val result = ledgerRepository.getEntryDetail(projectId, entryId)) {
+        is AppResult.Success -> {
+          appliedInitialEntryId = entryId
+          _uiState.update {
+            it.copy(selectedAttachment = result.data.entry.toAttachmentUi(latestCurrency))
+          }
+        }
+        is AppResult.Error -> Unit
+      }
+    }
+  }
+
+  private fun sendMessage() {
+    val state = _uiState.value
+    if (!state.canSend) return
+    val text = state.composerText.trim()
+    if (text.isEmpty()) return
+
+    val attachment = state.selectedAttachment
+    val matchedEntry = attachment?.let { att ->
+      latestCachedEntries.firstOrNull { it.id == att.id }
+    }
+    val refSummary = attachment?.let { att ->
+      ReferencedEntrySummary(
+        id = att.id,
+        entryType = matchedEntry?.entryType ?: LedgerEntryType.EXPENSE,
+        description = att.title,
+        amount = matchedEntry?.amount ?: BigDecimal.ZERO,
+      )
+    }
+
+    _uiState.update { it.copy(composerText = "", selectedAttachment = null) }
+
+    viewModelScope.launch {
+      val result = chatRepository.sendMessage(
+        projectId = projectId,
+        content = text,
+        referencedEntryId = attachment?.id,
+        actorUserId = currentUserId,
+        actorName = currentUserName,
+        referencedEntry = refSummary,
+      )
+      if (result is AppResult.Error) {
+        _events.tryEmit(
+          ChatEvent.ShowMessage(UiText.StringResource(R.string.chat_send_failed)),
+        )
+      }
+    }
+  }
+
+  private fun retryFailedMessage(localMessageId: String) {
+    viewModelScope.launch {
+      val result = chatRepository.retryFailedMessage(projectId, localMessageId)
+      if (result is AppResult.Error) {
+        _events.tryEmit(ChatEvent.ShowMessage(result.error.toUiText()))
+      }
+    }
+  }
+
+  private fun markLatestMessageReadIfNeeded(messages: List<ChatMessage> = latestMessages) {
+    val latestSynced = messages.lastOrNull { !it.isPendingLocal && !it.isFailedLocal } ?: return
+    if (latestSynced.id == lastMarkedReadMessageId) return
+    lastMarkedReadMessageId = latestSynced.id
+    viewModelScope.launch {
+      chatRepository.markMessagesRead(projectId = projectId, lastReadMessageId = latestSynced.id)
+    }
+  }
+
+  internal fun buildTimelineItems(
+    messages: List<ChatMessage>,
+    style: ChatViewStyle,
+    currency: String,
+    currentUserId: String,
+    organizerUserIds: Set<String>,
+    today: LocalDate = LocalDate.now(),
+    zoneId: ZoneId = ZoneId.systemDefault(),
+  ): List<ChatTimelineItem> {
+    val visibleMessages = when (style) {
+      ChatViewStyle.BLENDED -> messages
+      ChatViewStyle.BUBBLES,
+      ChatViewStyle.THREAD,
+      -> messages.filter { it.messageType == ChatMessageType.TEXT }
+    }
+
+    if (visibleMessages.isEmpty()) return emptyList()
+
+    val result = mutableListOf<ChatTimelineItem>()
+    var lastDate: LocalDate? = null
+
+    visibleMessages.forEach { msg ->
+      val localDate = msg.createdAt.atZone(zoneId).toLocalDate()
+      if (localDate != lastDate) {
+        lastDate = localDate
+        result += ChatTimelineItem.DateSeparator(
+          stableKey = "date:$localDate",
+          label = formatDateLabel(localDate, today),
+        )
+      }
+
+      val timeLabel = msg.createdAt.atZone(zoneId).format(TIME_FORMATTER)
+      if (msg.messageType == ChatMessageType.LEDGER_EVENT) {
+        val ref = msg.referencedEntry
+        val isPositive = ref?.entryType in setOf(
+          LedgerEntryType.CAPITAL_DEPOSIT,
+          LedgerEntryType.INCOME,
+          LedgerEntryType.HANDOVER,
+        )
+        val formattedAmount = ref?.amount?.let { amt ->
+          MoneyFormatter.format(amount = amt.abs(), currency = currency)
+        }
+        result += ChatTimelineItem.LedgerEventPill(
+          stableKey = "event:${msg.id}",
+          entryId = msg.referencedEntryId ?: ref?.id,
+          actorName = shortName(msg.senderName),
+          summary = ref?.description ?: msg.content,
+          amountText = formattedAmount,
+          isPositive = isPositive,
+          timeLabel = timeLabel,
+        )
+      } else {
+        val ref = msg.referencedEntry
+        val refUi = ref?.let {
+          val isPositive = it.entryType in setOf(
+            LedgerEntryType.CAPITAL_DEPOSIT,
+            LedgerEntryType.INCOME,
+            LedgerEntryType.HANDOVER,
+          )
+          val signedAmount = if (isPositive) it.amount.abs() else it.amount.abs().negate()
+          ChatReferencedEntryUi(
+            id = it.id,
+            title = it.description,
+            subtitle = entryTypeLabel(it.entryType),
+            amountText = MoneyFormatter.format(
+              amount = signedAmount,
+              currency = currency,
+              includeSign = true,
+            ),
+            isPositive = isPositive,
+          )
+        }
+        val seenNames = if (msg.readBy.isNotEmpty()) {
+          msg.readBy.joinToString(", ") { shortName(it.fullName) }
+        } else {
+          null
+        }
+        result += ChatTimelineItem.MessageItem(
+          stableKey = "msg:${msg.id}",
+          id = msg.id,
+          senderName = msg.senderName,
+          senderShortName = shortName(msg.senderName),
+          senderAvatarUrl = msg.senderAvatarUrl,
+          isOrganizerSender = msg.senderId in organizerUserIds,
+          isMine = currentUserId.isNotBlank() && msg.senderId == currentUserId,
+          content = msg.content,
+          timeLabel = timeLabel,
+          deliveryStatus = msg.deliveryStatus,
+          seenByNames = seenNames,
+          referencedEntry = refUi,
+        )
+      }
+    }
+
+    return result
+  }
+
+  private fun formatDateLabel(date: LocalDate, today: LocalDate): UiText {
+    val shortDay = date.format(DAY_MONTH_FORMATTER)
+    return when (date) {
+      today -> UiText.StringResource(R.string.chat_date_today, shortDay)
+      today.minusDays(1) -> UiText.StringResource(R.string.chat_date_yesterday, shortDay)
+      else -> UiText.DynamicString(date.format(FULL_DATE_FORMATTER))
+    }
+  }
+
+  private fun LedgerEntry.toAttachmentUi(currency: String): ChatReferencedEntryUi {
+    val isPositive = entryType in setOf(
+      LedgerEntryType.CAPITAL_DEPOSIT,
+      LedgerEntryType.INCOME,
+      LedgerEntryType.HANDOVER,
+    )
+    val custodyLabel = when (custody) {
+      CustodyType.VAULT -> "Vault"
+      CustodyType.PERSONAL -> "Pocket"
+      CustodyType.HELD_CASH -> "Held"
+      null -> entryTypeLabel(entryType)
+    }
+    val signedAmount = if (isPositive) amount.abs() else amount.abs().negate()
+    return ChatReferencedEntryUi(
+      id = id,
+      title = description,
+      subtitle = "${occurredOn.format(DAY_MONTH_FORMATTER)} · $custodyLabel",
+      amountText = MoneyFormatter.format(
+        amount = signedAmount,
+        currency = currency,
+        includeSign = true,
+      ),
+      isPositive = isPositive,
+    )
+  }
+
+  private fun entryTypeLabel(type: LedgerEntryType): String = when (type) {
+    LedgerEntryType.CAPITAL_DEPOSIT -> "Deposit"
+    LedgerEntryType.EXPENSE -> "Expense"
+    LedgerEntryType.INCOME -> "Income"
+    LedgerEntryType.HANDOVER -> "Handover"
+    LedgerEntryType.ADVANCE_REPAYMENT -> "Payback"
+    LedgerEntryType.ADVANCE_TO_CAPITAL -> "Capital Convert"
+    LedgerEntryType.CAPITAL_SETTLEMENT -> "Settlement"
+    LedgerEntryType.PROFIT_DISTRIBUTION -> "Profit Share"
+    LedgerEntryType.REVERSAL -> "Reversal"
+  }
+
+  private fun shortName(fullName: String): String =
+    fullName.trim().substringBefore(' ').ifBlank { fullName.ifBlank { "Partner" } }
+
+  private data class StreamSnapshot(
+    val messages: List<ChatMessage>,
+    val details: ProjectDetails?,
+    val feedEntries: List<LedgerEntry>,
+    val chatStyle: ChatViewStyle,
+    val auth: AuthState,
+  )
+
+  private companion object {
+    val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+    val DAY_MONTH_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.US)
+    val FULL_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
+  }
+}

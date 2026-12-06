@@ -1,0 +1,212 @@
+package com.raindropstudio.coshare.data.repository
+
+import com.raindropstudio.coshare.data.local.db.dao.ChatDao
+import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
+import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
+import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
+import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
+import com.raindropstudio.coshare.data.remote.source.ChatRealtimeSource
+import com.raindropstudio.coshare.data.remote.source.ChatRemoteDataSource
+import com.raindropstudio.coshare.domain.model.AppError
+import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
+import com.raindropstudio.coshare.domain.model.LedgerEntryType
+import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
+import java.io.IOException
+import java.math.BigDecimal
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChatRepositoryImplTest {
+
+  private val json = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+  }
+
+  private class FakeChatDao : ChatDao {
+    private val items = MutableStateFlow<List<ChatMessageEntity>>(emptyList())
+
+    override fun observeMessages(projectId: String): Flow<List<ChatMessageEntity>> =
+      items.map { list ->
+        list.filter { it.projectId == projectId }
+          .sortedWith(compareBy<ChatMessageEntity> { it.createdAtIso }.thenBy { it.id })
+      }
+
+    override suspend fun getMessageById(id: String): ChatMessageEntity? =
+      items.value.firstOrNull { it.id == id }
+
+    override suspend fun getLatestSyncedMessageId(projectId: String): String? =
+      items.value.filter { it.projectId == projectId && !it.isPendingLocal && !it.isFailedLocal }
+        .maxWithOrNull(compareBy<ChatMessageEntity> { it.createdAtIso }.thenBy { it.id })
+        ?.id
+
+    override suspend fun upsertMessages(messages: List<ChatMessageEntity>) {
+      val map = items.value.associateBy { it.id }.toMutableMap()
+      messages.forEach { map[it.id] = it }
+      items.value = map.values.toList()
+    }
+
+    override suspend fun upsertMessage(message: ChatMessageEntity) {
+      upsertMessages(listOf(message))
+    }
+
+    override suspend fun deleteMessageById(id: String) {
+      items.value = items.value.filterNot { it.id == id }
+    }
+
+    override suspend fun clearSyncedMessages(projectId: String) {
+      items.value = items.value.filterNot { it.projectId == projectId && !it.isPendingLocal && !it.isFailedLocal }
+    }
+  }
+
+  private class FakeChatRemoteDataSource : ChatRemoteDataSource {
+    var messagesToReturn: List<ChatMessageDto> = emptyList()
+    var lastAfterId: String? = null
+    var sendResponse: (() -> ChatMessageDto)? = null
+    var lastSendRequest: SendChatMessageRequest? = null
+    var lastReadRequest: MarkMessagesReadRequest? = null
+
+    override suspend fun getMessages(
+      projectId: String,
+      afterMessageId: String?,
+      limit: Int,
+    ): List<ChatMessageDto> {
+      lastAfterId = afterMessageId
+      return messagesToReturn
+    }
+
+    override suspend fun sendMessage(
+      projectId: String,
+      request: SendChatMessageRequest,
+    ): ChatMessageDto {
+      lastSendRequest = request
+      return sendResponse?.invoke() ?: ChatMessageDto(
+        id = "msg-srv-1",
+        projectId = projectId,
+        senderId = "u-1",
+        senderName = "Tanvir Rahman",
+        messageType = "text",
+        content = request.content,
+        referencedEntryId = request.referencedEntryId,
+        createdAt = "2026-12-06T12:00:00Z",
+      )
+    }
+
+    override suspend fun markMessagesRead(projectId: String, request: MarkMessagesReadRequest) {
+      lastReadRequest = request
+    }
+  }
+
+  private val fakeRealtime = object : ChatRealtimeSource {
+    override fun observeProjectChatEvents(projectId: String): Flow<Unit> = emptyFlow()
+  }
+
+  @Test
+  fun sendMessage_promotesOptimisticMessageOnSuccessAndMarksFailedOnNetworkError() = runTest {
+    val dao = FakeChatDao()
+    val remote = FakeChatRemoteDataSource()
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, json)
+
+    val ref = ReferencedEntrySummary("e-1", LedgerEntryType.EXPENSE, "Urea", BigDecimal("1200.00"))
+    val ok = repo.sendMessage(
+      projectId = "p-1",
+      content = "Check receipt",
+      referencedEntryId = "e-1",
+      actorUserId = "u-1",
+      actorName = "Tanvir Rahman",
+      referencedEntry = ref,
+    )
+    assertTrue(ok is AppResult.Success)
+    assertEquals("Check receipt", remote.lastSendRequest?.content)
+    assertEquals("e-1", remote.lastSendRequest?.referencedEntryId)
+
+    val cachedAfterSuccess = repo.observeMessages("p-1").first()
+    assertEquals(1, cachedAfterSuccess.size)
+    assertEquals("msg-srv-1", cachedAfterSuccess.single().id)
+    assertEquals("Urea", cachedAfterSuccess.single().referencedEntry?.description)
+
+    // Network failure marks local message FAILED and retry promotes it
+    var failOnce = true
+    remote.sendResponse = {
+      if (failOnce) {
+        failOnce = false
+        throw IOException("Offline")
+      }
+      ChatMessageDto(
+        id = "msg-srv-2",
+        projectId = "p-1",
+        senderId = "u-1",
+        senderName = "Tanvir Rahman",
+        content = "Retry msg",
+        createdAt = "2026-12-06T12:05:00Z",
+      )
+    }
+
+    val failed = repo.sendMessage(
+      projectId = "p-1",
+      content = "Retry msg",
+      referencedEntryId = null,
+      actorUserId = "u-1",
+      actorName = "Tanvir Rahman",
+      referencedEntry = null,
+    )
+    assertTrue(failed is AppResult.Error)
+    assertEquals(AppError.NetworkUnavailable, (failed as AppResult.Error).error)
+
+    val withFailed = repo.observeMessages("p-1").first()
+    val failedMsg = withFailed.first { it.content == "Retry msg" }
+    assertEquals(ChatDeliveryStatus.FAILED, failedMsg.deliveryStatus)
+
+    val retried = repo.retryFailedMessage("p-1", failedMsg.id)
+    assertTrue(retried is AppResult.Success)
+    val finalMessages = repo.observeMessages("p-1").first()
+    assertTrue(finalMessages.any { it.id == "msg-srv-2" && !it.isFailedLocal })
+  }
+
+  @Test
+  fun refreshMessages_fullAndIncrementalAndMarkRead() = runTest {
+    val dao = FakeChatDao()
+    val remote = FakeChatRemoteDataSource().apply {
+      messagesToReturn = listOf(
+        ChatMessageDto(
+          id = "msg-1",
+          projectId = "p-1",
+          senderId = "u-2",
+          senderName = "Rahim Uddin",
+          content = "First",
+          createdAt = "2026-12-06T10:00:00Z",
+        ),
+      )
+    }
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, json)
+
+    assertTrue(repo.refreshMessages("p-1", afterMessageId = null) is AppResult.Success)
+    assertEquals(1, repo.observeMessages("p-1").first().size)
+
+    remote.messagesToReturn = listOf(
+      ChatMessageDto(
+        id = "msg-2",
+        projectId = "p-1",
+        senderId = "u-2",
+        senderName = "Rahim Uddin",
+        content = "Second",
+        createdAt = "2026-12-06T10:05:00Z",
+      ),
+    )
+    assertTrue(repo.refreshMessages("p-1", afterMessageId = "msg-1") is AppResult.Success)
+    assertEquals("msg-1", remote.lastAfterId)
+    assertEquals(2, repo.observeMessages("p-1").first().size)
+
+    assertTrue(repo.markMessagesRead("p-1", "msg-2") is AppResult.Success)
+    assertEquals("msg-2", remote.lastReadRequest?.lastReadMessageId)
+  }
+}
