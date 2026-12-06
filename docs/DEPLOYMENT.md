@@ -37,11 +37,32 @@ Release builds (`assembleRelease` / `bundleRelease`):
 - Exclude debug cleartext network rules and `ACCESS_LOCAL_NETWORK`.
 - Disable Ktor HTTP logging (`BuildConfig.DEBUG == false`).
 
+### Provisioning the Live Supabase Backend (`CoShareSupabase`)
+
+Before flipping `COSHARE_TARGET=remote` in `local.properties`, deploy the sibling `CoShareSupabase` repo to a hosted Supabase project:
+
+```bash
+cd ../CoShareSupabase
+
+# 1. Authenticate & link to your remote Supabase project
+npx supabase login
+npx supabase link --project-ref <project-ref>
+
+# 2. Apply all 4 SQL migrations (core schema, RLS, RPCs, storage bucket)
+npx supabase db push
+
+# 3. Deploy the unified Phase 1A Edge Function API
+npx supabase functions deploy api --no-verify-jwt
+```
+
+> Note: `--no-verify-jwt` lets public endpoints (`GET /v1/health`, `POST /v1/auth/google`, `POST /v1/auth/refresh`) reach the Edge Function; all protected routes still enforce `requireUser(req)` using the bearer JWT inside `api/index.ts`, and `POST /v1/auth/dev` automatically returns `404` on remote hosts.
+> In Supabase Dashboard → **Authentication → Providers → Google**, enable Google with your Web Client ID/Secret so `grant_type=id_token` succeeds in production.
+
 ---
 
 ## 2. Phase 1B Rust (`axum`) Backend Cutover
 
-Every REST call in `CoShareApiClient` and data sources appends paths relative to `BuildConfig.API_BASE_URL` (for example `/v1/projects`, `/v1/users/me`, `/v1/projects/{id}/ledger`).
+Every REST call in `CoShareApiClient` and data sources appends paths relative to `BuildConfig.API_BASE_URL` (see [API Endpoints Inventory](API_ENDPOINTS.md) for the complete list of 37 HTTP endpoints + 1 Realtime WebSocket channel).
 
 To point the Android app to the future dedicated Rust (`axum`) backend without changing any application code:
 
