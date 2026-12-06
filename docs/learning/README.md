@@ -7,6 +7,7 @@ A curriculum for a Flutter developer (4+ years) learning native Android to mid-t
 | `learn-native.md` | **Source of truth.** All content is written and edited here. |
 | `build.js` | Converts the Markdown into the Word document. |
 | `package.json` | Pins the `docx` library the build needs. |
+| `app-improvements.md` | Running to-do list of issues in the CoShare app found while learning. Not part of the Word build. |
 | `../Learn Native Android.docx` | **Generated output.** Never edit it by hand: it is overwritten on every build. |
 
 ## Build
@@ -41,7 +42,7 @@ Links are flattened to plain text, so write file paths as `` `code` `` instead. 
 3. **After the module is finished**, fold anything useful from the discussion back into `learn-native.md`, then rebuild.
 4. **Move to the next module.**
 
-Each module follows the same shape: Concept (bridged from Flutter) → How CoShare does it → Code sample → What goes wrong → Interview questions with model answers → Exercises.
+Each lesson follows the same shape: The one idea (plain words, analogy, Flutter equivalent) → How CoShare does it → Code sample → Going deeper (optional) → What goes wrong. Each module ends with interview questions (with model answers) and exercises. The full teaching rules are in `.agents/rules/learning_doc.md`.
 
 **End state:** Part 1 (the plan) becomes the table of contents. By then, the "senior topics the repo doesn't cover yet" are implemented in CoShare and folded into their modules.
 
@@ -49,5 +50,5 @@ Each module follows the same shape: Concept (bridged from Flutter) → How CoSha
 
 | Module | Status |
 | --- | --- |
-| 1. Process, lifecycle and startup | Written; teaching in progress |
+| 1. Process, lifecycle and startup | Taught and reviewed (6 lessons, 2 side topics, 17 interview questions, 7 exercises) |
 | 2–12 | Not started |

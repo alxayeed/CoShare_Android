@@ -68,7 +68,7 @@ function buildTable(rows) {
           borders,
           shading: isHeader ? { type: ShadingType.CLEAR, fill: "EDE9FE", color: "auto" } : undefined,
           margins: { top: 60, bottom: 60, left: 100, right: 100 },
-          children: [new Paragraph({ children: inlineRuns(c, isHeader ? { bold: true } : {}), spacing: { after: 0 } })],
+          children: [new Paragraph({ children: inlineRuns(c, isHeader ? { bold: true, size: 20 } : { size: 20 }), spacing: { after: 0, line: 264 } })],
         })),
     });
   return new Table({
