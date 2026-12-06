@@ -57,6 +57,7 @@ fun EntryDetailRoute(
             ProjectDashboardKey(
               projectId = event.projectId,
               initialTab = "chat",
+              discussEntryId = event.entryId,
             ),
           )
         }

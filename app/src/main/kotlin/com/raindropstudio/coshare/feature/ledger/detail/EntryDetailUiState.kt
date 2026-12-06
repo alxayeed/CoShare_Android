@@ -36,6 +36,6 @@ sealed interface EntryDetailAction {
 sealed interface EntryDetailEvent {
   data class ShowMessage(val message: UiText) : EntryDetailEvent
   data class NavigateToEdit(val projectId: String, val entryId: String) : EntryDetailEvent
-  data class NavigateToChat(val projectId: String) : EntryDetailEvent
+  data class NavigateToChat(val projectId: String, val entryId: String? = null) : EntryDetailEvent
   data object NavigateBackAfterReverse : EntryDetailEvent
 }

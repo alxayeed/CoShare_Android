@@ -118,4 +118,26 @@ class EntryDetailViewModelTest {
     assertTrue(events.any { it is EntryDetailEvent.NavigateBackAfterReverse })
     collectJob.cancel()
   }
+
+  @Test
+  fun discussInChat_emitsNavigateToChatWithProjectAndEntryId() = runTest {
+    val viewModel = EntryDetailViewModel(
+      projectId = "p-1",
+      entryId = "e-1",
+      ledgerRepository = FakeLedgerRepo(),
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      checkPermissionUseCase = checkPermission,
+    )
+
+    val events = mutableListOf<EntryDetailEvent>()
+    val collectJob = launch(UnconfinedTestDispatcher(testScheduler)) {
+      viewModel.events.collect { events += it }
+    }
+
+    viewModel.onAction(EntryDetailAction.DiscussInChat)
+
+    assertEquals(listOf(EntryDetailEvent.NavigateToChat("p-1", "e-1")), events)
+    collectJob.cancel()
+  }
 }
