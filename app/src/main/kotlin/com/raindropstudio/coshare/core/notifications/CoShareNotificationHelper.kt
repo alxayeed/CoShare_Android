@@ -26,12 +26,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 
+interface DevicePushRegistrar {
+  suspend fun syncFcmToken()
+}
+
 @Singleton
 class CoShareNotificationHelper @Inject constructor(
   @param:ApplicationContext private val context: Context,
   private val authRepository: AuthRepository,
   private val preferencesRepository: PreferencesRepository,
-) {
+) : DevicePushRegistrar {
   private val nextNotificationId = AtomicInteger(1000)
 
   fun ensureChannel() {
@@ -107,7 +111,7 @@ class CoShareNotificationHelper @Inject constructor(
     }
   }
 
-  suspend fun syncFcmToken() {
+  override suspend fun syncFcmToken() {
     if (authRepository.authState.value !is AuthState.Authenticated) return
     val prefs = preferencesRepository.preferences.first()
     if (!prefs.pushNotificationsEnabled) return

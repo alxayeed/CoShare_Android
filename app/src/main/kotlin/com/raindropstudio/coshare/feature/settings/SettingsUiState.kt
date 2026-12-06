@@ -1,0 +1,86 @@
+package com.raindropstudio.coshare.feature.settings
+
+import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.domain.model.ChatViewStyle
+import com.raindropstudio.coshare.domain.model.FeedViewStyle
+import com.raindropstudio.coshare.domain.model.FontSizeScale
+import com.raindropstudio.coshare.domain.model.ThemePreference
+
+data class CountryDialOption(
+  val code: String,
+  val label: String,
+  val countryName: String,
+)
+
+val DEFAULT_COUNTRY_CODES: List<CountryDialOption> = listOf(
+  CountryDialOption("+880", "🇧🇩 +880", "Bangladesh"),
+  CountryDialOption("+91", "🇮🇳 +91", "India"),
+  CountryDialOption("+1", "🇺🇸 +1", "United States / Canada"),
+  CountryDialOption("+44", "🇬🇧 +44", "United Kingdom"),
+  CountryDialOption("+971", "🇦🇪 +971", "United Arab Emirates"),
+  CountryDialOption("+65", "🇸🇬 +65", "Singapore"),
+)
+
+data class SettingsUiState(
+  val fullName: String = "",
+  val email: String? = null,
+  val phoneCountryCode: String = "+880",
+  val phone: String = "",
+  val bio: String = "",
+  val avatarUrl: String? = null,
+  val memberSinceLabel: String = "",
+  val projectsCount: Int = 0,
+  val isGoogleAccount: Boolean = false,
+  val isEditingProfile: Boolean = false,
+  val editFullName: String = "",
+  val editCountryCode: String = "+880",
+  val editPhone: String = "",
+  val editBio: String = "",
+  val editAvatarUrl: String = "",
+  val fullNameError: UiText? = null,
+  val showCountryPicker: Boolean = false,
+  val isSavingProfile: Boolean = false,
+  val themePreference: ThemePreference = ThemePreference.LIGHT,
+  val fontSizeScale: FontSizeScale = FontSizeScale.MEDIUM,
+  val pushNotificationsEnabled: Boolean = true,
+  val biometricLockEnabled: Boolean = false,
+  val canUseBiometrics: Boolean = true,
+  val defaultFeedView: FeedViewStyle = FeedViewStyle.MEMO,
+  val chatStyle: ChatViewStyle = ChatViewStyle.BLENDED,
+  val isSigningOut: Boolean = false,
+  val showDeleteDialog: Boolean = false,
+  val deleteConfirmInput: String = "",
+  val deleteError: UiText? = null,
+  val isDeletingAccount: Boolean = false,
+)
+
+sealed interface SettingsAction {
+  data object Back : SettingsAction
+  data object EnterEditMode : SettingsAction
+  data object CancelEditMode : SettingsAction
+  data object SaveProfile : SettingsAction
+  data class UpdateFullName(val value: String) : SettingsAction
+  data class OpenCountryPicker(val show: Boolean) : SettingsAction
+  data class SelectCountryCode(val code: String) : SettingsAction
+  data class UpdatePhone(val value: String) : SettingsAction
+  data class UpdateBio(val value: String) : SettingsAction
+  data class UpdateAvatarUrl(val value: String) : SettingsAction
+  data class SelectTheme(val theme: ThemePreference) : SettingsAction
+  data class TogglePushNotifications(val enabled: Boolean) : SettingsAction
+  data class ToggleBiometricLock(val enabled: Boolean) : SettingsAction
+  data class ConfirmBiometricLockSetting(val enabled: Boolean) : SettingsAction
+  data class SelectFontSize(val scale: FontSizeScale) : SettingsAction
+  data class SelectFeedView(val style: FeedViewStyle) : SettingsAction
+  data class SelectChatStyle(val style: ChatViewStyle) : SettingsAction
+  data object SignOut : SettingsAction
+  data class OpenDeleteDialog(val show: Boolean) : SettingsAction
+  data class UpdateDeleteConfirmInput(val value: String) : SettingsAction
+  data object ConfirmDeleteAccount : SettingsAction
+}
+
+sealed interface SettingsEvent {
+  data object NavigateBack : SettingsEvent
+  data object RequestPushPermissionIfNeeded : SettingsEvent
+  data object RequestBiometricEnablePrompt : SettingsEvent
+  data class ShowMessage(val message: UiText) : SettingsEvent
+}

@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.raindropstudio.coshare.core.media.ReceiptFileStorage
 import com.raindropstudio.coshare.core.media.ReceiptPhotoStorage
+import com.raindropstudio.coshare.core.notifications.CoShareNotificationHelper
+import com.raindropstudio.coshare.core.notifications.DevicePushRegistrar
 import com.raindropstudio.coshare.core.security.BiometricAuthenticator
 import com.raindropstudio.coshare.core.security.BiometricCapabilityChecker
 import com.raindropstudio.coshare.core.security.CryptoManager
@@ -68,6 +70,10 @@ abstract class CoreBindingsModule {
   @Binds
   @Singleton
   abstract fun bindBiometricCapabilityChecker(impl: BiometricAuthenticator): BiometricCapabilityChecker
+
+  @Binds
+  @Singleton
+  abstract fun bindDevicePushRegistrar(impl: CoShareNotificationHelper): DevicePushRegistrar
 
   @Binds
   @Singleton

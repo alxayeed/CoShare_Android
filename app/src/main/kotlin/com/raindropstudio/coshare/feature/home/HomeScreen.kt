@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -47,7 +46,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -71,7 +69,6 @@ import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.error.UiText
-import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.domain.model.InvitePartner
 import com.raindropstudio.coshare.domain.model.PendingInvite
@@ -203,16 +200,6 @@ fun HomeScreen(
       onCodeChange = { onAction(HomeAction.UpdateJoinCode(it)) },
       onSubmit = { onAction(HomeAction.SubmitJoinCodeLookup) },
       onDismiss = { onAction(HomeAction.DismissJoinCodeSheet) },
-    )
-  }
-
-  if (uiState.showAccountSheet) {
-    HomeAccountSheet(
-      fullName = uiState.userFullName,
-      email = uiState.userEmail,
-      avatarUrl = uiState.userAvatarUrl,
-      onSignOut = { onAction(HomeAction.SignOut) },
-      onDismiss = { onAction(HomeAction.DismissAccountSheet) },
     )
   }
 }
@@ -737,84 +724,6 @@ private fun JoinViaCodeSheet(
           onClick = onSubmit,
           isLoading = isSubmitting,
           modifier = Modifier.weight(1.4f),
-        )
-      }
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HomeAccountSheet(
-  fullName: String,
-  email: String?,
-  avatarUrl: String?,
-  onSignOut: () -> Unit,
-  onDismiss: () -> Unit,
-) {
-  val colors = CoShareTheme.colors
-  val sheetState = rememberBottomSheetState(
-    initialValue = SheetValue.Hidden,
-    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-  )
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
-    containerColor = colors.card,
-    contentColor = colors.textPrimary,
-    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-  ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 20.dp)
-        .padding(bottom = 28.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-      ) {
-        PartnerAvatar(
-          name = fullName.ifBlank { "CoShare" },
-          avatarUrl = avatarUrl,
-          size = 52.dp,
-          backgroundBrush = colors.brandGradient,
-        )
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = fullName.ifBlank { stringResource(R.string.home_account_sheet_title) },
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.textPrimary,
-          )
-          if (!email.isNullOrBlank()) {
-            Text(
-              text = email,
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.textMuted,
-            )
-          }
-          Text(
-            text = stringResource(R.string.home_account_role_note),
-            style = CoShareTextStyles.labelMedium,
-            color = colors.textSubtle,
-          )
-        }
-      }
-
-      CoShareOutlinedButton(
-        onClick = onSignOut,
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Icon(
-          painter = painterResource(R.drawable.ic_sign_out),
-          contentDescription = null,
-          modifier = Modifier.size(16.dp),
-        )
-        Spacer(modifier = Modifier.size(8.dp))
-        Text(
-          text = stringResource(R.string.home_sign_out),
-          style = MaterialTheme.typography.labelLarge,
         )
       }
     }
