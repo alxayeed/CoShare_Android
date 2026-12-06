@@ -13,3 +13,7 @@ app/google-services.json
 client_secret_*.json
 *.keystore
 *.jks
+
+# Learning doc build
+docs/learning/node_modules/
+~$*
