@@ -24,7 +24,6 @@ data class HomeUiState(
   val joinCodeInput: String = "",
   val joinCodeError: UiText? = null,
   val isLookingUpInvite: Boolean = false,
-  val showAccountSheet: Boolean = false,
 )
 
 sealed interface HomeAction {
@@ -37,9 +36,6 @@ sealed interface HomeAction {
   data class OpenProject(val projectId: String) : HomeAction
   data object CreateProject : HomeAction
   data object OpenProfileOrSettings : HomeAction
-  data object DismissAccountSheet : HomeAction
-  data object OpenSettingsFromSheet : HomeAction
-  data object SignOut : HomeAction
 }
 
 sealed interface HomeEvent {

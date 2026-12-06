@@ -108,6 +108,15 @@ class HomeViewModelTest {
     assertFalse(viewModel.uiState.value.showJoinCodeSheet)
   }
 
+  @Test
+  fun openProfileOrSettings_emitsNavigateToSettings() = runTest {
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository())
+    viewModel.onAction(HomeAction.OpenProfileOrSettings)
+
+    val event = viewModel.events.first()
+    assertEquals(HomeEvent.NavigateToSettings, event)
+  }
+
   private class FakeAuthRepository : AuthRepository {
     override val authState: StateFlow<AuthState> = MutableStateFlow(
       AuthState.Authenticated(

@@ -85,24 +85,8 @@ class HomeViewModel @Inject constructor(
       }
 
       HomeAction.OpenProfileOrSettings -> {
-        _uiState.update { it.copy(showAccountSheet = true) }
-      }
-
-      HomeAction.DismissAccountSheet -> {
-        _uiState.update { it.copy(showAccountSheet = false) }
-      }
-
-      HomeAction.OpenSettingsFromSheet -> {
-        _uiState.update { it.copy(showAccountSheet = false) }
         viewModelScope.launch {
           _events.send(HomeEvent.NavigateToSettings)
-        }
-      }
-
-      HomeAction.SignOut -> {
-        _uiState.update { it.copy(showAccountSheet = false) }
-        viewModelScope.launch {
-          authRepository.signOut()
         }
       }
     }

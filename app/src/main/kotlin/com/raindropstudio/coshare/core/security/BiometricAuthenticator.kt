@@ -23,11 +23,15 @@ sealed interface BiometricResult {
   data object Cancelled : BiometricResult
 }
 
+interface BiometricCapabilityChecker {
+  fun canAuthenticate(): Boolean
+}
+
 @Singleton
 class BiometricAuthenticator @Inject constructor(
   @param:ApplicationContext private val context: Context,
-) {
-  fun canAuthenticate(): Boolean {
+) : BiometricCapabilityChecker {
+  override fun canAuthenticate(): Boolean {
     val manager = BiometricManager.from(context)
     val result = manager.canAuthenticate(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
     return result == BiometricManager.BIOMETRIC_SUCCESS

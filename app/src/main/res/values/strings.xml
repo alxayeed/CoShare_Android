@@ -461,4 +461,66 @@
     <string name="chat_date_today">Today, %1$s</string>
     <string name="chat_date_yesterday">Yesterday, %1$s</string>
     <string name="chat_send_failed">Could not send message. Tap the message to retry.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">CoShare Updates</string>
+    <string name="notif_channel_desc">Venture activity, capital calls, receipts, and partner chat updates.</string>
+    <string name="notif_default_body">New activity in your CoShare venture.</string>
+
+    <!-- Profile & Settings (Screen 9) -->
+    <string name="settings_title">Profile &amp; Settings</string>
+    <string name="settings_edit_profile_title">Edit Profile</string>
+    <string name="settings_google_verified">Google Verified</string>
+    <string name="settings_dev_account">Local Dev Account</string>
+    <string name="settings_projects_count_one">1 Project</string>
+    <string name="settings_projects_count_many">%1$d Projects</string>
+    <string name="settings_section_profile">PROFILE DETAILS</string>
+    <string name="settings_phone_label">Phone</string>
+    <string name="settings_phone_empty">Not added</string>
+    <string name="settings_bio_label">Bio</string>
+    <string name="settings_bio_empty">Add a venture note</string>
+    <string name="settings_member_since_label">Member Since</string>
+    <string name="settings_full_name_label">Full Name</string>
+    <string name="settings_full_name_placeholder">Your full name</string>
+    <string name="settings_full_name_error">Enter your full name.</string>
+    <string name="settings_country_code_label">Country Code</string>
+    <string name="settings_phone_number_label">Phone Number</string>
+    <string name="settings_phone_number_placeholder">1711-000000</string>
+    <string name="settings_bio_input_label">Bio / Venture Note</string>
+    <string name="settings_bio_input_placeholder">Agro partner · Bogra</string>
+    <string name="settings_avatar_url_label">Avatar Image URL (Optional)</string>
+    <string name="settings_avatar_url_placeholder">https://…</string>
+    <string name="settings_email_managed_note">Email (%1$s) is linked to your sign-in account.</string>
+    <string name="settings_save_changes">Save Changes</string>
+    <string name="settings_profile_saved">Profile updated.</string>
+    <string name="settings_section_preferences">APP PREFERENCES</string>
+    <string name="settings_theme_label">Appearance</string>
+    <string name="settings_theme_desc">App theme mode</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_push_label">Push Notifications</string>
+    <string name="settings_push_desc">Entries, rounds &amp; chat</string>
+    <string name="settings_biometric_label">Biometric App Lock</string>
+    <string name="settings_biometric_desc">Fingerprint or screen lock on open</string>
+    <string name="settings_biometric_unavailable">Set up a fingerprint or screen lock in Android Settings first.</string>
+    <string name="settings_biometric_prompt_title">Enable Biometric Lock</string>
+    <string name="settings_biometric_prompt_subtitle">Confirm your identity to lock CoShare on launch.</string>
+    <string name="settings_default_feed_label">Default Feed View</string>
+    <string name="settings_default_feed_desc">Memo or cards</string>
+    <string name="settings_font_size_label">Font Size</string>
+    <string name="settings_font_size_desc">Text scale across app</string>
+    <string name="settings_font_small">Small</string>
+    <string name="settings_font_medium">Medium</string>
+    <string name="settings_font_large">Large</string>
+    <string name="settings_chat_style_label">Chat Style</string>
+    <string name="settings_chat_style_desc">Conversation layout</string>
+    <string name="settings_sign_out">Sign Out</string>
+    <string name="settings_delete_account">Delete Account</string>
+    <string name="settings_delete_title">Delete Your Account?</string>
+    <string name="settings_delete_body">Your personal profile will be anonymized and you will be signed out of this device. Historical ledger records remain intact for active ventures.</string>
+    <string name="settings_delete_confirm_hint">Type DELETE to confirm</string>
+    <string name="settings_delete_confirm_word">DELETE</string>
+    <string name="settings_delete_confirm_cta">Delete Permanently</string>
+    <string name="settings_delete_mismatch">Type DELETE exactly to confirm account deletion.</string>
 </resources>
