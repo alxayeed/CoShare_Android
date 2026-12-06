@@ -1,0 +1,1082 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 5,
+    "identityHash": "7b0383d106c6f3343e71648b46fcc0a1",
+    "entities": [
+      {
+        "tableName": "projects",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `project_type` TEXT NOT NULL, `currency` TEXT NOT NULL, `color_hex` TEXT NOT NULL, `cover_photo_key` TEXT, `target_capital` TEXT, `target_end_date` TEXT, `status` TEXT NOT NULL, `role_name` TEXT NOT NULL, `member_count` INTEGER NOT NULL, `vault_balance` TEXT NOT NULL, `my_net_position` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, `updated_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "projectType",
+            "columnName": "project_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currency",
+            "columnName": "currency",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorHex",
+            "columnName": "color_hex",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverPhotoKey",
+            "columnName": "cover_photo_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetCapital",
+            "columnName": "target_capital",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetEndDate",
+            "columnName": "target_end_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "roleName",
+            "columnName": "role_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "memberCount",
+            "columnName": "member_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vaultBalance",
+            "columnName": "vault_balance",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "myNetPosition",
+            "columnName": "my_net_position",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updated_at_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "pending_invites",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`member_id` TEXT NOT NULL, `project_id` TEXT NOT NULL, `project_name` TEXT NOT NULL, `description` TEXT, `currency` TEXT NOT NULL, `color_hex` TEXT NOT NULL, `cover_photo_key` TEXT, `target_capital` TEXT, `target_end_date` TEXT, `expires_at_iso` TEXT, `member_count` INTEGER NOT NULL, `partners_json` TEXT NOT NULL, PRIMARY KEY(`member_id`))",
+        "fields": [
+          {
+            "fieldPath": "memberId",
+            "columnName": "member_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectName",
+            "columnName": "project_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "currency",
+            "columnName": "currency",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorHex",
+            "columnName": "color_hex",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverPhotoKey",
+            "columnName": "cover_photo_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetCapital",
+            "columnName": "target_capital",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetEndDate",
+            "columnName": "target_end_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "expiresAtIso",
+            "columnName": "expires_at_iso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "memberCount",
+            "columnName": "member_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "partnersJson",
+            "columnName": "partners_json",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "member_id"
+          ]
+        }
+      },
+      {
+        "tableName": "portfolio_meta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `portfolio_net_position` TEXT NOT NULL, `synced_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "portfolioNetPosition",
+            "columnName": "portfolio_net_position",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncedAtEpochMs",
+            "columnName": "synced_at_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "project_details",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`project_id` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `project_type` TEXT NOT NULL, `currency` TEXT NOT NULL, `color_hex` TEXT NOT NULL, `cover_photo_key` TEXT, `target_capital` TEXT, `target_end_date` TEXT, `invite_code` TEXT NOT NULL, `invite_code_expires_at_iso` TEXT, `status` TEXT NOT NULL, `created_by` TEXT NOT NULL, `my_user_id` TEXT NOT NULL, `my_permissions_json` TEXT NOT NULL, `email_invites_json` TEXT NOT NULL, `roles_json` TEXT NOT NULL, `all_permissions_json` TEXT NOT NULL, `updated_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`project_id`))",
+        "fields": [
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "projectType",
+            "columnName": "project_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currency",
+            "columnName": "currency",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorHex",
+            "columnName": "color_hex",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "coverPhotoKey",
+            "columnName": "cover_photo_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetCapital",
+            "columnName": "target_capital",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetEndDate",
+            "columnName": "target_end_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inviteCode",
+            "columnName": "invite_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inviteCodeExpiresAtIso",
+            "columnName": "invite_code_expires_at_iso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdBy",
+            "columnName": "created_by",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "myUserId",
+            "columnName": "my_user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "myPermissionsJson",
+            "columnName": "my_permissions_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "emailInvitesJson",
+            "columnName": "email_invites_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rolesJson",
+            "columnName": "roles_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "allPermissionsJson",
+            "columnName": "all_permissions_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAtEpochMs",
+            "columnName": "updated_at_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "project_id"
+          ]
+        }
+      },
+      {
+        "tableName": "project_members",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`member_id` TEXT NOT NULL, `project_id` TEXT NOT NULL, `user_id` TEXT NOT NULL, `full_name` TEXT NOT NULL, `email` TEXT, `avatar_url` TEXT, `role_id` TEXT NOT NULL, `role_name` TEXT NOT NULL, `status` TEXT NOT NULL, `joined_at_iso` TEXT, `invite_expires_at_iso` TEXT, `capital` TEXT, `share_percent` TEXT, `sort_order` INTEGER NOT NULL, PRIMARY KEY(`member_id`))",
+        "fields": [
+          {
+            "fieldPath": "memberId",
+            "columnName": "member_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "userId",
+            "columnName": "user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullName",
+            "columnName": "full_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "email",
+            "columnName": "email",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "avatarUrl",
+            "columnName": "avatar_url",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "roleId",
+            "columnName": "role_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "roleName",
+            "columnName": "role_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "joinedAtIso",
+            "columnName": "joined_at_iso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "inviteExpiresAtIso",
+            "columnName": "invite_expires_at_iso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "capital",
+            "columnName": "capital",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sharePercent",
+            "columnName": "share_percent",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "member_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_project_members_project_id",
+            "unique": false,
+            "columnNames": [
+              "project_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_project_members_project_id` ON `${TABLE_NAME}` (`project_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "project_summaries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`project_id` TEXT NOT NULL, `currency` TEXT NOT NULL, `vault_balance` TEXT NOT NULL, `is_vault_deficit` INTEGER NOT NULL, `total_capital` TEXT NOT NULL, `target_capital` TEXT, `total_revenue` TEXT NOT NULL, `total_expenses` TEXT NOT NULL, `net_profit` TEXT NOT NULL, `average_active_capital` TEXT NOT NULL, `members_json` TEXT NOT NULL, `synced_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`project_id`))",
+        "fields": [
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currency",
+            "columnName": "currency",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vaultBalance",
+            "columnName": "vault_balance",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isVaultDeficit",
+            "columnName": "is_vault_deficit",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalCapital",
+            "columnName": "total_capital",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetCapital",
+            "columnName": "target_capital",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "totalRevenue",
+            "columnName": "total_revenue",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalExpenses",
+            "columnName": "total_expenses",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "netProfit",
+            "columnName": "net_profit",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "averageActiveCapital",
+            "columnName": "average_active_capital",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "membersJson",
+            "columnName": "members_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncedAtEpochMs",
+            "columnName": "synced_at_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "project_id"
+          ]
+        }
+      },
+      {
+        "tableName": "capital_calls",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `project_id` TEXT NOT NULL, `title` TEXT NOT NULL, `amount_per_member` TEXT NOT NULL, `due_on_iso` TEXT, `status` TEXT NOT NULL, `created_by` TEXT NOT NULL, `created_at_iso` TEXT NOT NULL, `members_json` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amountPerMember",
+            "columnName": "amount_per_member",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dueOnIso",
+            "columnName": "due_on_iso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdBy",
+            "columnName": "created_by",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtIso",
+            "columnName": "created_at_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "membersJson",
+            "columnName": "members_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_capital_calls_project_id",
+            "unique": false,
+            "columnNames": [
+              "project_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_capital_calls_project_id` ON `${TABLE_NAME}` (`project_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "ledger_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `project_id` TEXT NOT NULL, `entry_type` TEXT NOT NULL, `custody` TEXT, `description` TEXT NOT NULL, `occurred_on_iso` TEXT NOT NULL, `photo_key` TEXT, `capital_call_id` TEXT, `created_by` TEXT NOT NULL, `created_by_name` TEXT NOT NULL, `attributed_member_id` TEXT, `attributed_member_name` TEXT, `client_recorded_at_iso` TEXT NOT NULL, `created_at_iso` TEXT NOT NULL, `reverses_entry_id` TEXT, `reversed_by_entry_id` TEXT, `reversal_reason` TEXT, `review_flag` TEXT, `is_voided` INTEGER NOT NULL, `amount` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entryType",
+            "columnName": "entry_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "custody",
+            "columnName": "custody",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "occurredOnIso",
+            "columnName": "occurred_on_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "photoKey",
+            "columnName": "photo_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "capitalCallId",
+            "columnName": "capital_call_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdBy",
+            "columnName": "created_by",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdByName",
+            "columnName": "created_by_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attributedMemberId",
+            "columnName": "attributed_member_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "attributedMemberName",
+            "columnName": "attributed_member_name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "clientRecordedAtIso",
+            "columnName": "client_recorded_at_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtIso",
+            "columnName": "created_at_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reversesEntryId",
+            "columnName": "reverses_entry_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reversedByEntryId",
+            "columnName": "reversed_by_entry_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reversalReason",
+            "columnName": "reversal_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reviewFlag",
+            "columnName": "review_flag",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isVoided",
+            "columnName": "is_voided",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ledger_entries_project_id_occurred_on_iso",
+            "unique": false,
+            "columnNames": [
+              "project_id",
+              "occurred_on_iso"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ledger_entries_project_id_occurred_on_iso` ON `${TABLE_NAME}` (`project_id`, `occurred_on_iso`)"
+          }
+        ]
+      },
+      {
+        "tableName": "outbox_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`idempotency_key` TEXT NOT NULL, `project_id` TEXT NOT NULL, `actor_user_id` TEXT NOT NULL, `actor_name` TEXT NOT NULL, `entry_type` TEXT NOT NULL, `custody` TEXT, `amount` TEXT NOT NULL, `description` TEXT NOT NULL, `occurred_on_iso` TEXT NOT NULL, `client_recorded_at_iso` TEXT NOT NULL, `local_photo_path` TEXT, `uploaded_photo_key` TEXT, `capital_call_id` TEXT, `target_member_id` TEXT, `sync_status` TEXT NOT NULL, `error_message` TEXT, `created_at_epoch_ms` INTEGER NOT NULL, PRIMARY KEY(`idempotency_key`))",
+        "fields": [
+          {
+            "fieldPath": "idempotencyKey",
+            "columnName": "idempotency_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actorUserId",
+            "columnName": "actor_user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actorName",
+            "columnName": "actor_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entryType",
+            "columnName": "entry_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "custody",
+            "columnName": "custody",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "occurredOnIso",
+            "columnName": "occurred_on_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clientRecordedAtIso",
+            "columnName": "client_recorded_at_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localPhotoPath",
+            "columnName": "local_photo_path",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "uploadedPhotoKey",
+            "columnName": "uploaded_photo_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "capitalCallId",
+            "columnName": "capital_call_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetMemberId",
+            "columnName": "target_member_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "sync_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "errorMessage",
+            "columnName": "error_message",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAtEpochMs",
+            "columnName": "created_at_epoch_ms",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "idempotency_key"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_outbox_entries_project_id_created_at_epoch_ms",
+            "unique": false,
+            "columnNames": [
+              "project_id",
+              "created_at_epoch_ms"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_outbox_entries_project_id_created_at_epoch_ms` ON `${TABLE_NAME}` (`project_id`, `created_at_epoch_ms`)"
+          }
+        ]
+      },
+      {
+        "tableName": "entry_submissions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `project_id` TEXT NOT NULL, `submitted_by` TEXT NOT NULL, `submitted_by_name` TEXT NOT NULL, `entry_type` TEXT NOT NULL, `custody` TEXT, `amount` TEXT NOT NULL, `description` TEXT NOT NULL, `occurred_on_iso` TEXT, `photo_key` TEXT, `hold_reason` TEXT NOT NULL, `status` TEXT NOT NULL, `decision_reason` TEXT, `created_at_iso` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "submittedBy",
+            "columnName": "submitted_by",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "submittedByName",
+            "columnName": "submitted_by_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entryType",
+            "columnName": "entry_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "custody",
+            "columnName": "custody",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "occurredOnIso",
+            "columnName": "occurred_on_iso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "photoKey",
+            "columnName": "photo_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "holdReason",
+            "columnName": "hold_reason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decisionReason",
+            "columnName": "decision_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAtIso",
+            "columnName": "created_at_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sort_order",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_entry_submissions_project_id",
+            "unique": false,
+            "columnNames": [
+              "project_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_entry_submissions_project_id` ON `${TABLE_NAME}` (`project_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "chat_messages",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `project_id` TEXT NOT NULL, `sender_id` TEXT NOT NULL, `sender_name` TEXT NOT NULL, `sender_avatar_url` TEXT, `message_type` TEXT NOT NULL, `content` TEXT NOT NULL, `referenced_entry_id` TEXT, `referenced_entry_json` TEXT, `read_by_json` TEXT NOT NULL, `created_at_iso` TEXT NOT NULL, `is_pending_local` INTEGER NOT NULL, `is_failed_local` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "projectId",
+            "columnName": "project_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "senderId",
+            "columnName": "sender_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "senderName",
+            "columnName": "sender_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "senderAvatarUrl",
+            "columnName": "sender_avatar_url",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "messageType",
+            "columnName": "message_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "content",
+            "columnName": "content",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referencedEntryId",
+            "columnName": "referenced_entry_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "referencedEntryJson",
+            "columnName": "referenced_entry_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "readByJson",
+            "columnName": "read_by_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtIso",
+            "columnName": "created_at_iso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPendingLocal",
+            "columnName": "is_pending_local",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isFailedLocal",
+            "columnName": "is_failed_local",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_chat_messages_project_id_created_at_iso",
+            "unique": false,
+            "columnNames": [
+              "project_id",
+              "created_at_iso"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_chat_messages_project_id_created_at_iso` ON `${TABLE_NAME}` (`project_id`, `created_at_iso`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7b0383d106c6f3343e71648b46fcc0a1')"
+    ]
+  }
+}

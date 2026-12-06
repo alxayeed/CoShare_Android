@@ -2,6 +2,7 @@ package com.raindropstudio.coshare.feature.project.details
 
 import androidx.compose.runtime.Immutable
 import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.domain.model.PendingEmailInvite
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectMember
 
@@ -16,8 +17,10 @@ data class ProjectDetailsUiState(
   val activeMembers: List<ProjectMember> = emptyList(),
   val pendingRequests: List<ProjectMember> = emptyList(),
   val invitedMembers: List<ProjectMember> = emptyList(),
+  val pendingEmailInvites: List<PendingEmailInvite> = emptyList(),
   val canEditProject: Boolean = false,
   val canInviteMembers: Boolean = false,
+  val canCancelEmailInvites: Boolean = false,
   val canApproveRequests: Boolean = false,
   val canViewAuditLog: Boolean = false,
   val canArchiveProject: Boolean = false,
@@ -28,12 +31,14 @@ data class ProjectDetailsUiState(
   val inviteEmail: String = "",
   val inviteEmailError: UiText? = null,
   val inviteSentTo: String? = null,
+  val invitePendingRegistration: Boolean = false,
   val copiedCode: Boolean = false,
   val pendingConfirmDialog: ProjectDetailsDialog? = null,
 )
 
 sealed interface ProjectDetailsDialog {
   data class RemoveMember(val member: ProjectMember) : ProjectDetailsDialog
+  data class CancelEmailInvite(val invite: PendingEmailInvite) : ProjectDetailsDialog
   data class TransferOwnership(val member: ProjectMember) : ProjectDetailsDialog
   data object ArchiveProject : ProjectDetailsDialog
   data object LeaveProject : ProjectDetailsDialog
@@ -51,6 +56,7 @@ sealed interface ProjectDetailsAction {
   data object SubmitEmailInvite : ProjectDetailsAction
   data class RespondToJoinRequest(val memberId: String, val accept: Boolean) : ProjectDetailsAction
   data class RequestRemoveMember(val member: ProjectMember) : ProjectDetailsAction
+  data class RequestCancelEmailInvite(val invite: PendingEmailInvite) : ProjectDetailsAction
   data class RequestTransferOwnership(val member: ProjectMember) : ProjectDetailsAction
   data object RequestArchiveProject : ProjectDetailsAction
   data object RequestLeaveProject : ProjectDetailsAction

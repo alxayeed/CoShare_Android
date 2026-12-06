@@ -154,6 +154,9 @@ class CreateEditProjectViewModelTest {
     override suspend fun removeOrLeaveMember(projectId: String, memberId: String) =
       AppResult.Success(Unit)
 
+    override suspend fun cancelEmailInvite(projectId: String, emailInviteId: String) =
+      AppResult.Success(Unit)
+
     override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) =
       AppResult.Success(Unit)
 

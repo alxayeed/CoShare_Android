@@ -134,6 +134,10 @@
     <string name="invite_joined_success">Welcome to %1$s!</string>
     <string name="invite_request_sent">Join request sent for %1$s.</string>
     <string name="invite_declined_success">Invite declined.</string>
+    <string name="invite_ttl_days">Expires in %1$dd</string>
+    <string name="invite_ttl_hours">Expires in %1$dh</string>
+    <string name="invite_ttl_soon">Expires soon</string>
+    <string name="invite_ttl_expired">Expired</string>
 
     <!-- Create / Edit Project (Screen 3) -->
     <string name="create_project_title_new">New Project</string>
@@ -180,12 +184,14 @@
     <string name="details_copy_code">Copy Code</string>
     <string name="details_code_copied">Code Copied</string>
     <string name="details_invite_email_btn">Invite Email</string>
-    <string name="details_invite_email_label">Registered Partner’s Email (In-App Invite)</string>
+    <string name="details_invite_email_label">Partner’s Email (In-App Invite)</string>
     <string name="details_invite_email_placeholder">partner@gmail.com</string>
     <string name="details_invite_email_empty">Enter the partner’s email address.</string>
     <string name="details_invite_email_invalid">Enter a valid email address.</string>
     <string name="details_invite_send">Send</string>
+    <string name="details_invite_code_ttl">Code valid · %1$s</string>
     <string name="details_invite_queued">In-app invite queued for %1$s</string>
+    <string name="details_invite_prereg_queued">Invite saved for %1$s. Once they register, it will appear on their Home screen (7-day TTL).</string>
     <string name="details_invite_code_refreshed">New invite code generated.</string>
     <string name="details_pending_requests_header">Pending Join Requests</string>
     <string name="details_requested_via_link">Requested via invite link</string>
@@ -199,6 +205,7 @@
     <string name="details_joined_on">Joined %1$s</string>
     <string name="details_share_pct" formatted="false">%1$s%% share</string>
     <string name="details_invited_badge">Invited</string>
+    <string name="details_awaiting_signup_badge">Awaiting Sign-up</string>
     <string name="details_cancel_invite">Cancel Invite</string>
     <string name="details_make_organizer">Make Organizer</string>
     <string name="details_remove_partner">Remove Partner</string>
@@ -211,6 +218,9 @@
     <string name="details_leave_project">Leave Project</string>
     <string name="details_dialog_remove_title">Remove Partner?</string>
     <string name="details_dialog_remove_body">Remove %1$s from this venture? Historical ledger entries and capital totals remain intact in the audit log.</string>
+    <string name="details_dialog_cancel_email_invite_title">Cancel Email Invite?</string>
+    <string name="details_dialog_cancel_email_invite_body">Cancel the pending invitation for %1$s? They will no longer receive it automatically when signing up.</string>
+    <string name="details_dialog_confirm_cancel_invite">Cancel Invite</string>
     <string name="details_dialog_transfer_title">Transfer Organizer Role?</string>
     <string name="details_dialog_transfer_body">Promote %1$s to Organizer? You will become a standard Partner and lose Organizer-only controls.</string>
     <string name="details_dialog_archive_title">Archive Venture?</string>
@@ -222,6 +232,7 @@
     <string name="details_dialog_confirm_archive">Archive</string>
     <string name="details_dialog_confirm_leave">Leave</string>
     <string name="details_member_removed">Partner removed.</string>
+    <string name="details_email_invite_cancelled">Email invite cancelled.</string>
     <string name="details_ownership_transferred">Organizer role transferred.</string>
     <string name="details_project_archived">Project archived.</string>
     <string name="details_left_project">You left the project.</string>

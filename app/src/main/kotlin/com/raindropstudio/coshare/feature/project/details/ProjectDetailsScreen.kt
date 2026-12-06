@@ -63,10 +63,12 @@ import com.raindropstudio.coshare.core.ui.component.MoneyText
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.domain.model.MembershipStatus
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
+import com.raindropstudio.coshare.domain.model.PendingEmailInvite
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectMember
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
@@ -169,11 +171,13 @@ fun ProjectDetailsScreen(
                 if (uiState.canInviteMembers) {
                   InvitePartnersCard(
                     inviteCode = details.inviteCode,
+                    inviteCodeExpiresAt = details.inviteCodeExpiresAt,
                     copiedCode = uiState.copiedCode,
                     showInviteEmailBox = uiState.showInviteEmailBox,
                     inviteEmail = uiState.inviteEmail,
                     inviteEmailError = uiState.inviteEmailError?.asString(),
                     inviteSentTo = uiState.inviteSentTo,
+                    invitePendingRegistration = uiState.invitePendingRegistration,
                     isSubmitting = uiState.isSubmittingAction,
                     onAction = onAction,
                   )
@@ -193,7 +197,9 @@ fun ProjectDetailsScreen(
                   details = details,
                   activeMembers = uiState.activeMembers,
                   invitedMembers = uiState.invitedMembers,
+                  pendingEmailInvites = uiState.pendingEmailInvites,
                   canInviteMembers = uiState.canInviteMembers,
+                  canCancelEmailInvites = uiState.canCancelEmailInvites,
                   removableMemberIds = uiState.removableMemberIds,
                   transferEligibleUserIds = uiState.transferEligibleUserIds,
                   onAction = onAction,
@@ -373,52 +379,64 @@ private fun MetadataMetric(
 @Composable
 private fun InvitePartnersCard(
   inviteCode: String,
+  inviteCodeExpiresAt: Instant?,
   copiedCode: Boolean,
   showInviteEmailBox: Boolean,
   inviteEmail: String,
   inviteEmailError: String?,
   inviteSentTo: String?,
+  invitePendingRegistration: Boolean,
   isSubmitting: Boolean,
   onAction: (ProjectDetailsAction) -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val codeTtlText = formatInviteTtl(inviteCodeExpiresAt)
 
   CoShareCard(modifier = Modifier.fillMaxWidth()) {
     Column(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = stringResource(R.string.details_invite_partners_header).uppercase(),
-          style = MaterialTheme.typography.labelSmall,
-          color = colors.textMuted,
-        )
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Text(
-            text = inviteCode,
-            style = CoShareTextStyles.monoCode,
-            color = colors.textPrimary,
+            text = stringResource(R.string.details_invite_partners_header).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted,
           )
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = inviteCode,
+              style = CoShareTextStyles.monoCode,
+              color = colors.textPrimary,
+            )
+            Text(
+              text = stringResource(R.string.details_new_code),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.project.primaryText,
+              modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(
+                  enabled = !isSubmitting,
+                  role = Role.Button,
+                  onClick = { onAction(ProjectDetailsAction.RefreshInviteCode) },
+                )
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            )
+          }
+        }
+        if (codeTtlText != null) {
           Text(
-            text = stringResource(R.string.details_new_code),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.project.primaryText,
-            modifier = Modifier
-              .clip(RoundedCornerShape(6.dp))
-              .clickable(
-                enabled = !isSubmitting,
-                role = Role.Button,
-                onClick = { onAction(ProjectDetailsAction.RefreshInviteCode) },
-              )
-              .padding(horizontal = 4.dp, vertical = 2.dp),
+            text = stringResource(R.string.details_invite_code_ttl, codeTtlText),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textSubtle,
           )
         }
       }
@@ -532,7 +550,14 @@ private fun InvitePartnersCard(
                 modifier = Modifier.size(14.dp),
               )
               Text(
-                text = stringResource(R.string.details_invite_queued, inviteSentTo),
+                text = stringResource(
+                  if (invitePendingRegistration) {
+                    R.string.details_invite_prereg_queued
+                  } else {
+                    R.string.details_invite_queued
+                  },
+                  inviteSentTo,
+                ),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.project.primaryText,
               )
@@ -656,7 +681,9 @@ private fun PartnersRosterCard(
   details: ProjectDetails,
   activeMembers: List<ProjectMember>,
   invitedMembers: List<ProjectMember>,
+  pendingEmailInvites: List<PendingEmailInvite>,
   canInviteMembers: Boolean,
+  canCancelEmailInvites: Boolean,
   removableMemberIds: Set<String>,
   transferEligibleUserIds: Set<String>,
   onAction: (ProjectDetailsAction) -> Unit,
@@ -861,23 +888,27 @@ private fun PartnersRosterCard(
       invitedMembers.forEach { invited ->
         CoShareDivider()
         val canCancel = invited.memberId in removableMemberIds
+        val ttlText = formatInviteTtl(invited.inviteExpiresAt)
+        val subtitleText = listOfNotNull(
+          invited.email?.takeIf { it.isNotBlank() },
+          ttlText,
+        ).joinToString(" · ")
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.Top,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          PartnerAvatar(
+            name = invited.fullName,
+            avatarUrl = invited.avatarUrl,
+            size = 30.dp,
+          )
+          Column(
             modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
           ) {
-            PartnerAvatar(
-              name = invited.fullName,
-              avatarUrl = invited.avatarUrl,
-              size = 30.dp,
-            )
             Column {
               Text(
                 text = invited.fullName,
@@ -886,9 +917,9 @@ private fun PartnersRosterCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
-              if (!invited.email.isNullOrBlank()) {
+              if (subtitleText.isNotEmpty()) {
                 Text(
-                  text = invited.email,
+                  text = subtitleText,
                   style = MaterialTheme.typography.labelMedium,
                   color = colors.textMuted,
                   maxLines = 1,
@@ -896,35 +927,112 @@ private fun PartnersRosterCard(
                 )
               }
             }
-          }
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            Surface(
-              shape = RoundedCornerShape(50),
-              color = colors.warningSoft,
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = colors.warningSoft,
+              ) {
+                Text(
+                  text = stringResource(R.string.details_invited_badge),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = colors.warning,
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+              }
+              if (canCancel) {
+                Text(
+                  text = stringResource(R.string.details_cancel_invite),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = colors.negative,
+                  modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(
+                      role = Role.Button,
+                      onClick = { onAction(ProjectDetailsAction.RequestRemoveMember(invited)) },
+                    )
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (pendingEmailInvites.isNotEmpty()) {
+      pendingEmailInvites.forEach { emailInvite ->
+        CoShareDivider()
+        val ttlText = formatInviteTtl(emailInvite.expiresAt)
+        val subtitleText = listOfNotNull(
+          emailInvite.roleName,
+          ttlText,
+        ).joinToString(" · ")
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.Top,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          PartnerAvatar(
+            name = emailInvite.email,
+            avatarUrl = null,
+            size = 30.dp,
+          )
+          Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Column {
               Text(
-                text = stringResource(R.string.details_invited_badge),
+                text = emailInvite.email,
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = subtitleText,
                 style = MaterialTheme.typography.labelMedium,
-                color = colors.warning,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
-            if (canCancel) {
-              Text(
-                text = stringResource(R.string.details_cancel_invite),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.negative,
-                modifier = Modifier
-                  .clip(RoundedCornerShape(6.dp))
-                  .clickable(
-                    role = Role.Button,
-                    onClick = { onAction(ProjectDetailsAction.RequestRemoveMember(invited)) },
-                  )
-                  .padding(horizontal = 4.dp, vertical = 2.dp),
-              )
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Surface(
+                shape = RoundedCornerShape(50),
+                color = colors.brandSoft,
+              ) {
+                Text(
+                  text = stringResource(R.string.details_awaiting_signup_badge),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = colors.brandPrimary,
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+              }
+              if (canCancelEmailInvites) {
+                Text(
+                  text = stringResource(R.string.details_cancel_invite),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = colors.negative,
+                  modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(
+                      role = Role.Button,
+                      onClick = { onAction(ProjectDetailsAction.RequestCancelEmailInvite(emailInvite)) },
+                    )
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+              }
             }
           }
         }
@@ -1041,6 +1149,12 @@ private fun ProjectDetailsConfirmDialog(
       title = stringResource(R.string.details_dialog_remove_title)
       body = stringResource(R.string.details_dialog_remove_body, dialog.member.fullName)
       confirmLabel = stringResource(R.string.details_dialog_confirm_remove)
+      destructive = true
+    }
+    is ProjectDetailsDialog.CancelEmailInvite -> {
+      title = stringResource(R.string.details_dialog_cancel_email_invite_title)
+      body = stringResource(R.string.details_dialog_cancel_email_invite_body, dialog.invite.email)
+      confirmLabel = stringResource(R.string.details_dialog_confirm_cancel_invite)
       destructive = true
     }
     is ProjectDetailsDialog.TransferOwnership -> {
@@ -1223,6 +1337,7 @@ private fun ProjectDetailsScreenPreview() {
           targetCapital = BigDecimal("100000"),
           targetEndDate = LocalDate.of(2027, 4, 30),
           inviteCode = "BGR-2026-X9",
+          inviteCodeExpiresAt = Instant.now().plusSeconds(6 * 86400),
           status = ProjectStatus.ACTIVE,
           createdBy = "u-1",
           myUserId = "u-1",
@@ -1235,6 +1350,15 @@ private fun ProjectDetailsScreenPreview() {
             ProjectPermissionKey.AUDIT_VIEW,
           ),
           members = members,
+          pendingEmailInvites = listOf(
+            PendingEmailInvite(
+              id = "ei-1",
+              email = "sadia@coshare.test",
+              roleName = "Partner",
+              expiresAt = Instant.now().plusSeconds(7 * 86400),
+              createdAt = Instant.now(),
+            ),
+          ),
           roles = listOf(
             ProjectRole("r-1", "Organizer", true, emptySet()),
             ProjectRole("r-2", "Partner", true, emptySet()),
@@ -1243,8 +1367,18 @@ private fun ProjectDetailsScreenPreview() {
         ),
         activeMembers = members.filter { it.status == MembershipStatus.ACTIVE },
         pendingRequests = members.filter { it.status == MembershipStatus.PENDING_APPROVAL },
+        pendingEmailInvites = listOf(
+          PendingEmailInvite(
+            id = "ei-1",
+            email = "sadia@coshare.test",
+            roleName = "Partner",
+            expiresAt = Instant.now().plusSeconds(7 * 86400),
+            createdAt = Instant.now(),
+          ),
+        ),
         canEditProject = true,
         canInviteMembers = true,
+        canCancelEmailInvites = true,
         canApproveRequests = true,
         canViewAuditLog = true,
         canArchiveProject = true,

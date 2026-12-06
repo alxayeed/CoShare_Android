@@ -106,6 +106,7 @@ fun PendingInviteDto.toEntity(json: Json): PendingInviteEntity =
     coverPhotoKey = coverPhotoKey,
     targetCapital = targetCapital,
     targetEndDate = targetEndDate,
+    expiresAtIso = expiresAt,
     memberCount = memberCount,
     partnersJson = json.encodeToString(ListSerializer(InvitePartnerDto.serializer()), partners),
   )
@@ -127,6 +128,7 @@ fun PendingInviteEntity.toDomain(json: Json): PendingInvite {
     targetEndDate = targetEndDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     memberCount = memberCount,
     partners = parsedPartners,
+    expiresAt = parseInstantOrNull(expiresAtIso),
   )
 }
 
@@ -143,6 +145,7 @@ fun PendingInviteDto.toDomain(): PendingInvite =
     targetEndDate = targetEndDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     memberCount = memberCount,
     partners = partners.map { it.toDomain() },
+    expiresAt = parseInstantOrNull(expiresAt),
   )
 
 fun PendingInvite.toInvitePreview(): InvitePreview =
@@ -158,6 +161,7 @@ fun PendingInvite.toInvitePreview(): InvitePreview =
     myMembershipStatus = MembershipStatus.INVITED,
     partners = partners,
     memberId = memberId,
+    expiresAt = expiresAt,
   )
 
 fun InvitePreviewDto.toDomain(): InvitePreview =
@@ -172,6 +176,7 @@ fun InvitePreviewDto.toDomain(): InvitePreview =
     targetEndDate = targetEndDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     myMembershipStatus = MembershipStatus.fromWire(myMembershipStatus),
     partners = partners.map { it.toDomain() },
+    inviteCodeExpiresAt = parseInstantOrNull(inviteCodeExpiresAt),
   )
 
 fun ProjectRowDto.toEditableDomain(): ProjectEditable =

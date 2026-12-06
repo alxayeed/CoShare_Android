@@ -257,6 +257,18 @@ class ProjectRepositoryImpl @Inject constructor(
       }
     }
 
+  override suspend fun cancelEmailInvite(
+    projectId: String,
+    emailInviteId: String,
+  ): AppResult<Unit> =
+    safeCall(json) {
+      remoteDataSource.cancelEmailInvite(projectId = projectId, emailInviteId = emailInviteId)
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshProjectDetails(projectId)
+      }
+    }
+
   override suspend fun transferOwnership(
     projectId: String,
     newOwnerUserId: String,

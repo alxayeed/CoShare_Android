@@ -23,6 +23,8 @@ data class PendingInviteEntity(
   val targetCapital: String?,
   @ColumnInfo(name = "target_end_date")
   val targetEndDate: String?,
+  @ColumnInfo(name = "expires_at_iso")
+  val expiresAtIso: String? = null,
   @ColumnInfo(name = "member_count")
   val memberCount: Int,
   @ColumnInfo(name = "partners_json")

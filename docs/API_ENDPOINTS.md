@@ -47,15 +47,16 @@ Complete inventory of every HTTP endpoint, pre-signed Storage URL call, and Supa
 
 | Method | Path | Auth | Request Payload / Query | Response | Notes |
 |---|---|---|---|---|---|
-| `GET` | `/v1/projects` | Bearer JWT | — | `ProjectsOverviewDto` | Home portfolio net position, active/archived projects, and pending invites. |
-| `POST` | `/v1/projects` | Bearer JWT | `{ name, description?, project_type?, currency?, color_hex?, cover_photo_key?, target_capital?, target_end_date? }` | `201` `CreateProjectResponseDto` | Creates project + owner membership + default roles (`create_project` RPC). |
-| `GET` | `/v1/projects/{projectId}` | Bearer JWT | — | `ProjectDetailsDto` / `ProjectRowDto` | Returns full project details, members, roles, permissions (`get_project_details` RPC). |
+| `GET` | `/v1/projects` | Bearer JWT | — | `ProjectsOverviewDto` | Home portfolio net position, active/archived projects, and non-expired `pending_invites` (including auto-claimed pre-registration email invites) with `expires_at`. |
+| `POST` | `/v1/projects` | Bearer JWT | `{ name, description?, project_type?, currency?, color_hex?, cover_photo_key?, target_capital?, target_end_date? }` | `201` `CreateProjectResponseDto` | Creates project + owner membership + default roles (`create_project` RPC, 7-day `invite_code_expires_at`). |
+| `GET` | `/v1/projects/{projectId}` | Bearer JWT | — | `ProjectDetailsDto` / `ProjectRowDto` | Returns full project details, `invite_code_expires_at`, members (with `invite_expires_at`), pending `email_invites`, roles, permissions (`get_project_details` RPC). |
 | `PATCH` | `/v1/projects/{projectId}` | Bearer JWT | `{ name?, description?, color_hex?, cover_photo_key?, target_capital?, target_end_date? }` | `ProjectRowDto` | Updates project metadata and theme swatch/cover (`update_project` RPC). |
-| `GET` | `/v1/projects/invite-preview/{inviteCode}` | Bearer JWT | Path: URL-encoded `inviteCode` | `InvitePreviewDto` | Preview before joining a venture via invite link/code. |
-| `POST` | `/v1/projects/join/{inviteCode}` | Bearer JWT | Path: URL-encoded `inviteCode` | `JoinProjectResponseDto` | Joins venture using code (`join_project_by_code` RPC). |
-| `POST` | `/v1/projects/{projectId}/invites` | Bearer JWT | `{ email?, refresh_code? }` | `CreateInviteResponseDto` | Invites partner by email and/or rotates shareable invite code. |
-| `POST` | `/v1/projects/{projectId}/members/{memberId}/respond` | Bearer JWT | `{ accept }` | `204 No Content` | Accepts or declines a pending project invitation. |
-| `DELETE` | `/v1/projects/{projectId}/members/{memberId}` | Bearer JWT | — | `204 No Content` | Removes a partner (owner/governor) or leaves the project (self). |
+| `GET` | `/v1/projects/invite-preview/{inviteCode}` | Bearer JWT | Path: URL-encoded `inviteCode` | `InvitePreviewDto` | Preview before joining a venture via invite link/code; enforces 7-day `invite_code_expires_at` (`410`/`400` on expired code). |
+| `POST` | `/v1/projects/join/{inviteCode}` | Bearer JWT | Path: URL-encoded `inviteCode` | `JoinProjectResponseDto` | Joins venture using non-expired code (`join_project_by_code` RPC). |
+| `POST` | `/v1/projects/{projectId}/invites` | Bearer JWT | `{ email?, refresh_code? }` | `CreateInviteResponseDto` | Invites registered users directly or queues a 7-day pre-registration email invite (`pending_registration: true, email_invite_id, expires_at`) and/or refreshes invite code (7-day TTL). |
+| `DELETE` | `/v1/projects/{projectId}/email-invites/{inviteId}` | Bearer JWT | — | `204 No Content` | Cancels a pending pre-registration email invite (`cancel_email_invite` RPC). |
+| `POST` | `/v1/projects/{projectId}/members/{memberId}/respond` | Bearer JWT | `{ accept }` | `204 No Content` | Accepts or declines a non-expired pending project invitation (`respond_to_membership` RPC). |
+| `DELETE` | `/v1/projects/{projectId}/members/{memberId}` | Bearer JWT | — | `204 No Content` | Removes a partner (owner/governor), cancels a pending member invite, or leaves the project (self). |
 | `POST` | `/v1/projects/{projectId}/transfer-ownership` | Bearer JWT | `{ new_owner_user_id }` | `204 No Content` | Transfers project ownership to an active partner. |
 | `POST` | `/v1/projects/{projectId}/archive` | Bearer JWT | Empty | `204 No Content` | Archives the project (`archive_project` RPC). |
 | `GET` | `/v1/projects/{projectId}/audit-logs` | Bearer JWT | Query: `limit`, `offset` | `List<AuditLogDto>` | Paginated immutable audit log feed for governance actions. |

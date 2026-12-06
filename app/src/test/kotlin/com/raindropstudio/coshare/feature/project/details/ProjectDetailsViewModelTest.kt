@@ -8,6 +8,7 @@ import com.raindropstudio.coshare.domain.model.CreatedProjectResult
 import com.raindropstudio.coshare.domain.model.InvitePreview
 import com.raindropstudio.coshare.domain.model.JoinProjectResult
 import com.raindropstudio.coshare.domain.model.MembershipStatus
+import com.raindropstudio.coshare.domain.model.PendingEmailInvite
 import com.raindropstudio.coshare.domain.model.PermissionInfo
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectEditable
@@ -21,6 +22,7 @@ import com.raindropstudio.coshare.domain.model.ProjectsDashboard
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -67,6 +69,7 @@ class ProjectDetailsViewModelTest {
     assertFalse(state.isLoading)
     assertTrue(state.canEditProject)
     assertTrue(state.canInviteMembers)
+    assertTrue(state.canCancelEmailInvites)
     assertTrue(state.canApproveRequests)
     assertTrue(state.canViewAuditLog)
     assertTrue(state.canArchiveProject)
@@ -74,6 +77,7 @@ class ProjectDetailsViewModelTest {
     assertEquals(2, state.activeMembers.size)
     assertEquals(1, state.pendingRequests.size)
     assertEquals(1, state.invitedMembers.size)
+    assertEquals(1, state.pendingEmailInvites.size)
     assertEquals(setOf("m-2", "m-4"), state.removableMemberIds)
     assertEquals(setOf("u-2"), state.transferEligibleUserIds)
   }
@@ -110,7 +114,15 @@ class ProjectDetailsViewModelTest {
     viewModel.onAction(ProjectDetailsAction.SubmitEmailInvite)
     assertNull(viewModel.uiState.value.inviteEmailError)
     assertEquals("rahim@coshare.test", viewModel.uiState.value.inviteSentTo)
+    assertFalse(viewModel.uiState.value.invitePendingRegistration)
     assertEquals("rahim@coshare.test", repo.lastInvitedEmail)
+
+    repo.nextInvitePendingRegistration = true
+    viewModel.onAction(ProjectDetailsAction.ToggleInviteEmailBox)
+    viewModel.onAction(ProjectDetailsAction.InviteEmailChanged("future@coshare.test"))
+    viewModel.onAction(ProjectDetailsAction.SubmitEmailInvite)
+    assertEquals("future@coshare.test", viewModel.uiState.value.inviteSentTo)
+    assertTrue(viewModel.uiState.value.invitePendingRegistration)
   }
 
   @Test
@@ -152,6 +164,21 @@ class ProjectDetailsViewModelTest {
     assertTrue(viewModel.uiState.value.copiedCode)
   }
 
+  @Test
+  fun cancelPendingEmailInvite_confirmsDialogAndDelegatesToRepository() = runTest {
+    val repo = FakeDetailsProjectRepository(sampleDetails(asOrganizer = true))
+    val viewModel = ProjectDetailsViewModel(repo, checkPermission)
+    viewModel.load("p-1")
+
+    val pendingEmail = viewModel.uiState.value.pendingEmailInvites.single()
+    viewModel.onAction(ProjectDetailsAction.RequestCancelEmailInvite(pendingEmail))
+    assertTrue(viewModel.uiState.value.pendingConfirmDialog is ProjectDetailsDialog.CancelEmailInvite)
+
+    viewModel.onAction(ProjectDetailsAction.ConfirmDialog)
+    assertEquals("p-1" to "ei-1", repo.lastCancelledEmailInviteCall)
+    assertTrue(viewModel.events.first() is ProjectDetailsEvent.ShowMessage)
+  }
+
   private fun sampleDetails(asOrganizer: Boolean): ProjectDetails {
     val orgPerms = setOf(
       ProjectPermissionKey.PROJECT_UPDATE,
@@ -183,6 +210,15 @@ class ProjectDetailsViewModelTest {
         ProjectMember("m-3", "u-3", "Nabil Hasan", null, null, "r-2", "Partner", MembershipStatus.PENDING_APPROVAL, null),
         ProjectMember("m-4", "u-4", "Karim Mia", "karim@coshare.test", null, "r-2", "Partner", MembershipStatus.INVITED, null),
       ),
+      pendingEmailInvites = listOf(
+        PendingEmailInvite(
+          id = "ei-1",
+          email = "unregistered@coshare.test",
+          roleName = "Partner",
+          expiresAt = Instant.parse("2026-12-13T10:00:00Z"),
+          createdAt = Instant.parse("2026-12-06T10:00:00Z"),
+        ),
+      ),
       roles = listOf(
         ProjectRole("r-1", "Organizer", true, orgPerms),
         ProjectRole("r-2", "Partner", true, partnerPerms),
@@ -199,8 +235,10 @@ class ProjectDetailsViewModelTest {
   ) : ProjectRepository {
     private val detailsFlow = MutableStateFlow<ProjectDetails?>(initialDetails)
     var lastInvitedEmail: String? = null
+    var nextInvitePendingRegistration: Boolean = false
     var lastRespondCall: Triple<String, String, Boolean>? = null
     var lastRemovedCall: Pair<String, String>? = null
+    var lastCancelledEmailInviteCall: Pair<String, String>? = null
 
     override fun observeDashboard(): Flow<ProjectsDashboard> = emptyFlow()
     override fun observeProjectOverview(projectId: String): Flow<ProjectOverview?> = emptyFlow()
@@ -235,7 +273,14 @@ class ProjectDetailsViewModelTest {
       refreshCode: Boolean,
     ): AppResult<ProjectInviteResult> {
       lastInvitedEmail = email
-      return AppResult.Success(ProjectInviteResult(inviteCode = "CSH-BOGRA1", invitedUserId = "u-9"))
+      return AppResult.Success(
+        ProjectInviteResult(
+          inviteCode = "CSH-BOGRA1",
+          invitedUserId = if (nextInvitePendingRegistration) null else "u-9",
+          pendingRegistration = nextInvitePendingRegistration,
+          emailInviteId = if (nextInvitePendingRegistration) "ei-new" else null,
+        ),
+      )
     }
 
     override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean): AppResult<Unit> {
@@ -245,6 +290,11 @@ class ProjectDetailsViewModelTest {
 
     override suspend fun removeOrLeaveMember(projectId: String, memberId: String): AppResult<Unit> {
       lastRemovedCall = projectId to memberId
+      return AppResult.Success(Unit)
+    }
+
+    override suspend fun cancelEmailInvite(projectId: String, emailInviteId: String): AppResult<Unit> {
+      lastCancelledEmailInviteCall = projectId to emailInviteId
       return AppResult.Success(Unit)
     }
 
