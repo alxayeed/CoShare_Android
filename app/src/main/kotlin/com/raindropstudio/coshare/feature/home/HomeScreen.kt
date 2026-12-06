@@ -68,6 +68,7 @@ import com.raindropstudio.coshare.core.ui.component.MoneyTone
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.domain.model.InvitePartner
@@ -75,6 +76,7 @@ import com.raindropstudio.coshare.domain.model.PendingInvite
 import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectStatus
 import java.math.BigDecimal
+import java.time.Instant
 import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -336,8 +338,15 @@ private fun InviteAttentionBanner(
             color = colors.brandPrimary,
           )
         }
+        val ttlText = formatInviteTtl(invite.expiresAt)
+        val badgeText = when {
+          totalCount > 1 && ttlText != null -> "$totalCount · $ttlText"
+          totalCount > 1 -> "$totalCount"
+          ttlText != null -> ttlText
+          else -> stringResource(R.string.home_invite_pending_badge)
+        }
         Text(
-          text = if (totalCount > 1) "$totalCount" else stringResource(R.string.home_invite_pending_badge),
+          text = badgeText,
           style = MaterialTheme.typography.labelMedium,
           color = colors.textMuted,
         )
@@ -807,6 +816,7 @@ private fun HomeScreenPreview() {
             partners = listOf(
               InvitePartner("u-2", "Rahim Uddin", null, "Organizer"),
             ),
+            expiresAt = Instant.now().plusSeconds(6 * 86400),
           ),
         ),
         projects = listOf(

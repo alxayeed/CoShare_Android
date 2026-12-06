@@ -17,6 +17,16 @@ data class ProjectMemberDto(
   @SerialName("role_name") val roleName: String = "Partner",
   val status: String = "active",
   @SerialName("joined_at") val joinedAt: String? = null,
+  @SerialName("invite_expires_at") val inviteExpiresAt: String? = null,
+)
+
+@Serializable
+data class PendingEmailInviteDto(
+  val id: String,
+  val email: String,
+  @SerialName("role_name") val roleName: String = "Partner",
+  @SerialName("expires_at") val expiresAt: String,
+  @SerialName("created_at") val createdAt: String,
 )
 
 @Serializable
@@ -47,11 +57,13 @@ data class ProjectDetailsDto(
   @SerialName("target_capital") val targetCapital: String? = null,
   @SerialName("target_end_date") val targetEndDate: String? = null,
   @SerialName("invite_code") val inviteCode: String = "",
+  @SerialName("invite_code_expires_at") val inviteCodeExpiresAt: String? = null,
   val status: String = "active",
   @SerialName("created_by") val createdBy: String = "",
   @SerialName("my_user_id") val myUserId: String = "",
   @SerialName("my_permissions") val myPermissions: List<String> = emptyList(),
   val members: List<ProjectMemberDto> = emptyList(),
+  @SerialName("email_invites") val emailInvites: List<PendingEmailInviteDto> = emptyList(),
   val roles: List<ProjectRoleDto> = emptyList(),
   @SerialName("all_permissions") val allPermissions: List<PermissionInfoDto> = emptyList(),
 )
@@ -65,7 +77,11 @@ data class CreateInviteRequest(
 @Serializable
 data class CreateInviteResponseDto(
   @SerialName("invite_code") val inviteCode: String,
+  @SerialName("invite_code_expires_at") val inviteCodeExpiresAt: String? = null,
   @SerialName("invited_user_id") val invitedUserId: String? = null,
+  @SerialName("pending_registration") val pendingRegistration: Boolean = false,
+  @SerialName("email_invite_id") val emailInviteId: String? = null,
+  @SerialName("expires_at") val expiresAt: String? = null,
 )
 
 @Serializable

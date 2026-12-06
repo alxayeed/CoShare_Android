@@ -54,6 +54,7 @@ data class PendingInviteDto(
   @Serializable(with = NullableDecimalStringSerializer::class)
   @SerialName("target_capital") val targetCapital: String? = null,
   @SerialName("target_end_date") val targetEndDate: String? = null,
+  @SerialName("expires_at") val expiresAt: String? = null,
   @SerialName("member_count") val memberCount: Int = 1,
   val partners: List<InvitePartnerDto> = emptyList(),
 )
@@ -69,6 +70,7 @@ data class InvitePreviewDto(
   @Serializable(with = NullableDecimalStringSerializer::class)
   @SerialName("target_capital") val targetCapital: String? = null,
   @SerialName("target_end_date") val targetEndDate: String? = null,
+  @SerialName("invite_code_expires_at") val inviteCodeExpiresAt: String? = null,
   @SerialName("my_membership_status") val myMembershipStatus: String? = null,
   val partners: List<InvitePartnerDto> = emptyList(),
 )

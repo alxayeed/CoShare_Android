@@ -1,6 +1,7 @@
 package com.raindropstudio.coshare.domain.model
 
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 
 enum class ProjectStatus {
@@ -58,6 +59,7 @@ data class PendingInvite(
   val targetEndDate: LocalDate?,
   val memberCount: Int,
   val partners: List<InvitePartner>,
+  val expiresAt: Instant? = null,
 )
 
 data class ProjectsDashboard(
@@ -78,6 +80,8 @@ data class InvitePreview(
   val myMembershipStatus: MembershipStatus?,
   val partners: List<InvitePartner>,
   val memberId: String? = null,
+  val inviteCodeExpiresAt: Instant? = null,
+  val expiresAt: Instant? = null,
 )
 
 data class ProjectEditable(

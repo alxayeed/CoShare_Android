@@ -51,6 +51,8 @@ interface ProjectRemoteDataSource {
 
   suspend fun removeOrLeaveMember(projectId: String, memberId: String)
 
+  suspend fun cancelEmailInvite(projectId: String, emailInviteId: String)
+
   suspend fun transferOwnership(projectId: String, newOwnerUserId: String)
 
   suspend fun archiveProject(projectId: String)
@@ -119,6 +121,10 @@ class CoShareProjectRemoteDataSource @Inject constructor(
 
   override suspend fun removeOrLeaveMember(projectId: String, memberId: String) {
     apiClient.deleteUnit("/v1/projects/$projectId/members/$memberId")
+  }
+
+  override suspend fun cancelEmailInvite(projectId: String, emailInviteId: String) {
+    apiClient.deleteUnit("/v1/projects/$projectId/email-invites/$emailInviteId")
   }
 
   override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) {

@@ -4,6 +4,7 @@ import com.raindropstudio.coshare.data.local.db.entity.ProjectDetailsEntity
 import com.raindropstudio.coshare.data.local.db.entity.ProjectMemberEntity
 import com.raindropstudio.coshare.data.remote.dto.AuditLogDto
 import com.raindropstudio.coshare.data.remote.dto.CreateInviteResponseDto
+import com.raindropstudio.coshare.data.remote.dto.PendingEmailInviteDto
 import com.raindropstudio.coshare.data.remote.dto.PermissionInfoDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectCapitalSummaryDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectDetailsDto
@@ -12,6 +13,7 @@ import com.raindropstudio.coshare.data.remote.dto.ProjectRoleDto
 import com.raindropstudio.coshare.domain.model.AuditLogItem
 import com.raindropstudio.coshare.domain.model.MembershipStatus
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
+import com.raindropstudio.coshare.domain.model.PendingEmailInvite
 import com.raindropstudio.coshare.domain.model.PermissionInfo
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectInviteResult
@@ -40,10 +42,12 @@ fun ProjectDetailsDto.toDetailsEntity(json: Json, syncedAtMs: Long): ProjectDeta
     targetCapital = targetCapital,
     targetEndDate = targetEndDate,
     inviteCode = inviteCode,
+    inviteCodeExpiresAtIso = inviteCodeExpiresAt,
     status = status,
     createdBy = createdBy,
     myUserId = myUserId,
     myPermissionsJson = json.encodeToString(ListSerializer(String.serializer()), myPermissions),
+    emailInvitesJson = json.encodeToString(ListSerializer(PendingEmailInviteDto.serializer()), emailInvites),
     rolesJson = json.encodeToString(ListSerializer(ProjectRoleDto.serializer()), roles),
     allPermissionsJson = json.encodeToString(ListSerializer(PermissionInfoDto.serializer()), allPermissions),
     updatedAtEpochMs = syncedAtMs,
@@ -75,6 +79,7 @@ fun ProjectDetailsDto.toMemberEntities(
       roleName = member.roleName,
       status = member.status,
       joinedAtIso = member.joinedAt,
+      inviteExpiresAtIso = member.inviteExpiresAt,
       capital = capStr,
       sharePercent = sharePct,
       sortOrder = index,
@@ -95,6 +100,9 @@ fun ProjectDetailsEntity.toDomain(
   val parsedAllPerms = runCatching {
     json.decodeFromString(ListSerializer(PermissionInfoDto.serializer()), allPermissionsJson).map { it.toDomain() }
   }.getOrDefault(emptyList())
+  val parsedEmailInvites = runCatching {
+    json.decodeFromString(ListSerializer(PendingEmailInviteDto.serializer()), emailInvitesJson).map { it.toDomain() }
+  }.getOrDefault(emptyList())
 
   return ProjectDetails(
     id = projectId,
@@ -107,6 +115,7 @@ fun ProjectDetailsEntity.toDomain(
     targetCapital = MoneyFormatter.parseOrNull(targetCapital),
     targetEndDate = targetEndDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     inviteCode = inviteCode,
+    inviteCodeExpiresAt = parseInstantOrNull(inviteCodeExpiresAtIso),
     status = if (status.equals("archived", ignoreCase = true)) {
       ProjectStatus.ARCHIVED
     } else {
@@ -116,6 +125,7 @@ fun ProjectDetailsEntity.toDomain(
     myUserId = myUserId,
     myPermissions = parsedPerms,
     members = members.map { it.toDomain() },
+    pendingEmailInvites = parsedEmailInvites,
     roles = parsedRoles,
     allPermissions = parsedAllPerms,
   )
@@ -137,6 +147,7 @@ fun ProjectDetailsDto.toDomain(
     targetCapital = MoneyFormatter.parseOrNull(targetCapital),
     targetEndDate = targetEndDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     inviteCode = inviteCode,
+    inviteCodeExpiresAt = parseInstantOrNull(inviteCodeExpiresAt),
     status = if (status.equals("archived", ignoreCase = true)) {
       ProjectStatus.ARCHIVED
     } else {
@@ -154,6 +165,7 @@ fun ProjectDetailsDto.toDomain(
       }
       member.toDomain(capital = capDec, sharePercent = sharePct)
     },
+    pendingEmailInvites = emailInvites.map { it.toDomain() },
     roles = roles.map { it.toDomain() },
     allPermissions = allPermissions.map { it.toDomain() },
   )
@@ -172,6 +184,7 @@ fun ProjectMemberDto.toDomain(
   roleName = roleName,
   status = MembershipStatus.fromWire(status) ?: MembershipStatus.ACTIVE,
   joinedAt = parseInstantOrNull(joinedAt),
+  inviteExpiresAt = parseInstantOrNull(inviteExpiresAt),
   capital = capital,
   sharePercent = sharePercent,
 )
@@ -187,8 +200,18 @@ fun ProjectMemberEntity.toDomain(): ProjectMember =
     roleName = roleName,
     status = MembershipStatus.fromWire(status) ?: MembershipStatus.ACTIVE,
     joinedAt = parseInstantOrNull(joinedAtIso),
+    inviteExpiresAt = parseInstantOrNull(inviteExpiresAtIso),
     capital = MoneyFormatter.parseOrNull(capital),
     sharePercent = MoneyFormatter.parseOrNull(sharePercent),
+  )
+
+fun PendingEmailInviteDto.toDomain(): PendingEmailInvite =
+  PendingEmailInvite(
+    id = id,
+    email = email,
+    roleName = roleName,
+    expiresAt = parseInstantOrNull(expiresAt) ?: Instant.EPOCH,
+    createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
   )
 
 fun ProjectRoleDto.toDomain(): ProjectRole =
@@ -210,6 +233,10 @@ fun CreateInviteResponseDto.toDomain(): ProjectInviteResult =
   ProjectInviteResult(
     inviteCode = inviteCode,
     invitedUserId = invitedUserId,
+    inviteCodeExpiresAt = parseInstantOrNull(inviteCodeExpiresAt),
+    pendingRegistration = pendingRegistration,
+    emailInviteId = emailInviteId,
+    expiresAt = parseInstantOrNull(expiresAt),
   )
 
 fun AuditLogDto.toDomain(): AuditLogItem =

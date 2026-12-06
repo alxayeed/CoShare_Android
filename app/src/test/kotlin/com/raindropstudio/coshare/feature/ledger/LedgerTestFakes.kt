@@ -215,6 +215,9 @@ internal class FakeLedgerProjectRepo(
   override suspend fun removeOrLeaveMember(projectId: String, memberId: String): AppResult<Unit> =
     AppResult.Success(Unit)
 
+  override suspend fun cancelEmailInvite(projectId: String, emailInviteId: String): AppResult<Unit> =
+    AppResult.Success(Unit)
+
   override suspend fun transferOwnership(projectId: String, newOwnerUserId: String): AppResult<Unit> =
     AppResult.Success(Unit)
 
@@ -334,8 +337,8 @@ internal fun sampleProjectDetails(
   myUserId = myUserId,
   myPermissions = permissions,
   members = listOf(
-    ProjectMember("m-1", "u-1", "Tanvir Rahman", null, null, "r-1", if (isOrganizer) "Organizer" else "Partner", MembershipStatus.ACTIVE, Instant.EPOCH, BigDecimal("21500"), BigDecimal("53.75")),
-    ProjectMember("m-2", "u-2", "Rahim Uddin", null, null, "r-2", "Partner", MembershipStatus.ACTIVE, Instant.EPOCH, BigDecimal("18500"), BigDecimal("46.25")),
+    ProjectMember("m-1", "u-1", "Tanvir Rahman", null, null, "r-1", if (isOrganizer) "Organizer" else "Partner", MembershipStatus.ACTIVE, Instant.EPOCH, capital = BigDecimal("21500"), sharePercent = BigDecimal("53.75")),
+    ProjectMember("m-2", "u-2", "Rahim Uddin", null, null, "r-2", "Partner", MembershipStatus.ACTIVE, Instant.EPOCH, capital = BigDecimal("18500"), sharePercent = BigDecimal("46.25")),
   ),
   roles = emptyList(),
   allPermissions = emptyList(),

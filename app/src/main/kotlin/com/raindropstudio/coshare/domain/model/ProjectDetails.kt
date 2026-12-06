@@ -32,8 +32,17 @@ data class ProjectMember(
   val roleName: String,
   val status: MembershipStatus,
   val joinedAt: Instant?,
+  val inviteExpiresAt: Instant? = null,
   val capital: BigDecimal? = null,
   val sharePercent: BigDecimal? = null,
+)
+
+data class PendingEmailInvite(
+  val id: String,
+  val email: String,
+  val roleName: String,
+  val expiresAt: Instant,
+  val createdAt: Instant,
 )
 
 data class ProjectRole(
@@ -60,11 +69,13 @@ data class ProjectDetails(
   val targetCapital: BigDecimal?,
   val targetEndDate: LocalDate?,
   val inviteCode: String,
+  val inviteCodeExpiresAt: Instant? = null,
   val status: ProjectStatus,
   val createdBy: String,
   val myUserId: String,
   val myPermissions: Set<String>,
   val members: List<ProjectMember>,
+  val pendingEmailInvites: List<PendingEmailInvite> = emptyList(),
   val roles: List<ProjectRole>,
   val allPermissions: List<PermissionInfo>,
 ) {
@@ -78,6 +89,10 @@ data class ProjectDetails(
 data class ProjectInviteResult(
   val inviteCode: String,
   val invitedUserId: String?,
+  val inviteCodeExpiresAt: Instant? = null,
+  val pendingRegistration: Boolean = false,
+  val emailInviteId: String? = null,
+  val expiresAt: Instant? = null,
 )
 
 data class AuditLogItem(

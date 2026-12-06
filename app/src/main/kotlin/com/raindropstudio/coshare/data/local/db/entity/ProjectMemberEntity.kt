@@ -29,6 +29,8 @@ data class ProjectMemberEntity(
   val status: String,
   @ColumnInfo(name = "joined_at_iso")
   val joinedAtIso: String?,
+  @ColumnInfo(name = "invite_expires_at_iso")
+  val inviteExpiresAtIso: String? = null,
   val capital: String?,
   @ColumnInfo(name = "share_percent")
   val sharePercent: String?,

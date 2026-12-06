@@ -60,6 +60,11 @@ interface ProjectRepository {
     memberId: String,
   ): AppResult<Unit>
 
+  suspend fun cancelEmailInvite(
+    projectId: String,
+    emailInviteId: String,
+  ): AppResult<Unit>
+
   suspend fun transferOwnership(
     projectId: String,
     newOwnerUserId: String,

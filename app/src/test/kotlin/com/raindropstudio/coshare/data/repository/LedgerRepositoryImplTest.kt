@@ -401,6 +401,7 @@ class LedgerRepositoryImplTest {
     override suspend fun createInvite(projectId: String, request: CreateInviteRequest): CreateInviteResponseDto = CreateInviteResponseDto("C")
     override suspend fun respondToMembership(projectId: String, memberId: String, accept: Boolean) = Unit
     override suspend fun removeOrLeaveMember(projectId: String, memberId: String) = Unit
+    override suspend fun cancelEmailInvite(projectId: String, emailInviteId: String) = Unit
     override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) = Unit
     override suspend fun archiveProject(projectId: String) = Unit
     override suspend fun getAuditLogs(projectId: String, limit: Int, offset: Int): List<AuditLogDto> = emptyList()

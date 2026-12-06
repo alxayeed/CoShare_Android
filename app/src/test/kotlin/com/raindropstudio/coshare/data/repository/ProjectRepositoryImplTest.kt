@@ -14,6 +14,7 @@ import com.raindropstudio.coshare.data.remote.dto.CreateProjectResponseDto
 import com.raindropstudio.coshare.data.remote.dto.InvitePartnerDto
 import com.raindropstudio.coshare.data.remote.dto.InvitePreviewDto
 import com.raindropstudio.coshare.data.remote.dto.JoinProjectResponseDto
+import com.raindropstudio.coshare.data.remote.dto.PendingEmailInviteDto
 import com.raindropstudio.coshare.data.remote.dto.PendingInviteDto
 import com.raindropstudio.coshare.data.remote.dto.PermissionInfoDto
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadResponseDto
@@ -67,6 +68,7 @@ class ProjectRepositoryImplTest {
     assertEquals("Bogra Agro Batch 01", dashboard.projects.single().name)
     assertEquals(1, dashboard.pendingInvites.size)
     assertEquals("Gazipur Dairy Pool", dashboard.pendingInvites.single().projectName)
+    assertEquals(java.time.Instant.parse("2026-12-13T10:00:00Z"), dashboard.pendingInvites.single().expiresAt)
   }
 
   @Test
@@ -80,6 +82,9 @@ class ProjectRepositoryImplTest {
 
     val details = repo.observeProjectDetails("p-1").first()!!
     assertEquals("CSH-BOGRA1", details.inviteCode)
+    assertEquals(java.time.Instant.parse("2026-12-13T10:00:00Z"), details.inviteCodeExpiresAt)
+    assertEquals(1, details.pendingEmailInvites.size)
+    assertEquals("newpartner@coshare.test", details.pendingEmailInvites.single().email)
     assertTrue(details.myPermissions.contains(ProjectPermissionKey.MEMBER_INVITE))
     assertEquals(2, details.members.size)
     assertEquals(BigDecimal("60000.00"), details.members[0].capital)
@@ -129,6 +134,29 @@ class ProjectRepositoryImplTest {
 
     val dashboard = repo.observeDashboard().first()
     assertTrue(dashboard.projects.any { it.name == "Mango Season 2026" })
+  }
+
+  @Test
+  fun createInvite_preRegistrationAndCancelEmailInvite_updatesCachedDetails() = runTest {
+    val dao = FakeProjectDao()
+    val remote = FakeProjectRemoteDataSource()
+    val repo = ProjectRepositoryImpl(dao, remote, json)
+
+    val inviteResult = repo.createInvite(projectId = "p-1", email = "prereg@coshare.test")
+    assertTrue(inviteResult is AppResult.Success)
+    val data = (inviteResult as AppResult.Success).data
+    assertTrue(data.pendingRegistration)
+    assertEquals("ei-new", data.emailInviteId)
+    assertEquals(java.time.Instant.parse("2026-12-13T10:00:00Z"), data.expiresAt)
+
+    val detailsBeforeCancel = repo.observeProjectDetails("p-1").first()!!
+    assertEquals(2, detailsBeforeCancel.pendingEmailInvites.size)
+
+    val cancelResult = repo.cancelEmailInvite(projectId = "p-1", emailInviteId = "ei-new")
+    assertTrue(cancelResult is AppResult.Success)
+
+    val detailsAfterCancel = repo.observeProjectDetails("p-1").first()!!
+    assertEquals(1, detailsAfterCancel.pendingEmailInvites.size)
   }
 
   private class FakeProjectDao : ProjectDao {
@@ -222,6 +250,16 @@ class ProjectRepositoryImplTest {
         colorHex = "#0D9488",
         memberCount = 5,
         partners = listOf(InvitePartnerDto("u-2", "Rahim Uddin", roleName = "Organizer")),
+        expiresAt = "2026-12-13T10:00:00Z",
+      ),
+    )
+    private val emailInvites = mutableListOf(
+      PendingEmailInviteDto(
+        id = "ei-1",
+        email = "newpartner@coshare.test",
+        roleName = "Partner",
+        expiresAt = "2026-12-13T10:00:00Z",
+        createdAt = "2026-12-06T10:00:00Z",
       ),
     )
 
@@ -240,12 +278,14 @@ class ProjectRepositoryImplTest {
       id = projectId,
       name = "Bogra Agro Batch 01",
       inviteCode = "CSH-BOGRA1",
+      inviteCodeExpiresAt = "2026-12-13T10:00:00Z",
       myUserId = "u-1",
       myPermissions = listOf("project:update", "member:invite", "audit:view"),
       members = listOf(
         ProjectMemberDto("m-1", "u-1", "Tanvir Rahman", "tanvir@coshare.test", null, "r-1", "Organizer", "active", "2026-11-12T10:00:00Z"),
         ProjectMemberDto("m-2", "u-2", "Rahim Uddin", "rahim@coshare.test", null, "r-2", "Partner", "active", "2026-11-12T12:00:00Z"),
       ),
+      emailInvites = emailInvites.toList(),
       roles = listOf(
         ProjectRoleDto("r-1", "Organizer", true, listOf("project:update", "member:invite", "audit:view")),
         ProjectRoleDto("r-2", "Partner", true, listOf("audit:view")),
@@ -299,8 +339,30 @@ class ProjectRepositoryImplTest {
         memberId = "m-joined",
       )
 
-    override suspend fun createInvite(projectId: String, request: CreateInviteRequest) =
-      CreateInviteResponseDto(inviteCode = "CSH-BOGRA1", invitedUserId = "u-3")
+    override suspend fun createInvite(projectId: String, request: CreateInviteRequest): CreateInviteResponseDto {
+      val email = request.email
+      return if (email != null && email == "prereg@coshare.test") {
+        emailInvites.add(
+          PendingEmailInviteDto(
+            id = "ei-new",
+            email = email,
+            roleName = "Partner",
+            expiresAt = "2026-12-13T10:00:00Z",
+            createdAt = "2026-12-06T10:00:00Z",
+          ),
+        )
+        CreateInviteResponseDto(
+          inviteCode = "CSH-BOGRA1",
+          inviteCodeExpiresAt = "2026-12-13T10:00:00Z",
+          invitedUserId = null,
+          pendingRegistration = true,
+          emailInviteId = "ei-new",
+          expiresAt = "2026-12-13T10:00:00Z",
+        )
+      } else {
+        CreateInviteResponseDto(inviteCode = "CSH-BOGRA1", invitedUserId = "u-3")
+      }
+    }
 
     override suspend fun respondToMembership(projectId: String, memberId: String, accept: Boolean) {
       inviteList.removeAll { it.memberId == memberId }
@@ -321,6 +383,9 @@ class ProjectRepositoryImplTest {
     }
 
     override suspend fun removeOrLeaveMember(projectId: String, memberId: String) = Unit
+    override suspend fun cancelEmailInvite(projectId: String, emailInviteId: String) {
+      emailInvites.removeAll { it.id == emailInviteId }
+    }
     override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) = Unit
     override suspend fun archiveProject(projectId: String) = Unit
 

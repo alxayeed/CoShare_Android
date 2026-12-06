@@ -38,12 +38,14 @@ import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.domain.model.InvitePartner
 import com.raindropstudio.coshare.domain.model.InvitePreview
 import com.raindropstudio.coshare.domain.model.MembershipStatus
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -208,6 +210,25 @@ private fun InviteHeroCard(
           style = MaterialTheme.typography.bodyMedium,
           color = colors.textMuted,
         )
+      }
+
+      val ttlText = if (preview.myMembershipStatus == MembershipStatus.ACTIVE) {
+        null
+      } else {
+        formatInviteTtl(preview.expiresAt ?: preview.inviteCodeExpiresAt)
+      }
+      if (ttlText != null) {
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = colors.warningSoft,
+        ) {
+          Text(
+            text = ttlText,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.warning,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+          )
+        }
       }
 
       CoShareDivider()
@@ -519,12 +540,13 @@ private fun InvitePreviewScreenPreview() {
           targetCapital = BigDecimal("100000"),
           targetEndDate = LocalDate.of(2027, 4, 30),
           myMembershipStatus = MembershipStatus.INVITED,
-          partners = listOf(
+            partners = listOf(
             InvitePartner("u-1", "Rahim Uddin", null, "Organizer"),
             InvitePartner("u-2", "Sajidul Haque", null, "Partner"),
             InvitePartner("u-3", "Mahmudul Kabir", null, "Partner"),
           ),
           memberId = "m-1",
+          expiresAt = Instant.now().plusSeconds(6 * 86400),
         ),
       ),
       onAction = {},

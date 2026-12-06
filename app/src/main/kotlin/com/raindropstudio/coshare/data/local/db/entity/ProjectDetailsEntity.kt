@@ -24,6 +24,8 @@ data class ProjectDetailsEntity(
   val targetEndDate: String?,
   @ColumnInfo(name = "invite_code")
   val inviteCode: String,
+  @ColumnInfo(name = "invite_code_expires_at_iso")
+  val inviteCodeExpiresAtIso: String? = null,
   val status: String,
   @ColumnInfo(name = "created_by")
   val createdBy: String,
@@ -31,6 +33,8 @@ data class ProjectDetailsEntity(
   val myUserId: String,
   @ColumnInfo(name = "my_permissions_json")
   val myPermissionsJson: String,
+  @ColumnInfo(name = "email_invites_json")
+  val emailInvitesJson: String = "[]",
   @ColumnInfo(name = "roles_json")
   val rolesJson: String,
   @ColumnInfo(name = "all_permissions_json")

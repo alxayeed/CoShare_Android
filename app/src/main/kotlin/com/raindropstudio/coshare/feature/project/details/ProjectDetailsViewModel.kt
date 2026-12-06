@@ -76,11 +76,12 @@ class ProjectDetailsViewModel @Inject constructor(
             showInviteEmailBox = !it.showInviteEmailBox,
             inviteEmailError = null,
             inviteSentTo = null,
+            invitePendingRegistration = false,
           )
         }
       }
       ProjectDetailsAction.DismissInviteBanner -> {
-        _uiState.update { it.copy(inviteSentTo = null) }
+        _uiState.update { it.copy(inviteSentTo = null, invitePendingRegistration = false) }
       }
       is ProjectDetailsAction.InviteEmailChanged -> {
         _uiState.update { it.copy(inviteEmail = action.value, inviteEmailError = null) }
@@ -91,6 +92,9 @@ class ProjectDetailsViewModel @Inject constructor(
       }
       is ProjectDetailsAction.RequestRemoveMember -> {
         _uiState.update { it.copy(pendingConfirmDialog = ProjectDetailsDialog.RemoveMember(action.member)) }
+      }
+      is ProjectDetailsAction.RequestCancelEmailInvite -> {
+        _uiState.update { it.copy(pendingConfirmDialog = ProjectDetailsDialog.CancelEmailInvite(action.invite)) }
       }
       is ProjectDetailsAction.RequestTransferOwnership -> {
         _uiState.update { it.copy(pendingConfirmDialog = ProjectDetailsDialog.TransferOwnership(action.member)) }
@@ -166,6 +170,12 @@ class ProjectDetailsViewModel @Inject constructor(
       emptySet()
     }
 
+    val canInvite = checkPermission.canInviteMembers(details.myPermissions, details.status)
+    val canCancelEmail = details.status == ProjectStatus.ACTIVE && (
+      checkPermission(details.myPermissions, ProjectPermissionKey.MEMBER_INVITE) ||
+        checkPermission(details.myPermissions, ProjectPermissionKey.MEMBER_REMOVE)
+      )
+
     _uiState.update {
       it.copy(
         isLoading = false,
@@ -174,8 +184,10 @@ class ProjectDetailsViewModel @Inject constructor(
         activeMembers = active,
         pendingRequests = pending,
         invitedMembers = invited,
+        pendingEmailInvites = details.pendingEmailInvites,
         canEditProject = checkPermission.canEditProject(details.myPermissions, details.status),
-        canInviteMembers = checkPermission.canInviteMembers(details.myPermissions, details.status),
+        canInviteMembers = canInvite,
+        canCancelEmailInvites = canCancelEmail,
         canApproveRequests = checkPermission.canApproveJoinRequests(details.myPermissions, details.status),
         canViewAuditLog = checkPermission(details.myPermissions, ProjectPermissionKey.AUDIT_VIEW),
         canArchiveProject = details.status == ProjectStatus.ACTIVE &&
@@ -257,6 +269,7 @@ class ProjectDetailsViewModel @Inject constructor(
               inviteEmail = "",
               showInviteEmailBox = false,
               inviteSentTo = trimmed,
+              invitePendingRegistration = result.data.pendingRegistration,
             )
           }
         }
@@ -306,6 +319,18 @@ class ProjectDetailsViewModel @Inject constructor(
               projectRepository.refreshProjectDetails(projectId)
               _uiState.update { it.copy(isSubmittingAction = false) }
               _events.send(ProjectDetailsEvent.ShowMessage(UiText.StringResource(R.string.details_member_removed)))
+            }
+            is AppResult.Error -> {
+              _uiState.update { it.copy(isSubmittingAction = false) }
+              _events.send(ProjectDetailsEvent.ShowMessage(result.error.toUiText()))
+            }
+          }
+        }
+        is ProjectDetailsDialog.CancelEmailInvite -> {
+          when (val result = projectRepository.cancelEmailInvite(projectId, dialog.invite.id)) {
+            is AppResult.Success -> {
+              _uiState.update { it.copy(isSubmittingAction = false) }
+              _events.send(ProjectDetailsEvent.ShowMessage(UiText.StringResource(R.string.details_email_invite_cancelled)))
             }
             is AppResult.Error -> {
               _uiState.update { it.copy(isSubmittingAction = false) }
