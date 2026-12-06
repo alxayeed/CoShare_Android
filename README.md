@@ -35,6 +35,7 @@
 * [Master Plan & Engineering Blueprint (Phase 1 MVP)](docs/CoShare_%20Master%20Plan%20&%20Engineering%20Blueprint%20(Phase%201%20MVP).md)
 * [Native Android Architecture & Engineering Guide](docs/CoShare%20Android%20Architecture%20&%20Engineering%20Guide.md)
 * [Phase 1 MVP Interactive HTML Mockup](docs/mockups/coshare_mvp_mockup.html)
+* [Learn Native Android](docs/learning/README.md): learning track for Flutter developers, built into `docs/Learn Native Android.docx`
 
 ---
 

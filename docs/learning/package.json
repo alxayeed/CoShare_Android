@@ -1,0 +1,11 @@
+{
+  "name": "coshare-learning-doc",
+  "private": true,
+  "description": "Builds docs/Learn Native Android.docx from docs/learning/learn-native.md",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "docx": "^9.5.0"
+  }
+}
