@@ -157,6 +157,7 @@
     <string name="create_project_target_date_label">Target End Date</string>
     <string name="create_project_target_date_placeholder">Optional date</string>
     <string name="create_project_color_label">Project Color</string>
+    <string name="create_project_custom_color">Custom project color</string>
     <string name="create_project_custom_color_title">Custom Project Color</string>
     <string name="create_project_custom_color_hex">Hex Color (#RRGGBB)</string>
     <string name="create_project_custom_color_error">Enter a valid 6-digit hex color like #0891B2.</string>
