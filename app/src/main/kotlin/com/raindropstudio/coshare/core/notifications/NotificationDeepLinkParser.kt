@@ -5,6 +5,7 @@ import com.raindropstudio.coshare.core.navigation.CoShareNavKey
 import com.raindropstudio.coshare.core.navigation.EntryDetailKey
 import com.raindropstudio.coshare.core.navigation.HomeKey
 import com.raindropstudio.coshare.core.navigation.InvitePreviewKey
+import com.raindropstudio.coshare.core.navigation.ProjectChatKey
 import com.raindropstudio.coshare.core.navigation.ProjectDashboardKey
 
 object NotificationDeepLinkParser {
@@ -33,7 +34,8 @@ object NotificationDeepLinkParser {
     return when (type) {
       "chat" -> listOf(
         HomeKey,
-        ProjectDashboardKey(projectId = projectId, initialTab = "chat"),
+        ProjectDashboardKey(projectId = projectId),
+        ProjectChatKey(projectId = projectId),
       )
       "entry",
       "ledger_entry",

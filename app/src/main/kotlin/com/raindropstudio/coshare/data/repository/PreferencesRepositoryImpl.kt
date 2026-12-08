@@ -1,7 +1,6 @@
 package com.raindropstudio.coshare.data.repository
 
 import com.raindropstudio.coshare.data.local.preferences.UserPreferencesDataSource
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -31,9 +30,6 @@ class PreferencesRepositoryImpl @Inject constructor(
 
   override suspend fun setDefaultFeedView(style: FeedViewStyle) =
     dataSource.setDefaultFeedView(style)
-
-  override suspend fun setChatStyle(style: ChatViewStyle) =
-    dataSource.setChatStyle(style)
 
   override suspend fun markOnboardingCompleted(userId: String) =
     dataSource.markOnboardingCompleted(userId)

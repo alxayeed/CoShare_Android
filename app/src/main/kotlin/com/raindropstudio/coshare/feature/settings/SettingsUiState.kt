@@ -1,7 +1,6 @@
 package com.raindropstudio.coshare.feature.settings
 
 import com.raindropstudio.coshare.core.ui.error.UiText
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -46,7 +45,6 @@ data class SettingsUiState(
   val biometricLockEnabled: Boolean = false,
   val canUseBiometrics: Boolean = true,
   val defaultFeedView: FeedViewStyle = FeedViewStyle.MEMO,
-  val chatStyle: ChatViewStyle = ChatViewStyle.BLENDED,
   val isSigningOut: Boolean = false,
   val showDeleteDialog: Boolean = false,
   val deleteConfirmInput: String = "",
@@ -72,7 +70,6 @@ sealed interface SettingsAction {
   data object RefreshBiometricAvailability : SettingsAction
   data class SelectFontSize(val scale: FontSizeScale) : SettingsAction
   data class SelectFeedView(val style: FeedViewStyle) : SettingsAction
-  data class SelectChatStyle(val style: ChatViewStyle) : SettingsAction
   data object SignOut : SettingsAction
   data class OpenDeleteDialog(val show: Boolean) : SettingsAction
   data class UpdateDeleteConfirmInput(val value: String) : SettingsAction

@@ -140,7 +140,6 @@ private fun CoShareSegmentedControlPreview() {
         items = listOf(
           SegmentItem("feed", "Feed"),
           SegmentItem("summary", "Summary"),
-          SegmentItem("chat", "Chat"),
         ),
         selectedKey = "summary",
         onSelect = {},

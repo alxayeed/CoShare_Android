@@ -32,11 +32,12 @@ class NavigatorTest {
     navigator.setBackStack(
       listOf(
         HomeKey,
-        ProjectDashboardKey("proj-1", initialTab = "chat"),
+        ProjectDashboardKey("proj-1"),
+        ProjectChatKey("proj-1"),
       ),
     )
     assertEquals(
-      listOf(HomeKey, ProjectDashboardKey("proj-1", initialTab = "chat")),
+      listOf(HomeKey, ProjectDashboardKey("proj-1"), ProjectChatKey("proj-1")),
       navigator.backStack.toList(),
     )
   }

@@ -66,7 +66,6 @@ import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.SegmentItem
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -384,18 +383,6 @@ private fun ViewProfileSection(
         ),
         selectedKey = uiState.fontSizeScale,
         onSelect = { onAction(SettingsAction.SelectFontSize(it)) },
-      )
-      CoShareDivider()
-      PreferenceSegmentedRow(
-        title = stringResource(R.string.settings_chat_style_label),
-        subtitle = stringResource(R.string.settings_chat_style_desc),
-        items = listOf(
-          SegmentItem(ChatViewStyle.BLENDED, stringResource(R.string.chat_style_blended)),
-          SegmentItem(ChatViewStyle.BUBBLES, stringResource(R.string.chat_style_bubbles)),
-          SegmentItem(ChatViewStyle.THREAD, stringResource(R.string.chat_style_thread)),
-        ),
-        selectedKey = uiState.chatStyle,
-        onSelect = { onAction(SettingsAction.SelectChatStyle(it)) },
       )
     }
   }
@@ -829,7 +816,6 @@ private fun SettingsViewPreview() {
         biometricLockEnabled = true,
         defaultFeedView = FeedViewStyle.MEMO,
         fontSizeScale = FontSizeScale.MEDIUM,
-        chatStyle = ChatViewStyle.BLENDED,
       ),
       onAction = {},
     )

@@ -3,16 +3,10 @@ package com.raindropstudio.coshare.feature.project.chat
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
-import com.raindropstudio.coshare.domain.model.FeedViewStyle
-import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
-import com.raindropstudio.coshare.domain.model.ThemePreference
-import com.raindropstudio.coshare.domain.model.UserPreferences
 import com.raindropstudio.coshare.domain.repository.ChatRepository
-import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerAuthRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerProjectRepo
@@ -27,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -113,27 +108,6 @@ class ChatViewModelTest {
     }
   }
 
-  private class FakeChatPrefsRepository(
-    initialStyle: ChatViewStyle = ChatViewStyle.BLENDED,
-  ) : PreferencesRepository {
-    val prefsFlow = MutableStateFlow(UserPreferences(chatStyle = initialStyle))
-    val styleUpdates = mutableListOf<ChatViewStyle>()
-
-    override val preferences: Flow<UserPreferences> = prefsFlow
-
-    override suspend fun setThemePreference(theme: ThemePreference) = Unit
-    override suspend fun setFontSizeScale(scale: FontSizeScale) = Unit
-    override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
-    override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
-    override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
-    override suspend fun setChatStyle(style: ChatViewStyle) {
-      styleUpdates += style
-      prefsFlow.update { it.copy(chatStyle = style) }
-    }
-
-    override suspend fun markOnboardingCompleted(userId: String) = Unit
-  }
-
   private fun sampleMessages(): List<ChatMessage> = listOf(
     ChatMessage(
       id = "m-evt-1",
@@ -146,7 +120,7 @@ class ChatViewModelTest {
       referencedEntry = ReferencedEntrySummary(
         id = "e-1",
         entryType = LedgerEntryType.EXPENSE,
-        description = "Urea Fertilizer",
+        description = "Urea Fertilizer & Transport Receipt",
         amount = BigDecimal("1200.00"),
       ),
       createdAt = Instant.parse("2026-12-06T10:00:00Z"),
@@ -163,9 +137,8 @@ class ChatViewModelTest {
   )
 
   @Test
-  fun styleSwitching_blendedShowsEvents_bubblesAndThreadHideEventsAndPersistPreference() = runTest {
+  fun timeline_includesDateSeparatorLedgerEventsWithTimeAndClickableEntry_andProjectHeaderMeta() = runTest {
     val chatRepo = FakeChatRepository(sampleMessages())
-    val prefsRepo = FakeChatPrefsRepository(ChatViewStyle.BLENDED)
 
     val viewModel = ChatViewModel(
       projectId = "p-1",
@@ -173,35 +146,33 @@ class ChatViewModelTest {
       chatRepository = chatRepo,
       projectRepository = FakeLedgerProjectRepo(),
       ledgerRepository = FakeLedgerRepo(),
-      preferencesRepository = prefsRepo,
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
     )
 
-    // Blended shows DateSeparator + LedgerEventPill + MessageItem
-    val blendedItems = viewModel.uiState.value.items
-    assertTrue(blendedItems.any { it is ChatTimelineItem.DateSeparator })
-    assertTrue(blendedItems.any { it is ChatTimelineItem.LedgerEventPill })
-    assertTrue(blendedItems.any { it is ChatTimelineItem.MessageItem })
+    val state = viewModel.uiState.value
+    assertEquals("Bogra Agro Batch 01", state.projectName)
+    assertEquals(2, state.memberCount)
+    assertTrue(state.items.any { it is ChatTimelineItem.DateSeparator })
+    val eventItem = state.items.filterIsInstance<ChatTimelineItem.LedgerEventPill>().single()
+    assertEquals("Rahim", eventItem.actorName)
+    assertEquals("Urea Fertilizer & Transport Receipt", eventItem.summary)
+    assertEquals("e-1", eventItem.entryId)
+    assertTrue(eventItem.timeLabel.isNotBlank())
+    assertTrue(state.items.any { it is ChatTimelineItem.MessageItem })
 
-    // Switch to Bubbles -> filters out LedgerEventPill and persists preference
-    viewModel.onAction(ChatAction.SelectStyle(ChatViewStyle.BUBBLES))
-    assertEquals(listOf(ChatViewStyle.BUBBLES), prefsRepo.styleUpdates)
-    assertEquals(ChatViewStyle.BUBBLES, viewModel.uiState.value.chatStyle)
-    assertFalse(viewModel.uiState.value.items.any { it is ChatTimelineItem.LedgerEventPill })
-    assertEquals(1, viewModel.uiState.value.items.count { it is ChatTimelineItem.MessageItem })
-
-    // Switch to Thread -> filters out LedgerEventPill and persists preference
-    viewModel.onAction(ChatAction.SelectStyle(ChatViewStyle.THREAD))
-    assertEquals(listOf(ChatViewStyle.BUBBLES, ChatViewStyle.THREAD), prefsRepo.styleUpdates)
-    assertFalse(viewModel.uiState.value.items.any { it is ChatTimelineItem.LedgerEventPill })
-    assertEquals(1, viewModel.uiState.value.items.count { it is ChatTimelineItem.MessageItem })
+    val events = mutableListOf<ChatEvent>()
+    val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      viewModel.events.collect { events += it }
+    }
+    viewModel.onAction(ChatAction.ClickEntry("e-1"))
+    assertEquals(listOf(ChatEvent.NavigateToEntryDetail("p-1", "e-1")), events)
+    job.cancel()
   }
 
   @Test
   fun sendMessage_trimsClearsComposer_passesReferencedEntryId_andMarksRead() = runTest {
     val chatRepo = FakeChatRepository(sampleMessages())
-    val prefsRepo = FakeChatPrefsRepository()
 
     val viewModel = ChatViewModel(
       projectId = "p-1",
@@ -209,7 +180,6 @@ class ChatViewModelTest {
       chatRepository = chatRepo,
       projectRepository = FakeLedgerProjectRepo(),
       ledgerRepository = FakeLedgerRepo(),
-      preferencesRepository = prefsRepo,
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
     )
@@ -249,7 +219,6 @@ class ChatViewModelTest {
       chatRepository = FakeChatRepository(sampleMessages()),
       projectRepository = projectRepo,
       ledgerRepository = ledgerRepo,
-      preferencesRepository = FakeChatPrefsRepository(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
     )

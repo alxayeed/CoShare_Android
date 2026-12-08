@@ -2,7 +2,6 @@ package com.raindropstudio.coshare.feature.project.chat
 
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 
 data class ChatReferencedEntryUi(
   val id: String,
@@ -48,9 +47,10 @@ sealed interface ChatTimelineItem {
 
 data class ChatTabUiState(
   val projectId: String = "",
+  val projectName: String = "",
+  val memberCount: Int = 0,
   val colorHex: String? = null,
   val currency: String = "BDT",
-  val chatStyle: ChatViewStyle = ChatViewStyle.BLENDED,
   val items: List<ChatTimelineItem> = emptyList(),
   val composerText: String = "",
   val selectedAttachment: ChatReferencedEntryUi? = null,
@@ -65,7 +65,6 @@ sealed interface ChatAction {
   data object Refresh : ChatAction
   data object ScreenResumed : ChatAction
   data object MarkVisibleRead : ChatAction
-  data class SelectStyle(val style: ChatViewStyle) : ChatAction
   data class UpdateComposer(val text: String) : ChatAction
   data object SendMessage : ChatAction
   data class RetryFailedMessage(val messageId: String) : ChatAction

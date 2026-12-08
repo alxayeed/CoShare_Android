@@ -9,11 +9,11 @@ import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.CustodyType
 import com.raindropstudio.coshare.domain.model.LedgerEntry
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.LedgerFeedFilter
+import com.raindropstudio.coshare.domain.model.MembershipStatus
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
@@ -21,7 +21,6 @@ import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.ChatRepository
 import com.raindropstudio.coshare.domain.repository.LedgerRepository
-import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
 import dagger.assisted.Assisted
@@ -50,7 +49,6 @@ class ChatViewModel @AssistedInject constructor(
   private val chatRepository: ChatRepository,
   private val projectRepository: ProjectRepository,
   private val ledgerRepository: LedgerRepository,
-  private val preferencesRepository: PreferencesRepository,
   private val authRepository: AuthRepository,
   private val checkPermissionUseCase: CheckPermissionUseCase,
 ) : ViewModel() {
@@ -98,11 +96,6 @@ class ChatViewModel @AssistedInject constructor(
         markLatestMessageReadIfNeeded()
       }
       ChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
-      is ChatAction.SelectStyle -> {
-        viewModelScope.launch {
-          preferencesRepository.setChatStyle(action.style)
-        }
-      }
       is ChatAction.UpdateComposer -> {
         _uiState.update { it.copy(composerText = action.text) }
       }
@@ -130,10 +123,9 @@ class ChatViewModel @AssistedInject constructor(
         chatRepository.observeMessages(projectId),
         projectRepository.observeProjectDetails(projectId),
         ledgerRepository.observeCachedFeedEntries(projectId),
-        preferencesRepository.preferences,
         authRepository.authState,
-      ) { messages, details, feedEntries, prefs, auth ->
-        StreamSnapshot(messages, details, feedEntries, prefs.chatStyle, auth)
+      ) { messages, details, feedEntries, auth ->
+        StreamSnapshot(messages, details, feedEntries, auth)
       }.collect { snap ->
         latestMessages = snap.messages
         latestCachedEntries = snap.feedEntries
@@ -159,6 +151,10 @@ class ChatViewModel @AssistedInject constructor(
           ?.toSet()
           .orEmpty()
 
+        val activeMemberCount = snap.details?.members
+          ?.count { it.status == MembershipStatus.ACTIVE }
+          ?: 0
+
         val recentUiEntries = snap.feedEntries
           .filter { !it.isVoided }
           .take(25)
@@ -166,7 +162,6 @@ class ChatViewModel @AssistedInject constructor(
 
         val timeline = buildTimelineItems(
           messages = snap.messages,
-          style = snap.chatStyle,
           currency = latestCurrency,
           currentUserId = currentUserId,
           organizerUserIds = organizerIds,
@@ -186,9 +181,10 @@ class ChatViewModel @AssistedInject constructor(
           }
 
           state.copy(
+            projectName = snap.details?.name ?: state.projectName,
+            memberCount = if (activeMemberCount > 0) activeMemberCount else state.memberCount,
             colorHex = snap.details?.colorHex ?: state.colorHex,
             currency = latestCurrency,
-            chatStyle = snap.chatStyle,
             items = timeline,
             recentEntries = recentUiEntries,
             selectedAttachment = initialMatch ?: state.selectedAttachment,
@@ -334,26 +330,18 @@ class ChatViewModel @AssistedInject constructor(
 
   internal fun buildTimelineItems(
     messages: List<ChatMessage>,
-    style: ChatViewStyle,
     currency: String,
     currentUserId: String,
     organizerUserIds: Set<String>,
     today: LocalDate = LocalDate.now(),
     zoneId: ZoneId = ZoneId.systemDefault(),
   ): List<ChatTimelineItem> {
-    val visibleMessages = when (style) {
-      ChatViewStyle.BLENDED -> messages
-      ChatViewStyle.BUBBLES,
-      ChatViewStyle.THREAD,
-      -> messages.filter { it.messageType == ChatMessageType.TEXT }
-    }
-
-    if (visibleMessages.isEmpty()) return emptyList()
+    if (messages.isEmpty()) return emptyList()
 
     val result = mutableListOf<ChatTimelineItem>()
     var lastDate: LocalDate? = null
 
-    visibleMessages.forEach { msg ->
+    messages.forEach { msg ->
       val localDate = msg.createdAt.atZone(zoneId).toLocalDate()
       if (localDate != lastDate) {
         lastDate = localDate
@@ -483,7 +471,6 @@ class ChatViewModel @AssistedInject constructor(
     val messages: List<ChatMessage>,
     val details: ProjectDetails?,
     val feedEntries: List<LedgerEntry>,
-    val chatStyle: ChatViewStyle,
     val auth: AuthState,
   )
 

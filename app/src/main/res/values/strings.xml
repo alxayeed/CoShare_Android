@@ -86,7 +86,7 @@
     <string name="home_greeting_morning">Good morning, %1$s</string>
     <string name="home_greeting_afternoon">Good afternoon, %1$s</string>
     <string name="home_greeting_evening">Good evening, %1$s</string>
-    <string name="home_title">Ventures</string>
+    <string name="home_title">Projects</string>
     <string name="home_invite_action_needed">Action Needed · Invite</string>
     <string name="home_invite_pending_badge">Pending</string>
     <string name="home_invite_from">From %1$s · %2$d partners · %3$s</string>
@@ -263,10 +263,8 @@
     <string name="dashboard_settings_desc">Partners &amp; Settings</string>
     <string name="dashboard_tab_feed">Feed</string>
     <string name="dashboard_tab_summary">Summary</string>
-    <string name="dashboard_tab_chat">Chat</string>
+    <string name="dashboard_open_chat_cd">Open project chat</string>
     <string name="dashboard_add_entry_cta">+ Add Ledger Entry</string>
-    <string name="dashboard_chat_coming_soon_title">Project Chat</string>
-    <string name="dashboard_chat_coming_soon_desc">Blended ledger events, bubbles, and live read receipts are coming next.</string>
 
     <!-- Summary Hub (Screen 5) -->
     <string name="summary_vault_label">PROJECT CASH VAULT</string>
@@ -458,9 +456,8 @@
     <string name="add_entry_edited_notice">Corrected entry saved and old entry voided.</string>
 
     <!-- Project Chat (Screen 8) -->
-    <string name="chat_style_blended">Blended</string>
-    <string name="chat_style_bubbles">Bubbles</string>
-    <string name="chat_style_thread">Thread</string>
+    <string name="chat_screen_title">Project Chat</string>
+    <string name="chat_screen_subtitle">%1$d partners</string>
     <string name="chat_composer_placeholder">Message partners…</string>
     <string name="chat_send_button">Send</string>
     <string name="chat_attach_entry_cd">Attach a ledger entry</string>
@@ -532,8 +529,6 @@
     <string name="settings_font_small">Small</string>
     <string name="settings_font_medium">Medium</string>
     <string name="settings_font_large">Large</string>
-    <string name="settings_chat_style_label">Chat Style</string>
-    <string name="settings_chat_style_desc">Conversation layout</string>
     <string name="settings_sign_out">Sign Out</string>
     <string name="settings_delete_account">Delete Account</string>
     <string name="settings_delete_title">Delete Your Account?</string>

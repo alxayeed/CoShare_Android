@@ -14,6 +14,7 @@ import com.raindropstudio.coshare.feature.ledger.sampleLedgerEntry
 import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -180,5 +181,27 @@ class ProjectDashboardViewModelTest {
     ledgerRepo.outboxFlow.value = emptyList()
     assertEquals(2, ledgerRepo.getEntriesCallCount)
     assertTrue(viewModel.uiState.value.pendingOutboxEntries.isEmpty())
+  }
+
+  @Test
+  fun openChat_emitsNavigateToChatEvent_andLegacyChatInitialTabFallsBackToSummary() = runTest {
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "chat",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertEquals(DashboardTab.SUMMARY, viewModel.uiState.value.activeTab)
+
+    val events = mutableListOf<ProjectDashboardEvent>()
+    val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      viewModel.events.collect { events += it }
+    }
+    viewModel.onAction(ProjectDashboardAction.OpenChat)
+    assertEquals(listOf(ProjectDashboardEvent.NavigateToChat("p-1")), events)
+    job.cancel()
   }
 }

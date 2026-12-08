@@ -106,6 +106,9 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       ProjectDashboardAction.OpenSettings -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToSettings(projectId))
       }
+      ProjectDashboardAction.OpenChat -> {
+        _events.tryEmit(ProjectDashboardEvent.NavigateToChat(projectId))
+      }
       is ProjectDashboardAction.OpenAddEntry -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToAddEntry(projectId, action.initialType))
       }

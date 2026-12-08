@@ -14,8 +14,7 @@ import java.time.LocalDate
 
 enum class DashboardTab(val wireKey: String) {
   FEED("feed"),
-  SUMMARY("summary"),
-  CHAT("chat");
+  SUMMARY("summary");
 
   companion object {
     fun fromKey(key: String?): DashboardTab =
@@ -107,6 +106,7 @@ sealed interface ProjectDashboardAction {
   data object Refresh : ProjectDashboardAction
   data object ScreenResumed : ProjectDashboardAction
   data object OpenSettings : ProjectDashboardAction
+  data object OpenChat : ProjectDashboardAction
   data class OpenAddEntry(val initialType: String? = null) : ProjectDashboardAction
   data class OpenEntryDetail(val entryId: String) : ProjectDashboardAction
   data class SelectFeedViewMode(val mode: FeedViewMode) : ProjectDashboardAction
@@ -134,6 +134,7 @@ sealed interface ProjectDashboardAction {
 sealed interface ProjectDashboardEvent {
   data class ShowMessage(val message: UiText) : ProjectDashboardEvent
   data class NavigateToSettings(val projectId: String) : ProjectDashboardEvent
+  data class NavigateToChat(val projectId: String) : ProjectDashboardEvent
   data class NavigateToAddEntry(val projectId: String, val initialType: String?) : ProjectDashboardEvent
   data class NavigateToEntryDetail(val projectId: String, val entryId: String) : ProjectDashboardEvent
 }

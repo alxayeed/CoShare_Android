@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -31,7 +30,6 @@ class UserPreferencesDataSource @Inject constructor(
         pushNotificationsEnabled = prefs[KEY_PUSH_ENABLED] ?: true,
         biometricLockEnabled = prefs[KEY_BIOMETRIC_ENABLED] ?: false,
         defaultFeedView = enumValueOrDefault(prefs[KEY_FEED_VIEW], FeedViewStyle.MEMO),
-        chatStyle = enumValueOrDefault(prefs[KEY_CHAT_STYLE], ChatViewStyle.BLENDED),
         hasCompletedOnboarding = hasCompleted,
         completedOnboardingUserIds = completedUsers,
       )
@@ -57,10 +55,6 @@ class UserPreferencesDataSource @Inject constructor(
     dataStore.edit { it[KEY_FEED_VIEW] = style.name }
   }
 
-  suspend fun setChatStyle(style: ChatViewStyle) {
-    dataStore.edit { it[KEY_CHAT_STYLE] = style.name }
-  }
-
   suspend fun markOnboardingCompleted(userId: String) {
     dataStore.edit { prefs ->
       prefs[KEY_HAS_COMPLETED_ONBOARDING] = true
@@ -80,7 +74,6 @@ class UserPreferencesDataSource @Inject constructor(
     val KEY_PUSH_ENABLED = booleanPreferencesKey("push_notifications_enabled")
     val KEY_BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
     val KEY_FEED_VIEW = stringPreferencesKey("default_feed_view")
-    val KEY_CHAT_STYLE = stringPreferencesKey("chat_style")
     val KEY_HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
     val KEY_COMPLETED_ONBOARDING_USERS = stringSetPreferencesKey("completed_onboarding_user_ids")
   }

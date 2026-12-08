@@ -64,6 +64,7 @@ fun ChatTabRoute(
   ChatTabScreen(
     uiState = uiState,
     onAction = viewModel::onAction,
+    onBackClick = { navigator.goBack() },
     modifier = modifier,
   )
 }

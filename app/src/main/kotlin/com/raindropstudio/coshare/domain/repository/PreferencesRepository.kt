@@ -1,6 +1,5 @@
 package com.raindropstudio.coshare.domain.repository
 
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -19,8 +18,6 @@ interface PreferencesRepository {
   suspend fun setBiometricLockEnabled(enabled: Boolean)
 
   suspend fun setDefaultFeedView(style: FeedViewStyle)
-
-  suspend fun setChatStyle(style: ChatViewStyle)
 
   suspend fun markOnboardingCompleted(userId: String)
 }

@@ -33,6 +33,8 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -120,7 +122,6 @@ fun ProjectDashboardScreen(
   onBackClick: () -> Unit,
   snackbarHostState: SnackbarHostState,
   modifier: Modifier = Modifier,
-  chatTabContent: (@Composable () -> Unit)? = null,
 ) {
   CoShareTheme(accentHex = uiState.colorHex) {
     val colors = CoShareTheme.colors
@@ -137,9 +138,25 @@ fun ProjectDashboardScreen(
         )
       },
       bottomBar = {
-        if (uiState.activeTab != DashboardTab.CHAT) {
-          DashboardBottomCta(
-            onClick = { onAction(ProjectDashboardAction.OpenAddEntry()) },
+        DashboardBottomCta(
+          onClick = { onAction(ProjectDashboardAction.OpenAddEntry()) },
+        )
+      },
+      floatingActionButton = {
+        FloatingActionButton(
+          onClick = { onAction(ProjectDashboardAction.OpenChat) },
+          shape = CircleShape,
+          containerColor = colors.project.primary,
+          contentColor = Color.White,
+          elevation = FloatingActionButtonDefaults.elevation(
+            defaultElevation = 4.dp,
+            pressedElevation = 8.dp,
+          ),
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.ic_chat),
+            contentDescription = stringResource(R.string.dashboard_open_chat_cd),
+            modifier = Modifier.size(22.dp),
           )
         }
       },
@@ -168,13 +185,6 @@ fun ProjectDashboardScreen(
               uiState = uiState,
               onAction = onAction,
             )
-          }
-          DashboardTab.CHAT -> {
-            if (chatTabContent != null) {
-              chatTabContent()
-            } else {
-              ChatPlaceholderTab()
-            }
           }
         }
       }
@@ -300,7 +310,6 @@ private fun DashboardHeader(
       items = listOf(
         SegmentItem(DashboardTab.FEED, stringResource(R.string.dashboard_tab_feed)),
         SegmentItem(DashboardTab.SUMMARY, stringResource(R.string.dashboard_tab_summary)),
-        SegmentItem(DashboardTab.CHAT, stringResource(R.string.dashboard_tab_chat)),
       ),
       selectedKey = uiState.activeTab,
       onSelect = onSelectTab,
@@ -368,7 +377,7 @@ private fun SummaryHubTab(
         modifier = Modifier
           .weight(1f)
           .fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
         if (summary != null) {
@@ -408,7 +417,7 @@ private fun SummaryHubTab(
         modifier = Modifier
           .weight(1f)
           .fillMaxSize(),
-        contentPadding = PaddingValues(end = 16.dp, top = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
         items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
@@ -445,7 +454,7 @@ private fun SummaryHubTab(
   } else {
     LazyColumn(
       modifier = Modifier.fillMaxSize(),
-      contentPadding = PaddingValues(16.dp),
+      contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 92.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       if (summary != null) {
@@ -1287,7 +1296,7 @@ private fun LedgerFeedTab(
       } else {
         LazyColumn(
           modifier = Modifier.fillMaxSize(),
-          contentPadding = PaddingValues(14.dp),
+          contentPadding = PaddingValues(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 92.dp),
           verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           if (uiState.isFeedOfflineFallback) {
@@ -2067,21 +2076,6 @@ private fun HeldSubmissionsSheet(
       }
       }
     }
-  }
-}
-
-@Composable
-private fun ChatPlaceholderTab() {
-  Box(
-    modifier = Modifier
-      .fillMaxSize()
-      .padding(24.dp),
-    contentAlignment = Alignment.Center,
-  ) {
-    EmptyStateView(
-      title = stringResource(R.string.dashboard_chat_coming_soon_title),
-      message = stringResource(R.string.dashboard_chat_coming_soon_desc),
-    )
   }
 }
 

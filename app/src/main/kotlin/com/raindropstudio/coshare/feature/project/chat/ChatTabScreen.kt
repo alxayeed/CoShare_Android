@@ -6,14 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,132 +48,111 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
-import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
+import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
-import com.raindropstudio.coshare.core.ui.component.SegmentItem
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
-import com.raindropstudio.coshare.core.ui.component.avatarColorForName
-import com.raindropstudio.coshare.core.ui.component.initialsForName
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 
 @Composable
 fun ChatTabScreen(
   uiState: ChatTabUiState,
   onAction: (ChatAction) -> Unit,
+  onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val colors = CoShareTheme.colors
-  val listState = rememberLazyListState()
+  CoShareTheme(accentHex = uiState.colorHex) {
+    val colors = CoShareTheme.colors
+    val listState = rememberLazyListState()
 
-  LaunchedEffect(uiState.items.size) {
-    if (uiState.items.isNotEmpty()) {
-      listState.animateScrollToItem(uiState.items.lastIndex)
+    LaunchedEffect(uiState.items.size) {
+      if (uiState.items.isNotEmpty()) {
+        listState.animateScrollToItem(uiState.items.lastIndex)
+      }
     }
-  }
 
-  Column(
-    modifier = modifier
-      .fillMaxSize()
-      .background(colors.canvas),
-  ) {
-    // Style switcher strip
-    Surface(
-      color = colors.canvas,
-      modifier = Modifier.fillMaxWidth(),
+    Column(
+      modifier = modifier
+        .fillMaxSize()
+        .background(colors.canvas),
     ) {
-      CoShareSegmentedControl(
-        items = listOf(
-          SegmentItem(ChatViewStyle.BLENDED, stringResource(R.string.chat_style_blended)),
-          SegmentItem(ChatViewStyle.BUBBLES, stringResource(R.string.chat_style_bubbles)),
-          SegmentItem(ChatViewStyle.THREAD, stringResource(R.string.chat_style_thread)),
-        ),
-        selectedKey = uiState.chatStyle,
-        onSelect = { onAction(ChatAction.SelectStyle(it)) },
-        useProjectAccent = true,
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 8.dp),
+      CoShareTopAppBar(
+        title = uiState.projectName.ifBlank { stringResource(R.string.chat_screen_title) },
+        subtitle = if (uiState.memberCount > 0) {
+          stringResource(R.string.chat_screen_subtitle, uiState.memberCount)
+        } else {
+          stringResource(R.string.chat_screen_title)
+        },
+        onBackClick = onBackClick,
       )
-    }
 
-    PullToRefreshBox(
-      isRefreshing = uiState.isRefreshing,
-      onRefresh = { onAction(ChatAction.Refresh) },
-      modifier = Modifier
-        .weight(1f)
-        .fillMaxWidth(),
-    ) {
-      when {
-        uiState.isLoading && uiState.items.isEmpty() -> ChatTabSkeleton()
-        uiState.items.isEmpty() -> {
-          Box(
-            modifier = Modifier
-              .fillMaxSize()
-              .padding(24.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            EmptyStateView(
-              title = stringResource(R.string.chat_empty_title),
-              message = stringResource(R.string.chat_empty_desc),
-            )
-          }
-        }
-        else -> {
-          val isThread = uiState.chatStyle == ChatViewStyle.THREAD
-          LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = if (isThread) {
-              PaddingValues(bottom = 12.dp)
-            } else {
-              PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-            },
-            verticalArrangement = if (isThread) Arrangement.Top else Arrangement.spacedBy(10.dp),
-          ) {
-            items(
-              items = uiState.items,
-              key = { it.stableKey },
-            ) { item ->
-              when (item) {
-                is ChatTimelineItem.DateSeparator -> {
-                  DateDividerRow(
-                    label = item.label.asString(),
-                    isThread = isThread,
-                  )
-                }
-                is ChatTimelineItem.LedgerEventPill -> {
-                  LedgerEventPillItem(
-                    item = item,
-                  ) { item.entryId?.let { onAction(ChatAction.ClickEntry(it)) } }
-                }
-                is ChatTimelineItem.MessageItem -> {
-                  if (isThread) {
-                    ThreadMessageRow(
-                      item = item,
-                      onEntryClick = { onAction(ChatAction.ClickEntry(it)) },
-                      onRetryClick = { onAction(ChatAction.RetryFailedMessage(item.id)) },
-                    )
-                    CoShareDivider()
-                  } else {
-                    BubbleMessageRow(
-                      item = item,
-                      onEntryClick = { onAction(ChatAction.ClickEntry(it)) },
-                      onRetryClick = { onAction(ChatAction.RetryFailedMessage(item.id)) },
-                    )
+      PullToRefreshBox(
+        isRefreshing = uiState.isRefreshing,
+        onRefresh = { onAction(ChatAction.Refresh) },
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxWidth(),
+      ) {
+        CoShareAdaptiveContainer(
+          maxContentWidth = 960.dp,
+          modifier = Modifier.fillMaxSize(),
+        ) {
+          when {
+            uiState.isLoading && uiState.items.isEmpty() -> ChatTabSkeleton()
+            uiState.items.isEmpty() -> {
+              Box(
+                modifier = Modifier
+                  .fillMaxSize()
+                  .padding(24.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                EmptyStateView(
+                  title = stringResource(R.string.chat_empty_title),
+                  message = stringResource(R.string.chat_empty_desc),
+                )
+              }
+            }
+            else -> {
+              LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+              ) {
+                items(
+                  items = uiState.items,
+                  key = { it.stableKey },
+                ) { item ->
+                  when (item) {
+                    is ChatTimelineItem.DateSeparator -> {
+                      DateDividerRow(label = item.label.asString())
+                    }
+                    is ChatTimelineItem.LedgerEventPill -> {
+                      LedgerEventPillItem(
+                        item = item,
+                      ) { item.entryId?.let { onAction(ChatAction.ClickEntry(it)) } }
+                    }
+                    is ChatTimelineItem.MessageItem -> {
+                      BubbleMessageRow(
+                        item = item,
+                        onEntryClick = { onAction(ChatAction.ClickEntry(it)) },
+                        onRetryClick = { onAction(ChatAction.RetryFailedMessage(item.id)) },
+                      )
+                    }
                   }
                 }
               }
@@ -185,55 +160,46 @@ fun ChatTabScreen(
           }
         }
       }
+
+      ChatComposerBar(
+        uiState = uiState,
+        onAction = onAction,
+      )
     }
 
-    ChatComposerBar(
-      uiState = uiState,
-      onAction = onAction,
-    )
-  }
-
-  if (uiState.showAttachSheet) {
-    AttachEntryBottomSheet(
-      entries = uiState.recentEntries,
-      selectedEntryId = uiState.selectedAttachment?.id,
-      onSelect = { onAction(ChatAction.SelectAttachment(it)) },
-      onDismiss = { onAction(ChatAction.OpenAttachSheet(show = false)) },
-    )
+    if (uiState.showAttachSheet) {
+      AttachEntryBottomSheet(
+        entries = uiState.recentEntries,
+        selectedEntryId = uiState.selectedAttachment?.id,
+        onSelect = { onAction(ChatAction.SelectAttachment(it)) },
+        onDismiss = { onAction(ChatAction.OpenAttachSheet(show = false)) },
+      )
+    }
   }
 }
 
 @Composable
 private fun DateDividerRow(
   label: String,
-  isThread: Boolean,
 ) {
   val colors = CoShareTheme.colors
   Box(
     modifier = Modifier
       .fillMaxWidth()
-      .padding(vertical = if (isThread) 8.dp else 4.dp),
+      .padding(vertical = 4.dp),
     contentAlignment = Alignment.Center,
   ) {
-    if (isThread) {
+    Surface(
+      shape = CircleShape,
+      color = colors.surfaceSoft,
+      border = BorderStroke(1.dp, colors.surfaceBorder),
+    ) {
       Text(
         text = label,
         style = MaterialTheme.typography.labelMedium,
         color = colors.textMuted,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
       )
-    } else {
-      Surface(
-        shape = CircleShape,
-        color = colors.surfaceSoft,
-        border = BorderStroke(1.dp, colors.surfaceBorder),
-      ) {
-        Text(
-          text = label,
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
-        )
-      }
     }
   }
 }
@@ -244,51 +210,49 @@ private fun LedgerEventPillItem(
   onClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
-  val dotColor = if (item.isPositive) colors.project.primary else colors.negative
-  val highlightColor = if (item.isPositive) colors.project.primaryText else colors.textPrimary
+  val amountColor = if (item.isPositive) colors.project.primaryText else colors.negative
 
   Box(
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = 20.dp, vertical = 2.dp),
     contentAlignment = Alignment.Center,
   ) {
-    Surface(
-      shape = CircleShape,
-      color = colors.card,
-      border = BorderStroke(1.dp, colors.cardBorder),
-      shadowElevation = if (colors.isDark) 2.dp else 1.dp,
+    Column(
       modifier = Modifier
-        .widthIn(max = 360.dp)
-        .clip(CircleShape)
-        .clickable(enabled = item.entryId != null, role = Role.Button, onClick = onClick),
+        .clip(RoundedCornerShape(12.dp))
+        .clickable(
+          enabled = item.entryId != null,
+          role = Role.Button,
+          onClick = onClick,
+        )
+        .padding(horizontal = 12.dp, vertical = 6.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-      Row(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Box(
-          modifier = Modifier
-            .size(8.dp)
-            .clip(CircleShape)
-            .background(dotColor),
-        )
-        Text(
-          text = buildAnnotatedString {
-            append("${item.actorName} · ${item.summary}")
-            if (!item.amountText.isNullOrBlank()) {
-              append(" ")
-              withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = highlightColor)) {
-                append(item.amountText)
-              }
+      Text(
+        text = buildAnnotatedString {
+          withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = colors.textPrimary)) {
+            append(item.actorName)
+          }
+          append(" · ${item.summary}")
+          if (!item.amountText.isNullOrBlank()) {
+            append(" ")
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = amountColor)) {
+              append(item.amountText)
             }
-            append(" · ${item.timeLabel}")
-          },
-          style = MaterialTheme.typography.labelMedium.tabular(),
-          color = colors.textMuted,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-        )
-      }
+          }
+        },
+        style = MaterialTheme.typography.bodyMedium.tabular(),
+        color = colors.textMuted,
+        textAlign = TextAlign.Center,
+      )
+      Text(
+        text = item.timeLabel,
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.textSubtle,
+        textAlign = TextAlign.Center,
+      )
     }
   }
 }
@@ -416,171 +380,6 @@ private fun BubbleMessageRow(
             )
           }
         }
-      }
-    }
-  }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ThreadMessageRow(
-  item: ChatTimelineItem.MessageItem,
-  onEntryClick: (String) -> Unit,
-  onRetryClick: () -> Unit,
-) {
-  val colors = CoShareTheme.colors
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .background(colors.canvas)
-      .then(
-        if (item.deliveryStatus == ChatDeliveryStatus.FAILED) {
-          Modifier.clickable(role = Role.Button, onClick = onRetryClick)
-        } else {
-          Modifier
-        },
-      )
-      .padding(horizontal = 16.dp, vertical = 14.dp),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-    verticalAlignment = Alignment.Top,
-  ) {
-    Box(
-      modifier = Modifier
-        .size(32.dp)
-        .clip(RoundedCornerShape(10.dp))
-        .then(
-          if (item.isMine) {
-            Modifier.background(colors.project.buttonGradient)
-          } else {
-            Modifier.background(avatarColorForName(item.senderName))
-          },
-        ),
-      contentAlignment = Alignment.Center,
-    ) {
-      Text(
-        text = initialsForName(item.senderName),
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
-        color = Color.White,
-      )
-    }
-
-    Column(
-      modifier = Modifier.weight(1f),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-      CoShareAdaptiveSpaceBetween(
-        verticalSpacing = 2.dp,
-        leading = {
-          FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-              text = item.senderName,
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.Bold,
-              color = colors.textPrimary,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-            )
-            if (item.isOrganizerSender) {
-              Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = colors.project.primarySoft,
-              ) {
-                Text(
-                  text = stringResource(R.string.common_role_organizer),
-                  style = MaterialTheme.typography.labelSmall,
-                  fontWeight = FontWeight.SemiBold,
-                  color = colors.project.primaryText,
-                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-              }
-            }
-          }
-        },
-        trailing = {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-          ) {
-            Text(
-              text = item.timeLabel,
-              style = MaterialTheme.typography.labelSmall,
-              color = colors.textSubtle,
-            )
-            if (item.isMine) {
-              Text(
-                text = deliveryTick(item.deliveryStatus),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textSubtle,
-              )
-            }
-          }
-        },
-      )
-
-      Text(
-        text = item.content,
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.textPrimary,
-      )
-
-      item.referencedEntry?.let { entry ->
-        val stripeColor = if (entry.isPositive) colors.project.primary else colors.negative
-        CoShareCard(
-          onClick = { onEntryClick(entry.id) },
-          shape = RoundedCornerShape(12.dp),
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Box(
-              modifier = Modifier
-                .width(4.dp)
-                .fillMaxHeight()
-                .background(stripeColor),
-            )
-            CoShareAdaptiveSpaceBetween(
-              modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-              verticalSpacing = 4.dp,
-              leading = {
-                Text(
-                  text = "${entry.title} · ${entry.subtitle}",
-                  style = MaterialTheme.typography.labelMedium,
-                  fontWeight = FontWeight.SemiBold,
-                  color = colors.textPrimary,
-                  maxLines = 2,
-                  overflow = TextOverflow.Ellipsis,
-                )
-              },
-              trailing = {
-                Text(
-                  text = entry.amountText,
-                  style = MaterialTheme.typography.labelMedium.tabular(),
-                  fontWeight = FontWeight.Bold,
-                  color = if (entry.isPositive) colors.positive else colors.negative,
-                )
-              },
-            )
-          }
-        }
-      }
-
-      if (item.isMine) {
-        DeliveryCaption(
-          status = item.deliveryStatus,
-          seenByNames = item.seenByNames,
-          onRetryClick = onRetryClick,
-        )
       }
     }
   }
@@ -720,15 +519,21 @@ private fun ChatComposerBar(
     ) {
       CoShareDivider()
 
-      if (!uiState.canSend) {
-        Text(
-          text = stringResource(R.string.chat_permission_read_only),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-          modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-        )
-        return@Column
-      }
+      CoShareAdaptiveContainer(
+        maxContentWidth = 960.dp,
+        fillHeight = false,
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          if (!uiState.canSend) {
+            Text(
+              text = stringResource(R.string.chat_permission_read_only),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textMuted,
+              modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            )
+            return@Column
+          }
 
       uiState.selectedAttachment?.let { attachment ->
         Row(
@@ -852,6 +657,8 @@ private fun ChatComposerBar(
             color = if (canSubmit) Color.White else colors.textSubtle,
             maxLines = 1,
           )
+        }
+      }
         }
       }
     }
@@ -1008,82 +815,74 @@ private fun ChatTabSkeleton() {
 private fun ChatTabBlendedPreview() {
   CoShareTheme(accentHex = "#0891B2") {
     ChatTabScreen(
-      uiState = sampleChatPreviewState(ChatViewStyle.BLENDED),
+      uiState = sampleChatPreviewState(),
       onAction = {},
+      onBackClick = {},
     )
   }
 }
 
-@PreviewLightDark
-@Composable
-private fun ChatTabThreadPreview() {
-  CoShareTheme(accentHex = "#0891B2") {
-    ChatTabScreen(
-      uiState = sampleChatPreviewState(ChatViewStyle.THREAD),
-      onAction = {},
-    )
-  }
-}
-
-private fun sampleChatPreviewState(style: ChatViewStyle): ChatTabUiState {
-  val items = buildList {
-    add(ChatTimelineItem.DateSeparator("d1", UiText.DynamicString("Today, 6 Dec")))
-    if (style == ChatViewStyle.BLENDED) {
-      add(
-        ChatTimelineItem.LedgerEventPill(
-          stableKey = "ev1",
-          entryId = "e1",
-          actorName = "Rahim",
-          summary = "paid Urea Fertilizer",
-          amountText = "৳ 1,200",
-          isPositive = false,
-          timeLabel = "6:40 PM",
-        ),
-      )
-    }
-    add(
-      ChatTimelineItem.MessageItem(
-        stableKey = "m1",
-        id = "m1",
-        senderName = "Rahim Uddin",
-        senderShortName = "Rahim",
-        senderAvatarUrl = null,
-        isOrganizerSender = false,
-        isMine = false,
-        content = "Uploaded the receipt above—let me know when we settle pocket spends.",
-        timeLabel = "6:42 PM",
-        deliveryStatus = ChatDeliveryStatus.SENT,
-        seenByNames = null,
-        referencedEntry = ChatReferencedEntryUi(
-          id = "e1",
-          title = "Urea Fertilizer",
-          subtitle = "Expense",
-          amountText = "-৳ 1,200",
-          isPositive = false,
-        ),
+private fun sampleChatPreviewState(): ChatTabUiState {
+  val items = listOf(
+    ChatTimelineItem.DateSeparator("d1", UiText.DynamicString("Today, 6 Dec")),
+    ChatTimelineItem.LedgerEventPill(
+      stableKey = "ev1",
+      entryId = "e1",
+      actorName = "Al",
+      summary = "Land & architectural planning capital (Al Xayeed)",
+      amountText = "৳ 4,50,000",
+      isPositive = true,
+      timeLabel = "11:15 PM",
+    ),
+    ChatTimelineItem.LedgerEventPill(
+      stableKey = "ev2",
+      entryId = "e2",
+      actorName = "Rahim",
+      summary = "paid Urea Fertilizer & field transport expense",
+      amountText = "৳ 1,200",
+      isPositive = false,
+      timeLabel = "6:40 PM",
+    ),
+    ChatTimelineItem.MessageItem(
+      stableKey = "m1",
+      id = "m1",
+      senderName = "Rahim Uddin",
+      senderShortName = "Rahim",
+      senderAvatarUrl = null,
+      isOrganizerSender = false,
+      isMine = false,
+      content = "Uploaded the receipt above—let me know when we settle pocket spends.",
+      timeLabel = "6:42 PM",
+      deliveryStatus = ChatDeliveryStatus.SENT,
+      seenByNames = null,
+      referencedEntry = ChatReferencedEntryUi(
+        id = "e1",
+        title = "Urea Fertilizer",
+        subtitle = "Expense",
+        amountText = "-৳ 1,200",
+        isPositive = false,
       ),
-    )
-    add(
-      ChatTimelineItem.MessageItem(
-        stableKey = "m2",
-        id = "m2",
-        senderName = "Tanvir Rahman",
-        senderShortName = "Tanvir",
-        senderAvatarUrl = null,
-        isOrganizerSender = true,
-        isMine = true,
-        content = "Just deposited Round #2! We can pay back your pocket spend this Friday.",
-        timeLabel = "10:18 AM",
-        deliveryStatus = ChatDeliveryStatus.SEEN,
-        seenByNames = "Rahim, Karim",
-        referencedEntry = null,
-      ),
-    )
-  }
+    ),
+    ChatTimelineItem.MessageItem(
+      stableKey = "m2",
+      id = "m2",
+      senderName = "Tanvir Rahman",
+      senderShortName = "Tanvir",
+      senderAvatarUrl = null,
+      isOrganizerSender = true,
+      isMine = true,
+      content = "Just deposited Round #2! We can pay back your pocket spend this Friday.",
+      timeLabel = "10:18 AM",
+      deliveryStatus = ChatDeliveryStatus.SEEN,
+      seenByNames = "Rahim, Karim",
+      referencedEntry = null,
+    ),
+  )
   return ChatTabUiState(
     projectId = "p-1",
+    projectName = "Sylhet Eco Cottage",
+    memberCount = 3,
     colorHex = "#0891B2",
-    chatStyle = style,
     items = items,
     isLoading = false,
   )

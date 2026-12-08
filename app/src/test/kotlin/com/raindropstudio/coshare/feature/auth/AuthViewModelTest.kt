@@ -5,7 +5,6 @@ import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -138,7 +137,6 @@ class AuthViewModelTest {
     override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
     override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
     override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
-    override suspend fun setChatStyle(style: ChatViewStyle) = Unit
     override suspend fun markOnboardingCompleted(userId: String) {
       flow.update {
         it.copy(

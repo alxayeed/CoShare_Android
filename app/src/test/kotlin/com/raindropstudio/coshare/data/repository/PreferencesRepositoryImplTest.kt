@@ -2,7 +2,6 @@ package com.raindropstudio.coshare.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.raindropstudio.coshare.data.local.preferences.UserPreferencesDataSource
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -34,7 +33,6 @@ class PreferencesRepositoryImplTest {
     repo.setPushNotificationsEnabled(enabled = false)
     repo.setBiometricLockEnabled(enabled = true)
     repo.setDefaultFeedView(FeedViewStyle.CARDS)
-    repo.setChatStyle(ChatViewStyle.THREAD)
     repo.markOnboardingCompleted("user-42")
 
     assertEquals(
@@ -44,7 +42,6 @@ class PreferencesRepositoryImplTest {
         pushNotificationsEnabled = false,
         biometricLockEnabled = true,
         defaultFeedView = FeedViewStyle.CARDS,
-        chatStyle = ChatViewStyle.THREAD,
         hasCompletedOnboarding = true,
         completedOnboardingUserIds = setOf("user-42"),
       ),

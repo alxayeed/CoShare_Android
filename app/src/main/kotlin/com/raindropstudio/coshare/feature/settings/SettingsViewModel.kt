@@ -116,9 +116,6 @@ class SettingsViewModel @Inject constructor(
       is SettingsAction.SelectFeedView -> {
         viewModelScope.launch { preferencesRepository.setDefaultFeedView(action.style) }
       }
-      is SettingsAction.SelectChatStyle -> {
-        viewModelScope.launch { preferencesRepository.setChatStyle(action.style) }
-      }
       SettingsAction.SignOut -> signOut()
       is SettingsAction.OpenDeleteDialog -> {
         _uiState.update {
@@ -169,7 +166,6 @@ class SettingsViewModel @Inject constructor(
             biometricLockEnabled = prefs.biometricLockEnabled,
             canUseBiometrics = canBiometric,
             defaultFeedView = prefs.defaultFeedView,
-            chatStyle = prefs.chatStyle,
           )
         }
       }

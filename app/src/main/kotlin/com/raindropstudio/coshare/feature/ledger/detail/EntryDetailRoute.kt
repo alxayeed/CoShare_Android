@@ -13,7 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raindropstudio.coshare.core.navigation.AddEditEntryKey
 import com.raindropstudio.coshare.core.navigation.LocalSnackbarHostState
 import com.raindropstudio.coshare.core.navigation.Navigator
-import com.raindropstudio.coshare.core.navigation.ProjectDashboardKey
+import com.raindropstudio.coshare.core.navigation.ProjectChatKey
 import kotlinx.coroutines.launch
 
 @Composable
@@ -54,9 +54,8 @@ fun EntryDetailRoute(
         }
         is EntryDetailEvent.NavigateToChat -> {
           navigator.navigate(
-            ProjectDashboardKey(
+            ProjectChatKey(
               projectId = event.projectId,
-              initialTab = "chat",
               discussEntryId = event.entryId,
             ),
           )

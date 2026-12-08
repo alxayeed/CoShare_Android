@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raindropstudio.coshare.core.navigation.AddEditEntryKey
 import com.raindropstudio.coshare.core.navigation.EntryDetailKey
 import com.raindropstudio.coshare.core.navigation.Navigator
+import com.raindropstudio.coshare.core.navigation.ProjectChatKey
 import com.raindropstudio.coshare.core.navigation.ProjectDetailsKey
 
 @Composable
@@ -25,7 +26,6 @@ fun ProjectDashboardRoute(
   initialTab: String,
   navigator: Navigator,
   modifier: Modifier = Modifier,
-  chatTabContent: (@Composable () -> Unit)? = null,
   viewModel: ProjectDashboardViewModel = hiltViewModel<ProjectDashboardViewModel, ProjectDashboardViewModel.Factory>(
     key = "dashboard:$projectId",
   ) { factory ->
@@ -57,6 +57,9 @@ fun ProjectDashboardRoute(
         is ProjectDashboardEvent.NavigateToSettings -> {
           navigator.navigate(ProjectDetailsKey(projectId = event.projectId))
         }
+        is ProjectDashboardEvent.NavigateToChat -> {
+          navigator.navigate(ProjectChatKey(projectId = event.projectId))
+        }
         is ProjectDashboardEvent.NavigateToAddEntry -> {
           navigator.navigate(
             AddEditEntryKey(
@@ -83,6 +86,5 @@ fun ProjectDashboardRoute(
     onBackClick = { navigator.goBack() },
     snackbarHostState = snackbarHostState,
     modifier = modifier,
-    chatTabContent = chatTabContent,
   )
 }

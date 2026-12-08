@@ -6,7 +6,6 @@ import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuditLogItem
 import com.raindropstudio.coshare.domain.model.AuthState
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
 import com.raindropstudio.coshare.domain.model.CreatedProjectResult
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
@@ -137,14 +136,12 @@ class SettingsViewModelTest {
     vm.onAction(SettingsAction.SelectTheme(ThemePreference.DARK))
     vm.onAction(SettingsAction.SelectFontSize(FontSizeScale.LARGE))
     vm.onAction(SettingsAction.SelectFeedView(FeedViewStyle.CARDS))
-    vm.onAction(SettingsAction.SelectChatStyle(ChatViewStyle.THREAD))
     vm.onAction(SettingsAction.TogglePushNotifications(true))
 
     val state = vm.uiState.value
     assertEquals(ThemePreference.DARK, state.themePreference)
     assertEquals(FontSizeScale.LARGE, state.fontSizeScale)
     assertEquals(FeedViewStyle.CARDS, state.defaultFeedView)
-    assertEquals(ChatViewStyle.THREAD, state.chatStyle)
     assertTrue(state.pushNotificationsEnabled)
     assertEquals(1, pushRegistrar.syncCount)
     assertTrue(events.contains(SettingsEvent.RequestPushPermissionIfNeeded))
@@ -247,10 +244,6 @@ class SettingsViewModelTest {
 
     override suspend fun setDefaultFeedView(style: FeedViewStyle) {
       flow.update { it.copy(defaultFeedView = style) }
-    }
-
-    override suspend fun setChatStyle(style: ChatViewStyle) {
-      flow.update { it.copy(chatStyle = style) }
     }
 
     override suspend fun markOnboardingCompleted(userId: String) {

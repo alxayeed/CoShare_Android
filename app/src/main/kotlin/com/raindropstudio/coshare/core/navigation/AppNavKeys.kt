@@ -29,6 +29,11 @@ data class CreateEditProjectKey(val projectId: String? = null) : CoShareNavKey
 data class ProjectDashboardKey(
   val projectId: String,
   val initialTab: String = "summary",
+) : CoShareNavKey
+
+@Serializable
+data class ProjectChatKey(
+  val projectId: String,
   val discussEntryId: String? = null,
 ) : CoShareNavKey
 

@@ -3,6 +3,7 @@ package com.raindropstudio.coshare.core.notifications
 import com.raindropstudio.coshare.core.navigation.EntryDetailKey
 import com.raindropstudio.coshare.core.navigation.HomeKey
 import com.raindropstudio.coshare.core.navigation.InvitePreviewKey
+import com.raindropstudio.coshare.core.navigation.ProjectChatKey
 import com.raindropstudio.coshare.core.navigation.ProjectDashboardKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -11,12 +12,16 @@ import org.junit.Test
 class NotificationDeepLinkParserTest {
 
   @Test
-  fun parse_chatPayload_routesToChatTab() {
+  fun parse_chatPayload_routesToChatScreen() {
     val stack = NotificationDeepLinkParser.parse(
       mapOf("type" to "chat", "project_id" to "p-1"),
     )
     assertEquals(
-      listOf(HomeKey, ProjectDashboardKey(projectId = "p-1", initialTab = "chat")),
+      listOf(
+        HomeKey,
+        ProjectDashboardKey(projectId = "p-1"),
+        ProjectChatKey(projectId = "p-1"),
+      ),
       stack,
     )
   }

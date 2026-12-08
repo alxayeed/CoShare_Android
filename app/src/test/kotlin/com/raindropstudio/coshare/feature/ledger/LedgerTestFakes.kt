@@ -10,7 +10,6 @@ import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.CapitalCall
 import com.raindropstudio.coshare.domain.model.CapitalCallMemberDue
 import com.raindropstudio.coshare.domain.model.CapitalCallStatus
-import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.CreateCapitalCallInput
 import com.raindropstudio.coshare.domain.model.CreateLedgerEntryInput
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
@@ -281,7 +280,6 @@ internal class FakeLedgerPreferencesRepo(
   override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
   override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
   override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
-  override suspend fun setChatStyle(style: ChatViewStyle) = Unit
   override suspend fun markOnboardingCompleted(userId: String) = Unit
 }
 
