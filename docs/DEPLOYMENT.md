@@ -1,78 +1,74 @@
-# CoShare Android — Build Targets & Backend Cutover Guide
+# CoShare Android — Product Flavors & Backend Cutover Guide
 
-This project separates local development defaults from remote/production targets via `local.properties` (never committed) and `BuildConfig` fields injected in `app/build.gradle.kts`.
+This project separates local development from hosted UAT/production using Android **Product Flavors** (`flavorDimensions += "environment"`) in `app/build.gradle.kts`, paired with overrides in `local.properties` (never committed).
 
 ---
 
-## 1. Environment Selection (`local.properties`)
+## 1. Product Flavors (`dev` vs `uat`)
 
-`app/build.gradle.kts` reads `COSHARE_TARGET` from `local.properties` (`local` by default):
+### `dev` Flavor (`devDebug`, `devRelease`) — Local Supabase Docker Stack
 
-### Local Development (Default — Android Emulator + Local Supabase CLI)
+- **Application ID:** `com.raindropstudio.coshare` (Room DB `coshare_dev.db` & `coshare_secure_auth_dev` isolated from `uat`)
+- **App Name:** `CoShare Dev`
+- **Target (`COSHARE_TARGET`):** `local` (`isDevAuthAvailable = true` enables the **Local Dev Sign In** dialog)
+- **Manifest / Network (`app/src/dev/`):** Includes `ACCESS_LOCAL_NETWORK` and `network_security_config.xml` allowing cleartext HTTP strictly to `10.0.2.2`, `127.0.0.1`, and `localhost`.
+- **Optional `local.properties` overrides:**
 
 ```properties
-COSHARE_TARGET=local
 COSHARE_LOCAL_API_BASE_URL=http://10.0.2.2:54421/functions/v1/api
 COSHARE_LOCAL_REALTIME_URL=ws://10.0.2.2:54421/realtime/v1
 COSHARE_LOCAL_SUPABASE_ANON_KEY=<local_anon_key>
 GOOGLE_WEB_CLIENT_ID=<web_client_id>
 ```
 
-Debug builds automatically include:
-- `app/src/debug/AndroidManifest.xml`: `android.permission.ACCESS_LOCAL_NETWORK` and `android:networkSecurityConfig="@xml/network_security_config"`.
-- `app/src/debug/res/xml/network_security_config.xml`: Cleartext HTTP allowed strictly for `10.0.2.2` and `127.0.0.1` only in debug builds.
-- Ktor HTTP logging at `LogLevel.HEADERS` with `Authorization` and `apikey` headers redacted.
+### `uat` Flavor (`uatDebug`, `uatRelease`) — Hosted Supabase (`HTTPS` / `WSS` Only)
 
-### Remote Staging / Production (HTTPS Only)
+- **Application ID:** `com.raindropstudio.coshare` (matches Google OAuth Android client & Firebase `google-services.json`)
+- **App Name:** `CoShare UAT`
+- **Target (`COSHARE_TARGET`):** `remote` (`isDevAuthAvailable = false`, Google Sign-In only)
+- **Network Security:** Excludes `app/src/dev/` cleartext config and `ACCESS_LOCAL_NETWORK`.
+- **`local.properties` configuration:**
 
 ```properties
-COSHARE_TARGET=remote
 COSHARE_REMOTE_API_BASE_URL=https://<project-ref>.supabase.co/functions/v1/api
 COSHARE_REMOTE_REALTIME_URL=wss://<project-ref>.supabase.co/realtime/v1
 COSHARE_REMOTE_SUPABASE_ANON_KEY=<remote_anon_key>
 GOOGLE_WEB_CLIENT_ID=<web_client_id>
 ```
 
-Release builds (`assembleRelease` / `bundleRelease`):
-- Exclude debug cleartext network rules and `ACCESS_LOCAL_NETWORK`.
-- Disable Ktor HTTP logging (`BuildConfig.DEBUG == false`).
-
-### Provisioning the Live Supabase Backend (`CoShareSupabase`)
-
-Before flipping `COSHARE_TARGET=remote` in `local.properties`, deploy the sibling `CoShareSupabase` repo to a hosted Supabase project:
+### Provisioning & Seeding Supabase (`CoShareSupabase`)
 
 ```bash
 cd ../CoShareSupabase
 
-# 1. Authenticate & link to your remote Supabase project
+# 1. Start local Supabase & seed identical demo data for `dev`
+npx supabase start
+python3 scripts/seed_demo.py --target local
+
+# 2. Authenticate, link, push migrations, deploy Edge Function & seed `uat`
 npx supabase login
 npx supabase link --project-ref <project-ref>
-
-# 2. Apply all 4 SQL migrations (core schema, RLS, RPCs, storage bucket)
-npx supabase db push
-
-# 3. Deploy the unified Phase 1A Edge Function API
-npx supabase functions deploy api --no-verify-jwt
+npx supabase db push --remote
+npx supabase functions deploy api --no-verify-jwt --project-ref <project-ref>
+python3 scripts/seed_demo.py --target remote --project-ref <project-ref>
 ```
 
-> Note: `--no-verify-jwt` lets public endpoints (`GET /v1/health`, `POST /v1/auth/google`, `POST /v1/auth/refresh`) reach the Edge Function; all protected routes still enforce `requireUser(req)` using the bearer JWT inside `api/index.ts`, and `POST /v1/auth/dev` automatically returns `404` on remote hosts.
-> In Supabase Dashboard → **Authentication → Providers → Google**, enable Google with your Web Client ID/Secret so `grant_type=id_token` succeeds in production.
+> Note: `--no-verify-jwt` lets public endpoints (`GET /v1/health`, `POST /v1/auth/google`, `POST /v1/auth/refresh`) reach the Edge Function; all protected routes enforce `requireUser(req)` using the bearer JWT inside `api/index.ts`, and `POST /v1/auth/dev` returns `404` on remote hosts.
 
 ---
 
 ## 2. Phase 1B Rust (`axum`) Backend Cutover
 
-Every REST call in `CoShareApiClient` and data sources appends paths relative to `BuildConfig.API_BASE_URL` (see [API Endpoints Inventory](API_ENDPOINTS.md) for the complete list of 37 HTTP endpoints + 1 Realtime WebSocket channel).
+Every REST call in `CoShareApiClient` and data sources appends paths relative to `BuildConfig.API_BASE_URL` (see [API Endpoints Inventory](API_ENDPOINTS.md) for the complete list of HTTP endpoints + Realtime WebSocket channel).
 
-To point the Android app to the future dedicated Rust (`axum`) backend without changing any application code:
+To point the `uat` (or future `prod`) flavor to the dedicated Rust (`axum`) backend without changing any application code:
 
 1. Update `COSHARE_REMOTE_API_BASE_URL` in `local.properties` (or CI build environment):
    ```properties
-   COSHARE_TARGET=remote
    COSHARE_REMOTE_API_BASE_URL=https://api.coshare.app
    COSHARE_REMOTE_REALTIME_URL=wss://api.coshare.app/realtime/v1
    ```
-2. Rebuild (`./gradlew assembleRelease`). Because the REST contract (`/v1/*` JSON schemas, error codes, and bearer JWT auth) is identical, zero Kotlin source changes are required.
+2. Rebuild (`./gradlew assembleUatRelease`). Because the REST contract (`/v1/*` JSON schemas, error codes, and bearer JWT auth) is identical, zero Kotlin source changes are required.
 
 ---
 
@@ -87,9 +83,9 @@ To point the Android app to the future dedicated Rust (`axum`) backend without c
 ## 4. Verification Commands
 
 ```bash
-# Unit tests + Android Lint
-./gradlew testDebugUnitTest lintDebug
+# Unit tests + Android Lint for dev & uat flavors
+./gradlew testDevDebugUnitTest testUatDebugUnitTest lintDevDebug lintUatDebug
 
-# Build debug APK
-./gradlew assembleDebug
+# Build debug APKs
+./gradlew assembleDevDebug assembleUatDebug
 ```

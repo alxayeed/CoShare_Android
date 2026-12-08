@@ -221,7 +221,7 @@ class LedgerRepositoryImplTest {
       summaries.map { it[projectId] }
 
     override suspend fun upsertProjectSummary(summary: ProjectSummaryEntity) {
-      summaries.value = summaries.value + (summary.projectId to summary)
+        summaries.value += (summary.projectId to summary)
     }
 
     override fun observeCapitalCalls(projectId: String): Flow<List<CapitalCallEntity>> =
@@ -229,11 +229,11 @@ class LedgerRepositoryImplTest {
 
     override suspend fun upsertCapitalCalls(calls: List<CapitalCallEntity>) {
       val pid = calls.firstOrNull()?.projectId ?: return
-      this.calls.value = this.calls.value + (pid to calls)
+        this.calls.value += (pid to calls)
     }
 
     override suspend fun clearCapitalCalls(projectId: String) {
-      calls.value = calls.value - projectId
+        calls.value -= projectId
     }
 
     override fun observeLedgerEntries(projectId: String): Flow<List<LedgerEntryEntity>> =
@@ -241,11 +241,11 @@ class LedgerRepositoryImplTest {
 
     override suspend fun upsertLedgerEntries(entries: List<LedgerEntryEntity>) {
       val pid = entries.firstOrNull()?.projectId ?: return
-      this.entries.value = this.entries.value + (pid to entries)
+        this.entries.value += (pid to entries)
     }
 
     override suspend fun clearLedgerEntries(projectId: String) {
-      entries.value = entries.value - projectId
+        entries.value -= projectId
     }
 
     override fun observeOutboxEntriesForProject(projectId: String): Flow<List<OutboxEntryEntity>> =

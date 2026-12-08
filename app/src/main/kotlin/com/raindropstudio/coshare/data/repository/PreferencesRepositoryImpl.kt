@@ -34,4 +34,7 @@ class PreferencesRepositoryImpl @Inject constructor(
 
   override suspend fun setChatStyle(style: ChatViewStyle) =
     dataSource.setChatStyle(style)
+
+  override suspend fun markOnboardingCompleted(userId: String) =
+    dataSource.markOnboardingCompleted(userId)
 }

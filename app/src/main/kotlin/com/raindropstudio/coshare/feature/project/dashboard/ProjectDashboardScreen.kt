@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -19,9 +20,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -54,11 +57,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.LocalWindowSizeClass
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
@@ -312,17 +317,23 @@ private fun DashboardBottomCta(
       .navigationBarsPadding(),
   ) {
     CoShareDivider()
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 12.dp),
+    CoShareAdaptiveContainer(
+      maxContentWidth = 960.dp,
+      fillHeight = false,
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      CoSharePrimaryButton(
-        text = stringResource(R.string.dashboard_add_entry_cta),
-        onClick = onClick,
-        useProjectAccent = true,
-        modifier = Modifier.fillMaxWidth(),
-      )
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 12.dp),
+      ) {
+        CoSharePrimaryButton(
+          text = stringResource(R.string.dashboard_add_entry_cta),
+          onClick = onClick,
+          useProjectAccent = true,
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
     }
   }
 }
@@ -1752,8 +1763,11 @@ private fun CreateCollectionRoundSheet(
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .navigationBarsPadding()
+        .imePadding()
         .padding(horizontal = 20.dp)
-        .padding(bottom = 28.dp),
+        .padding(bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Text(
@@ -1844,8 +1858,10 @@ private fun HeldSubmissionsSheet(
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .navigationBarsPadding()
         .padding(horizontal = 20.dp)
-        .padding(bottom = 28.dp),
+        .padding(bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(
@@ -1884,26 +1900,33 @@ private fun HeldSubmissionsSheet(
 
             if (uiState.canApproveHeld) {
               val busy = uiState.decidingSubmissionId == sub.id
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-              ) {
-                CoShareOutlinedButton(
-                  onClick = { onAction(ProjectDashboardAction.DecideHeldSubmission(sub.id, false)) },
-                  enabled = !busy,
-                  modifier = Modifier.weight(1f),
-                ) {
-                  Text(stringResource(R.string.summary_held_decline), style = MaterialTheme.typography.labelLarge)
-                }
-                CoSharePrimaryButton(
-                  text = stringResource(R.string.summary_held_approve),
-                  onClick = { onAction(ProjectDashboardAction.DecideHeldSubmission(sub.id, true)) },
-                  enabled = !busy,
-                  isLoading = busy,
-                  useProjectAccent = true,
-                  modifier = Modifier.weight(1f),
-                )
-              }
+              CoShareAdaptiveButtonPair(
+                secondaryButton = { btnModifier ->
+                  CoShareOutlinedButton(
+                    onClick = { onAction(ProjectDashboardAction.DecideHeldSubmission(sub.id, false)) },
+                    enabled = !busy,
+                    modifier = btnModifier,
+                  ) {
+                    Text(
+                      text = stringResource(R.string.summary_held_decline),
+                      style = MaterialTheme.typography.labelLarge,
+                      textAlign = TextAlign.Center,
+                      maxLines = 2,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
+                },
+                primaryButton = { btnModifier ->
+                  CoSharePrimaryButton(
+                    text = stringResource(R.string.summary_held_approve),
+                    onClick = { onAction(ProjectDashboardAction.DecideHeldSubmission(sub.id, true)) },
+                    enabled = !busy,
+                    isLoading = busy,
+                    useProjectAccent = true,
+                    modifier = btnModifier,
+                  )
+                },
+              )
             } else {
               SyncStatusBadge(status = SyncStatus.HELD_FOR_APPROVAL)
             }

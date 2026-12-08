@@ -69,6 +69,7 @@ sealed interface SettingsAction {
   data class TogglePushNotifications(val enabled: Boolean) : SettingsAction
   data class ToggleBiometricLock(val enabled: Boolean) : SettingsAction
   data class ConfirmBiometricLockSetting(val enabled: Boolean) : SettingsAction
+  data object RefreshBiometricAvailability : SettingsAction
   data class SelectFontSize(val scale: FontSizeScale) : SettingsAction
   data class SelectFeedView(val style: FeedViewStyle) : SettingsAction
   data class SelectChatStyle(val style: ChatViewStyle) : SettingsAction

@@ -67,11 +67,7 @@ fun CoShareTheme(
     )
   }
 
-  val scaleMultiplier = when (resolvedScale) {
-    FontSizeScale.SMALL -> 0.92f
-    FontSizeScale.MEDIUM -> 1.0f
-    FontSizeScale.LARGE -> 1.12f
-  }
+  val scaleMultiplier = resolvedScale.scaleMultiplier()
   val baseDensity = LocalDensity.current
   val scaledDensity = Density(
     density = baseDensity.density,
@@ -90,6 +86,12 @@ fun CoShareTheme(
       content = content,
     )
   }
+}
+
+fun FontSizeScale.scaleMultiplier(): Float = when (this) {
+  FontSizeScale.SMALL -> 1.0f
+  FontSizeScale.MEDIUM -> 1.12f
+  FontSizeScale.LARGE -> 1.24f
 }
 
 @Composable

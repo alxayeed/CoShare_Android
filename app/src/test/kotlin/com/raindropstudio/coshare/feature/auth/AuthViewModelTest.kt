@@ -5,13 +5,21 @@ import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.ChatViewStyle
+import com.raindropstudio.coshare.domain.model.FeedViewStyle
+import com.raindropstudio.coshare.domain.model.FontSizeScale
+import com.raindropstudio.coshare.domain.model.ThemePreference
 import com.raindropstudio.coshare.domain.model.User
+import com.raindropstudio.coshare.domain.model.UserPreferences
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -41,8 +49,10 @@ class AuthViewModelTest {
   }
 
   @Test
-  fun carouselActions_clampSlideIndicesCorrectly() {
-    val vm = AuthViewModel(FakeAuthRepository())
+  fun carouselActions_clampSlideIndicesCorrectly() = runTest {
+    val vm = AuthViewModel(FakeAuthRepository(), FakePreferencesRepository())
+    advanceUntilIdle()
+    assertTrue(vm.uiState.value.showOnboarding)
     assertEquals(0, vm.uiState.value.currentSlide)
 
     vm.onAction(AuthAction.PreviousSlide)
@@ -63,9 +73,31 @@ class AuthViewModelTest {
   }
 
   @Test
+  fun onboardingShownOncePerUser_skipsCarouselOnSubsequentSignOuts() = runTest {
+    val prefsRepo = FakePreferencesRepository()
+    val repo = FakeAuthRepository()
+    val vm = AuthViewModel(repo, prefsRepo)
+    advanceUntilIdle()
+
+    assertTrue(vm.uiState.value.showOnboarding)
+
+    vm.onAction(AuthAction.SubmitDevSignIn)
+    advanceUntilIdle()
+
+    // Signing out and recreating AuthViewModel goes straight to Sign-In without repeating onboarding
+    repo.signOut()
+    val afterSignOutVm = AuthViewModel(repo, prefsRepo)
+    advanceUntilIdle()
+
+    assertTrue(afterSignOutVm.uiState.value.isPreferencesLoaded)
+    assertFalse(afterSignOutVm.uiState.value.showOnboarding)
+    assertTrue(afterSignOutVm.uiState.value.isLastSlide)
+  }
+
+  @Test
   fun submitDevSignIn_validatesEmptyInputAndCallsRepository() = runTest {
     val repo = FakeAuthRepository()
-    val vm = AuthViewModel(repo)
+    val vm = AuthViewModel(repo, FakePreferencesRepository())
 
     vm.onAction(AuthAction.UpdateDevEmail("   "))
     vm.onAction(AuthAction.SubmitDevSignIn)
@@ -87,7 +119,7 @@ class AuthViewModelTest {
   @Test
   fun submitGoogleToken_surfacesMappedErrorOnFailure() = runTest {
     val repo = FakeAuthRepository(nextError = AppError.NetworkUnavailable)
-    val vm = AuthViewModel(repo)
+    val vm = AuthViewModel(repo, FakePreferencesRepository())
 
     vm.onAction(AuthAction.SubmitGoogleToken(idToken = "id-tok", nonce = "nonce-1"))
     advanceUntilIdle()
@@ -95,6 +127,26 @@ class AuthViewModelTest {
     assertFalse(vm.uiState.value.isSigningIn)
     val msg = vm.uiState.value.errorMessage as UiText.StringResource
     assertEquals(R.string.error_network_unavailable, msg.resId)
+  }
+
+  private class FakePreferencesRepository : PreferencesRepository {
+    private val flow = MutableStateFlow(UserPreferences())
+    override val preferences: Flow<UserPreferences> = flow
+
+    override suspend fun setThemePreference(theme: ThemePreference) = Unit
+    override suspend fun setFontSizeScale(scale: FontSizeScale) = Unit
+    override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
+    override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
+    override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
+    override suspend fun setChatStyle(style: ChatViewStyle) = Unit
+    override suspend fun markOnboardingCompleted(userId: String) {
+      flow.update {
+        it.copy(
+          hasCompletedOnboarding = true,
+          completedOnboardingUserIds = it.completedOnboardingUserIds + userId,
+        )
+      }
+    }
   }
 
   private class FakeAuthRepository(
@@ -140,7 +192,7 @@ class AuthViewModelTest {
       avatarUrl: String?,
     ): AppResult<User> = AppResult.Success(sampleUser)
 
-    override suspend fun registerDeviceToken(fcmToken: String): AppResult<Unit> = AppResult.Success(Unit)
+    override suspend fun registerDeviceToken(fcmToken: String) = AppResult.Success(Unit)
 
     override suspend fun signOut(): AppResult<Unit> {
       _authState.value = AuthState.Unauthenticated

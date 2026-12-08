@@ -2,4 +2,10 @@
 <resources>
 
     <style name="Theme.CoShare" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.CoShare.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#F6F7FB</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.CoShare</item>
+    </style>
 </resources>

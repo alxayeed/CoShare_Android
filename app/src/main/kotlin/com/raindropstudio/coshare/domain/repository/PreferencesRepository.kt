@@ -21,4 +21,6 @@ interface PreferencesRepository {
   suspend fun setDefaultFeedView(style: FeedViewStyle)
 
   suspend fun setChatStyle(style: ChatViewStyle)
+
+  suspend fun markOnboardingCompleted(userId: String)
 }

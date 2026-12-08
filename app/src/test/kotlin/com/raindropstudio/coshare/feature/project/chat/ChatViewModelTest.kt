@@ -130,6 +130,8 @@ class ChatViewModelTest {
       styleUpdates += style
       prefsFlow.update { it.copy(chatStyle = style) }
     }
+
+    override suspend fun markOnboardingCompleted(userId: String) = Unit
   }
 
   private fun sampleMessages(): List<ChatMessage> = listOf(

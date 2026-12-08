@@ -24,10 +24,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
@@ -405,22 +407,19 @@ private fun InviteBottomActionBar(
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      .background(colors.header),
+      .background(colors.header)
+      .navigationBarsPadding(),
   ) {
     CoShareDivider()
     CoShareAdaptiveContainer(
       maxContentWidth = 680.dp,
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(74.dp),
+      fillHeight = false,
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      Row(
+      Box(
         modifier = Modifier
           .fillMaxWidth()
-          .navigationBarsPadding()
           .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
       ) {
         when (preview.myMembershipStatus) {
           MembershipStatus.ACTIVE -> {
@@ -446,41 +445,59 @@ private fun InviteBottomActionBar(
             }
           }
           MembershipStatus.INVITED -> {
-            CoShareOutlinedButton(
-              onClick = { onAction(InvitePreviewAction.DeclineInvite) },
-              enabled = !isSubmitting,
-              modifier = Modifier.weight(1f),
-            ) {
-              Text(
-                text = stringResource(R.string.invite_decline),
-                style = MaterialTheme.typography.labelMedium,
-              )
-            }
-            CoSharePrimaryButton(
-              text = stringResource(R.string.invite_accept_join),
-              onClick = { onAction(InvitePreviewAction.AcceptOrRequestJoin) },
-              isLoading = isSubmitting,
-              useProjectAccent = true,
-              modifier = Modifier.weight(1.6f),
+            CoShareAdaptiveButtonPair(
+              secondaryButton = { btnModifier ->
+                CoShareOutlinedButton(
+                  onClick = { onAction(InvitePreviewAction.DeclineInvite) },
+                  enabled = !isSubmitting,
+                  modifier = btnModifier,
+                ) {
+                  Text(
+                    text = stringResource(R.string.invite_decline),
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }
+              },
+              primaryButton = { btnModifier ->
+                CoSharePrimaryButton(
+                  text = stringResource(R.string.invite_accept_join),
+                  onClick = { onAction(InvitePreviewAction.AcceptOrRequestJoin) },
+                  isLoading = isSubmitting,
+                  useProjectAccent = true,
+                  modifier = btnModifier,
+                )
+              },
             )
           }
           else -> {
-            CoShareOutlinedButton(
-              onClick = { onAction(InvitePreviewAction.Back) },
-              enabled = !isSubmitting,
-              modifier = Modifier.weight(1f),
-            ) {
-              Text(
-                text = stringResource(R.string.common_cancel),
-                style = MaterialTheme.typography.labelMedium,
-              )
-            }
-            CoSharePrimaryButton(
-              text = stringResource(R.string.invite_request_join),
-              onClick = { onAction(InvitePreviewAction.AcceptOrRequestJoin) },
-              isLoading = isSubmitting,
-              useProjectAccent = true,
-              modifier = Modifier.weight(1.6f),
+            CoShareAdaptiveButtonPair(
+              secondaryButton = { btnModifier ->
+                CoShareOutlinedButton(
+                  onClick = { onAction(InvitePreviewAction.Back) },
+                  enabled = !isSubmitting,
+                  modifier = btnModifier,
+                ) {
+                  Text(
+                    text = stringResource(R.string.common_cancel),
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }
+              },
+              primaryButton = { btnModifier ->
+                CoSharePrimaryButton(
+                  text = stringResource(R.string.invite_request_join),
+                  onClick = { onAction(InvitePreviewAction.AcceptOrRequestJoin) },
+                  isLoading = isSubmitting,
+                  useProjectAccent = true,
+                  modifier = btnModifier,
+                )
+              },
             )
           }
         }

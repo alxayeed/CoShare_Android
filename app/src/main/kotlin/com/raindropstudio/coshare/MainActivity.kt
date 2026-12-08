@@ -4,7 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +14,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
@@ -29,12 +41,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -59,7 +74,9 @@ import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -84,73 +101,124 @@ class MainActivity : FragmentActivity() {
 
   private var pendingDeepLink by mutableStateOf<List<CoShareNavKey>?>(null)
   private var isAppLocked by mutableStateOf(false)
-  private var hasAppliedInitialColdLock by mutableStateOf(false)
-  private var isAuthenticatingBiometrics by mutableStateOf(false)
+  private var hasEvaluatedInitialColdLock by mutableStateOf(false)
+  private var hasAutoPromptedCurrentLock by mutableStateOf(false)
+  private var isActivityResumed by mutableStateOf(false)
+  private var biometricErrorMessage by mutableStateOf<String?>(null)
+  private var isAppReady by mutableStateOf(false)
 
   @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
   override fun onCreate(savedInstanceState: Bundle?) {
+    val splashScreen = installSplashScreen()
     super.onCreate(savedInstanceState)
+    splashScreen.setKeepOnScreenCondition { !isAppReady }
     enableEdgeToEdge()
     pendingDeepLink = NotificationDeepLinkParser.parseIntent(intent)
     notificationHelper.ensureChannel()
 
     setContent {
-      val prefs by preferencesRepository.preferences.collectAsStateWithLifecycle(
-        initialValue = UserPreferences(),
+      val prefsOrNull by preferencesRepository.preferences.collectAsStateWithLifecycle(
+        initialValue = null,
       )
+      val prefs = prefsOrNull ?: UserPreferences()
       val authState by authRepository.authState.collectAsStateWithLifecycle()
       val windowSizeClass = calculateWindowSizeClass(this)
       val coroutineScope = rememberCoroutineScope()
 
       val promptTitle = stringResource(R.string.app_lock_title)
       val promptSubtitle = stringResource(R.string.app_lock_subtitle)
+      val cancelledMessage = stringResource(R.string.app_lock_cancelled)
 
       fun triggerBiometricUnlock() {
-        if (isAuthenticatingBiometrics || !isAppLocked) return
+        if (biometricAuthenticator.isAuthenticating || !isAppLocked) return
         coroutineScope.launch {
-          isAuthenticatingBiometrics = true
-          val result = biometricAuthenticator.authenticate(
-            activity = this@MainActivity,
-            title = promptTitle,
-            subtitle = promptSubtitle,
-          )
-          isAuthenticatingBiometrics = false
-          if (result is BiometricResult.Success || result is BiometricResult.Unavailable) {
-            isAppLocked = false
+          biometricErrorMessage = null
+          when (
+            val result = biometricAuthenticator.authenticate(
+              activity = this@MainActivity,
+              title = promptTitle,
+              subtitle = promptSubtitle,
+            )
+          ) {
+            BiometricResult.Success,
+            BiometricResult.Unavailable,
+            -> {
+              isAppLocked = false
+              hasAutoPromptedCurrentLock = false
+              biometricErrorMessage = null
+            }
+            BiometricResult.Cancelled -> {
+              biometricErrorMessage = cancelledMessage
+            }
+            is BiometricResult.Failed -> {
+              biometricErrorMessage = result.message
+            }
           }
         }
+      }
+
+      LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isActivityResumed = true
+      }
+
+      LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        isActivityResumed = false
       }
 
       LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (
+          !isChangingConfigurations &&
           authState is AuthState.Authenticated &&
-          prefs.biometricLockEnabled &&
-          !isAuthenticatingBiometrics &&
+          prefsOrNull?.biometricLockEnabled == true &&
+          !biometricAuthenticator.isAuthenticating &&
           biometricAuthenticator.canAuthenticate()
         ) {
           isAppLocked = true
+          hasAutoPromptedCurrentLock = false
+          biometricErrorMessage = null
         }
       }
 
-      LaunchedEffect(authState, prefs.biometricLockEnabled) {
-        if (!hasAppliedInitialColdLock && authState !is AuthState.Loading) {
-          hasAppliedInitialColdLock = true
+      // Wait until BOTH AuthState and persisted UserPreferences finish loading before evaluating cold lock
+      LaunchedEffect(authState, prefsOrNull) {
+        val loadedPrefs = prefsOrNull ?: return@LaunchedEffect
+        if (!hasEvaluatedInitialColdLock && authState !is AuthState.Loading) {
+          hasEvaluatedInitialColdLock = true
           if (
             authState is AuthState.Authenticated &&
-            prefs.biometricLockEnabled &&
+            loadedPrefs.biometricLockEnabled &&
             biometricAuthenticator.canAuthenticate()
           ) {
             isAppLocked = true
+            hasAutoPromptedCurrentLock = false
+            biometricErrorMessage = null
           }
         }
-        if (authState !is AuthState.Authenticated) {
+        if (authState is AuthState.Authenticated) {
+          val uid = (authState as AuthState.Authenticated).user.id
+          if (!loadedPrefs.hasCompletedOnboarding || uid !in loadedPrefs.completedOnboardingUserIds) {
+            preferencesRepository.markOnboardingCompleted(uid)
+          }
+        } else if (authState is AuthState.Unauthenticated) {
           isAppLocked = false
+          hasAutoPromptedCurrentLock = false
+          biometricErrorMessage = null
         }
       }
 
-      LaunchedEffect(isAppLocked) {
-        if (isAppLocked) {
-          triggerBiometricUnlock()
+      LaunchedEffect(isAppLocked, isActivityResumed) {
+        if (
+          isAppLocked &&
+          isActivityResumed &&
+          !hasAutoPromptedCurrentLock &&
+          !biometricAuthenticator.isAuthenticating
+        ) {
+          hasAutoPromptedCurrentLock = true
+          // Yield briefly so the resumed window gains input focus before launching BiometricPrompt
+          delay(80.milliseconds)
+          if (isAppLocked && isActivityResumed) {
+            triggerBiometricUnlock()
+          }
         }
       }
 
@@ -160,7 +228,8 @@ class MainActivity : FragmentActivity() {
         }
       }
 
-      LaunchedEffect(authState, isAppLocked, pendingDeepLink) {
+      LaunchedEffect(authState, isAppLocked, pendingDeepLink, prefsOrNull) {
+        if (prefsOrNull == null) return@LaunchedEffect
         when (authState) {
           AuthState.Loading -> Unit
           AuthState.Unauthenticated -> {
@@ -168,6 +237,7 @@ class MainActivity : FragmentActivity() {
             if ((top is CoShareNavKey && top.requiresAuth) || top == null) {
               navigator.replaceAll(AuthKey)
             }
+            isAppReady = true
           }
           is AuthState.Authenticated -> {
             val top = navigator.backStack.lastOrNull()
@@ -179,6 +249,7 @@ class MainActivity : FragmentActivity() {
               navigator.setBackStack(deepLink)
               pendingDeepLink = null
             }
+            isAppReady = true
           }
         }
       }
@@ -189,9 +260,7 @@ class MainActivity : FragmentActivity() {
           fontSizeScale = prefs.fontSizeScale,
         ) {
           Box(modifier = Modifier.fillMaxSize()) {
-            if (authState is AuthState.Loading) {
-              AuthLoadingSplash()
-            } else {
+            if (isAppReady) {
               AppNavigation(
                 navigator = navigator,
                 entryInstallers = entryInstallers,
@@ -200,7 +269,14 @@ class MainActivity : FragmentActivity() {
 
             if (isAppLocked && authState is AuthState.Authenticated) {
               BiometricLockOverlay(
+                errorMessage = biometricErrorMessage,
                 onUnlockClick = { triggerBiometricUnlock() },
+                onSignOutClick = {
+                  coroutineScope.launch {
+                    isAppLocked = false
+                    authRepository.signOut()
+                  }
+                },
               )
             }
           }
@@ -219,41 +295,21 @@ class MainActivity : FragmentActivity() {
 }
 
 @Composable
-private fun AuthLoadingSplash() {
-  val colors = CoShareTheme.colors
-  Column(
-    modifier = Modifier
-      .fillMaxSize()
-      .background(colors.canvas),
-    verticalArrangement = Arrangement.Center,
-    horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    Box(
-      modifier = Modifier
-        .size(64.dp)
-        .background(brush = colors.brandGradient, shape = RoundedCornerShape(18.dp)),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-        painter = painterResource(R.drawable.ic_coshare_logo),
-        contentDescription = stringResource(R.string.app_name),
-        tint = Color.White,
-        modifier = Modifier.size(36.dp),
-      )
-    }
-  }
-}
-
-@Composable
 private fun BiometricLockOverlay(
+  errorMessage: String?,
   onUnlockClick: () -> Unit,
+  onSignOutClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val hintLabel = stringResource(R.string.app_lock_prompt_hint)
   Column(
     modifier = Modifier
       .fillMaxSize()
       .background(colors.canvas)
-      .padding(32.dp),
+      .statusBarsPadding()
+      .navigationBarsPadding()
+      .verticalScroll(rememberScrollState())
+      .padding(horizontal = 28.dp, vertical = 32.dp),
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
@@ -284,12 +340,78 @@ private fun BiometricLockOverlay(
       style = MaterialTheme.typography.bodyMedium,
       color = colors.textMuted,
       textAlign = TextAlign.Center,
+      modifier = Modifier.widthIn(max = 400.dp),
     )
     Spacer(modifier = Modifier.height(28.dp))
+
+    Surface(
+      shape = CircleShape,
+      color = if (errorMessage != null) colors.negativeSoft else colors.brandSoft,
+      border = BorderStroke(
+        width = 1.dp,
+        color = if (errorMessage != null) colors.negativeBorder else colors.brandPrimary.copy(alpha = 0.28f),
+      ),
+      modifier = Modifier
+        .size(76.dp)
+        .clip(CircleShape)
+        .clickable(onClick = onUnlockClick),
+    ) {
+      Box(contentAlignment = Alignment.Center) {
+        Icon(
+          imageVector = Icons.Rounded.Fingerprint,
+          contentDescription = hintLabel,
+          tint = if (errorMessage != null) colors.negative else colors.brandPrimary,
+          modifier = Modifier.size(40.dp),
+        )
+      }
+    }
+
+    Spacer(modifier = Modifier.height(14.dp))
+    Text(
+      text = errorMessage ?: hintLabel,
+      style = MaterialTheme.typography.bodySmall,
+      color = if (errorMessage != null) colors.negative else colors.textSubtle,
+      textAlign = TextAlign.Center,
+      modifier = Modifier
+        .widthIn(max = 400.dp)
+        .padding(horizontal = 12.dp),
+    )
+
+    Spacer(modifier = Modifier.height(24.dp))
     CoSharePrimaryButton(
       text = stringResource(R.string.app_lock_unlock),
       onClick = onUnlockClick,
-      modifier = Modifier.fillMaxWidth(0.75f),
+      modifier = Modifier
+        .fillMaxWidth(0.85f)
+        .widthIn(max = 320.dp),
+      leadingIcon = {
+        Icon(
+          imageVector = Icons.Rounded.Fingerprint,
+          contentDescription = null,
+          tint = Color.White,
+          modifier = Modifier.size(18.dp),
+        )
+      },
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    TextButton(onClick = onSignOutClick) {
+      Text(
+        text = stringResource(R.string.app_lock_sign_out),
+        style = MaterialTheme.typography.labelLarge,
+        color = colors.textMuted,
+      )
+    }
+  }
+}
+
+@PreviewLightDark
+@Composable
+private fun BiometricLockOverlayPreview() {
+  CoShareTheme {
+    BiometricLockOverlay(
+      errorMessage = null,
+      onUnlockClick = {},
+      onSignOutClick = {},
     )
   }
 }
