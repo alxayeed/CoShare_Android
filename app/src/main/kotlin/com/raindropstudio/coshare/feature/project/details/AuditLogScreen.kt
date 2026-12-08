@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
@@ -177,50 +178,49 @@ private fun AuditEventCard(item: AuditLogItem) {
       modifier = Modifier.padding(14.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          modifier = Modifier.weight(1f).padding(end = 8.dp),
-        ) {
-          PartnerAvatar(
-            name = item.actorName,
-            size = 30.dp,
-          )
-          Column {
-            Text(
-              text = item.actorName,
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.SemiBold,
-              color = colors.textPrimary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
+      CoShareAdaptiveSpaceBetween(
+        verticalSpacing = 8.dp,
+        leading = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            PartnerAvatar(
+              name = item.actorName,
+              size = 30.dp,
             )
+            Column {
+              Text(
+                text = item.actorName,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = timestampFormatter.format(item.createdAt),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textSubtle,
+              )
+            }
+          }
+        },
+        trailing = {
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = colors.project.primarySoft,
+          ) {
             Text(
-              text = timestampFormatter.format(item.createdAt),
+              text = actionLabel,
               style = MaterialTheme.typography.labelMedium,
-              color = colors.textSubtle,
+              fontWeight = FontWeight.SemiBold,
+              color = colors.project.primaryText,
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             )
           }
-        }
-
-        Surface(
-          shape = RoundedCornerShape(50),
-          color = colors.project.primarySoft,
-        ) {
-          Text(
-            text = actionLabel,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.project.primaryText,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-          )
-        }
-      }
+        },
+      )
 
       if (!item.beforeStateSummary.isNullOrBlank()) {
         Text(

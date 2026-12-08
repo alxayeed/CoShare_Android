@@ -11,9 +11,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,8 +44,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
@@ -75,15 +81,17 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
     label = "back_float",
   )
 
+  val scaleFactor = LocalDensity.current.fontScale.coerceIn(1f, 1.24f)
+
   Box(
     modifier = modifier
       .fillMaxWidth()
-      .height(224.dp),
+      .defaultMinSize(minHeight = (224 * scaleFactor).dp),
     contentAlignment = Alignment.Center,
   ) {
     Box(
       modifier = Modifier
-        .size(196.dp)
+        .size((196 * scaleFactor).dp)
         .background(
           brush = Brush.radialGradient(
             colors = listOf(
@@ -98,7 +106,7 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
     // Back-left partner round card
     Surface(
       modifier = Modifier
-        .size(width = 208.dp, height = 126.dp)
+        .size(width = (208 * scaleFactor).dp, height = (126 * scaleFactor).dp)
         .offset { IntOffset((-14).dp.roundToPx(), ((-16f + backFloat).dp).roundToPx()) }
         .graphicsLayer { rotationZ = -6f },
       shape = RoundedCornerShape(18.dp),
@@ -120,11 +128,14 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
             text = stringResource(R.string.auth_art_round_label),
             style = MaterialTheme.typography.labelMedium,
             color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
           Text(
             text = stringResource(R.string.auth_art_partners_count),
             style = MaterialTheme.typography.labelMedium,
             color = colors.textMuted,
+            maxLines = 1,
           )
         }
         Text(
@@ -132,6 +143,7 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
           style = MaterialTheme.typography.titleSmall.tabular(),
           fontWeight = FontWeight.Bold,
           color = colors.textPrimary,
+          maxLines = 1,
         )
       }
     }
@@ -139,7 +151,7 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
     // Back-right project accent card
     Surface(
       modifier = Modifier
-        .size(width = 208.dp, height = 126.dp)
+        .size(width = (208 * scaleFactor).dp, height = (126 * scaleFactor).dp)
         .offset { IntOffset(14.dp.roundToPx(), ((12f - backFloat).dp).roundToPx()) }
         .graphicsLayer { rotationZ = 6f },
       shape = RoundedCornerShape(18.dp),
@@ -164,11 +176,13 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
               text = stringResource(R.string.auth_art_sample_project),
               style = MaterialTheme.typography.labelMedium,
               color = Color.White.copy(alpha = 0.92f),
+              maxLines = 1,
             )
             Text(
               text = stringResource(R.string.auth_art_sample_split),
               style = MaterialTheme.typography.labelMedium,
               color = Color.White.copy(alpha = 0.92f),
+              maxLines = 1,
             )
           }
           Text(
@@ -176,6 +190,7 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleSmall.tabular(),
             fontWeight = FontWeight.Bold,
             color = Color.White,
+            maxLines = 1,
           )
         }
       }
@@ -184,7 +199,7 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
     // Front royal violet vault card
     Surface(
       modifier = Modifier
-        .size(width = 228.dp, height = 144.dp)
+        .size(width = (228 * scaleFactor).dp, height = (144 * scaleFactor).dp)
         .offset { IntOffset(0, frontFloat.dp.roundToPx()) },
       shape = RoundedCornerShape(20.dp),
       color = Color.Transparent,
@@ -210,6 +225,7 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
               text = stringResource(R.string.auth_art_vault_title),
               style = MaterialTheme.typography.labelMedium,
               color = Color.White.copy(alpha = 0.88f),
+              maxLines = 1,
             )
             Surface(
               shape = RoundedCornerShape(50),
@@ -230,12 +246,14 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
               style = CoShareTextStyles.headlineMedium.tabular(),
               fontWeight = FontWeight.Bold,
               color = Color.White,
+              maxLines = 1,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
               text = stringResource(R.string.auth_art_vault_caption),
               style = MaterialTheme.typography.labelMedium,
               color = Color.White.copy(alpha = 0.82f),
+              maxLines = 2,
             )
           }
         }
@@ -302,9 +320,11 @@ internal fun OrbitalPartnerNetworkHero(modifier: Modifier = Modifier) {
         )
       }
 
+      val scaleFactor = LocalDensity.current.fontScale.coerceIn(1f, 1.24f)
+
       // Center SYNC hub
       Surface(
-        modifier = Modifier.size(62.dp),
+        modifier = Modifier.size((62 * scaleFactor).dp),
         shape = CircleShape,
         color = colors.brandPrimary,
         shadowElevation = 6.dp,
@@ -376,6 +396,7 @@ private fun OrbitPartnerNode(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EquityDonutHero(modifier: Modifier = Modifier) {
   val colors = CoShareTheme.colors
@@ -383,6 +404,7 @@ internal fun EquityDonutHero(modifier: Modifier = Modifier) {
   val cyan = PresetProjectColors[0].color
   val indigo = PresetProjectColors[1].color
   val amber = PresetProjectColors[5].color
+  val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
 
   val segments = listOf(
     Triple("Tanvir · 28%", 0.28f, violet),
@@ -391,84 +413,132 @@ internal fun EquityDonutHero(modifier: Modifier = Modifier) {
     Triple("Nabil · 22%", 0.22f, amber),
   )
 
-  Row(
+  BoxWithConstraints(
     modifier = modifier
       .fillMaxWidth()
-      .height(224.dp)
+      .defaultMinSize(minHeight = 224.dp)
       .padding(horizontal = 8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+    contentAlignment = Alignment.Center,
   ) {
-    Box(
-      modifier = Modifier.size(144.dp),
-      contentAlignment = Alignment.Center,
-    ) {
-      Canvas(modifier = Modifier.fillMaxSize()) {
-        val strokeWidth = 18.dp.toPx()
-        val inset = strokeWidth / 2f
-        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-        val topLeft = Offset(inset, inset)
+    val stackVertical = maxWidth < (300.dp * fontScale)
+    val donutSize = if (stackVertical) 128.dp else (140 * fontScale.coerceAtMost(1.16f)).dp
 
+    if (stackVertical) {
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        EquityDonutRing(donutSize = donutSize, segments = segments)
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          segments.forEach { (label, _, segColor) ->
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(10.dp)
+                  .background(color = segColor, shape = CircleShape),
+              )
+              Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                color = colors.textPrimary,
+              )
+            }
+          }
+        }
+      }
+    } else {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+      ) {
+        EquityDonutRing(donutSize = donutSize, segments = segments)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          segments.forEach { (label, _, segColor) ->
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(10.dp)
+                  .background(color = segColor, shape = CircleShape),
+              )
+              Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                color = colors.textPrimary,
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun EquityDonutRing(
+  donutSize: androidx.compose.ui.unit.Dp,
+  segments: List<Triple<String, Float, Color>>,
+) {
+  val colors = CoShareTheme.colors
+  Box(
+    modifier = Modifier.size(donutSize),
+    contentAlignment = Alignment.Center,
+  ) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+      val strokeWidth = 18.dp.toPx()
+      val inset = strokeWidth / 2f
+      val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+      val topLeft = Offset(inset, inset)
+
+      drawArc(
+        color = colors.surfaceSoft,
+        startAngle = 0f,
+        sweepAngle = 360f,
+        useCenter = false,
+        topLeft = topLeft,
+        size = arcSize,
+        style = Stroke(width = strokeWidth),
+      )
+
+      var startAngle = -90f
+      val gap = 4f
+      segments.forEach { (_, fraction, segColor) ->
+        val sweep = (360f * fraction) - gap
         drawArc(
-          color = colors.surfaceSoft,
-          startAngle = 0f,
-          sweepAngle = 360f,
+          color = segColor,
+          startAngle = startAngle,
+          sweepAngle = sweep.coerceAtLeast(1f),
           useCenter = false,
           topLeft = topLeft,
           size = arcSize,
-          style = Stroke(width = strokeWidth),
+          style = Stroke(width = strokeWidth, cap = StrokeCap.Butt),
         )
-
-        var startAngle = -90f
-        val gap = 4f
-        segments.forEach { (_, fraction, segColor) ->
-          val sweep = (360f * fraction) - gap
-          drawArc(
-            color = segColor,
-            startAngle = startAngle,
-            sweepAngle = sweep.coerceAtLeast(1f),
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Butt),
-          )
-          startAngle += 360f * fraction
-        }
-      }
-
-      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-          text = stringResource(R.string.auth_art_donut_total),
-          style = MaterialTheme.typography.titleSmall.tabular(),
-          fontWeight = FontWeight.Bold,
-          color = colors.textPrimary,
-        )
-        Text(
-          text = stringResource(R.string.auth_art_donut_shares),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-        )
+        startAngle += 360f * fraction
       }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      segments.forEach { (label, _, segColor) ->
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Box(
-            modifier = Modifier
-              .size(10.dp)
-              .background(color = segColor, shape = CircleShape),
-          )
-          Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.tabular(),
-            color = colors.textPrimary,
-          )
-        }
-      }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Text(
+        text = stringResource(R.string.auth_art_donut_total),
+        style = MaterialTheme.typography.titleSmall.tabular(),
+        fontWeight = FontWeight.Bold,
+        color = colors.textPrimary,
+      )
+      Text(
+        text = stringResource(R.string.auth_art_donut_shares),
+        style = MaterialTheme.typography.labelMedium,
+        color = colors.textMuted,
+      )
     }
   }
 }

@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +26,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
@@ -149,50 +149,46 @@ private fun PermissionRow(
   enabled: Boolean,
 ) {
   val colors = CoShareTheme.colors
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(horizontal = 16.dp, vertical = 12.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Column(
-      modifier = Modifier
-        .weight(1f)
-        .padding(end = 12.dp),
-    ) {
-      Text(
-        text = permission.description,
-        style = MaterialTheme.typography.labelLarge,
-        color = colors.textPrimary,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-      )
-      Spacer(modifier = Modifier.height(2.dp))
-      Text(
-        text = permission.key,
-        style = CoShareTextStyles.monoCode,
-        color = colors.textSubtle,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
-
-    Surface(
-      shape = RoundedCornerShape(50),
-      color = if (enabled) colors.project.primarySoft else colors.surfaceSoft,
-    ) {
-      Text(
-        text = stringResource(
-          if (enabled) R.string.roles_badge_allowed else R.string.roles_badge_restricted,
-        ),
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = if (enabled) colors.project.primaryText else colors.textSubtle,
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-      )
-    }
-  }
+  CoShareAdaptiveSpaceBetween(
+    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalSpacing = 6.dp,
+    alignTrailingToEndWhenWrapped = true,
+    leading = {
+      Column {
+        Text(
+          text = permission.description,
+          style = MaterialTheme.typography.labelLarge,
+          color = colors.textPrimary,
+          maxLines = 3,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          text = permission.key,
+          style = CoShareTextStyles.monoCode,
+          color = colors.textSubtle,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+    },
+    trailing = {
+      Surface(
+        shape = RoundedCornerShape(50),
+        color = if (enabled) colors.project.primarySoft else colors.surfaceSoft,
+      ) {
+        Text(
+          text = stringResource(
+            if (enabled) R.string.roles_badge_allowed else R.string.roles_badge_restricted,
+          ),
+          style = MaterialTheme.typography.labelMedium,
+          fontWeight = FontWeight.SemiBold,
+          color = if (enabled) colors.project.primaryText else colors.textSubtle,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+      }
+    },
+  )
 }
 
 @Composable

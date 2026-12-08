@@ -6,9 +6,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +52,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
@@ -277,50 +281,60 @@ private fun CreateEditFormBody(
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .height(116.dp),
+          .defaultMinSize(minHeight = 120.dp),
       ) {
         ProjectCoverArtwork(
           photoModel = coverModel,
           contentDescription = uiState.name,
-          modifier = Modifier.fillMaxSize(),
+          modifier = Modifier.matchParentSize(),
         )
         Box(
           modifier = Modifier
-            .fillMaxSize()
+            .matchParentSize()
             .background(
               Brush.verticalGradient(
                 colors = listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.68f)),
               ),
-            )
+            ),
+        )
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 120.dp)
             .padding(14.dp),
+          verticalArrangement = Arrangement.SpaceBetween,
         ) {
-          Surface(
-            onClick = onPickCoverPhoto,
-            modifier = Modifier.align(Alignment.TopEnd),
-            shape = RoundedCornerShape(10.dp),
-            color = Color.Black.copy(alpha = 0.48f),
-          ) {
-            Text(
-              text = stringResource(
-                if (hasCustomPhoto) {
-                  R.string.create_project_change_cover
-                } else {
-                  R.string.create_project_add_cover
-                },
-              ),
-              style = MaterialTheme.typography.labelMedium,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            )
+          Box(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+              onClick = onPickCoverPhoto,
+              modifier = Modifier.align(Alignment.TopEnd),
+              shape = RoundedCornerShape(10.dp),
+              color = Color.Black.copy(alpha = 0.48f),
+            ) {
+              Text(
+                text = stringResource(
+                  if (hasCustomPhoto) {
+                    R.string.create_project_change_cover
+                  } else {
+                    R.string.create_project_add_cover
+                  },
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+              )
+            }
           }
 
-          Column(modifier = Modifier.align(Alignment.BottomStart)) {
+          Spacer(modifier = Modifier.height(14.dp))
+
+          Column {
             Text(
               text = uiState.name.ifBlank { stringResource(R.string.create_project_default_name) },
               style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
               color = Color.White,
-              maxLines = 1,
+              maxLines = 2,
               overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -406,87 +420,84 @@ private fun CreateEditFormBody(
         modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Text(
-            text = stringResource(R.string.create_project_financial_plan_title).uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textMuted,
-          )
-          Text(
-            text = stringResource(R.string.create_project_pro_rata_badge),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textSubtle,
-          )
-        }
-
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-          CoShareTextField(
-            label = stringResource(R.string.create_project_target_capital_label),
-            value = uiState.targetCapitalInput,
-            onValueChange = { onAction(CreateEditProjectAction.UpdateTargetCapital(it)) },
-            placeholder = stringResource(R.string.create_project_target_capital_placeholder),
-            errorText = uiState.targetCapitalError?.asString(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            leadingContent = {
-              Text(
-                text = currencySymbol,
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.textMuted,
-              )
-            },
-            modifier = Modifier.weight(1f),
-          )
-
-          Column(modifier = Modifier.weight(1f)) {
+        CoShareAdaptiveSpaceBetween(
+          verticalSpacing = 4.dp,
+          leading = {
             Text(
-              text = stringResource(R.string.create_project_target_date_label),
-              style = MaterialTheme.typography.labelMedium,
+              text = stringResource(R.string.create_project_financial_plan_title).uppercase(),
+              style = MaterialTheme.typography.labelSmall,
               color = colors.textMuted,
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Surface(
-              onClick = { onAction(CreateEditProjectAction.OpenDatePicker) },
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-              shape = RoundedCornerShape(16.dp),
-              color = colors.inputBg,
-              border = BorderStroke(1.dp, colors.inputBorder),
+          },
+          trailing = {
+            Text(
+              text = stringResource(R.string.create_project_pro_rata_badge),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textSubtle,
+            )
+          },
+        )
+
+        val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+          val stackInputs = maxWidth < (300.dp * fontScale)
+          if (stackInputs) {
+            Column(
+              modifier = Modifier.fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-              Row(
-                modifier = Modifier
-                  .fillMaxSize()
-                  .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-              ) {
-                Text(
-                  text = uiState.targetEndDate?.format(dateFormatter)
-                    ?: stringResource(R.string.create_project_target_date_placeholder),
-                  style = MaterialTheme.typography.bodyMedium,
-                  color = if (uiState.targetEndDate != null) {
-                    colors.textPrimary
-                  } else {
-                    colors.textSubtle
-                  },
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                  modifier = Modifier.weight(1f),
-                )
-                Icon(
-                  painter = painterResource(R.drawable.ic_calendar),
-                  contentDescription = null,
-                  tint = colors.textMuted,
-                  modifier = Modifier.size(16.dp),
-                )
-              }
+              CoShareTextField(
+                label = stringResource(R.string.create_project_target_capital_label),
+                value = uiState.targetCapitalInput,
+                onValueChange = { onAction(CreateEditProjectAction.UpdateTargetCapital(it)) },
+                placeholder = stringResource(R.string.create_project_target_capital_placeholder),
+                errorText = uiState.targetCapitalError?.asString(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                leadingContent = {
+                  Text(
+                    text = currencySymbol,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.textMuted,
+                  )
+                },
+                modifier = Modifier.fillMaxWidth(),
+              )
+
+              TargetEndDatePickerField(
+                targetEndDate = uiState.targetEndDate,
+                dateFormatter = dateFormatter,
+                onClick = { onAction(CreateEditProjectAction.OpenDatePicker) },
+                modifier = Modifier.fillMaxWidth(),
+              )
+            }
+          } else {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              CoShareTextField(
+                label = stringResource(R.string.create_project_target_capital_label),
+                value = uiState.targetCapitalInput,
+                onValueChange = { onAction(CreateEditProjectAction.UpdateTargetCapital(it)) },
+                placeholder = stringResource(R.string.create_project_target_capital_placeholder),
+                errorText = uiState.targetCapitalError?.asString(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                leadingContent = {
+                  Text(
+                    text = currencySymbol,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.textMuted,
+                  )
+                },
+                modifier = Modifier.weight(1f),
+              )
+
+              TargetEndDatePickerField(
+                targetEndDate = uiState.targetEndDate,
+                dateFormatter = dateFormatter,
+                onClick = { onAction(CreateEditProjectAction.OpenDatePicker) },
+                modifier = Modifier.weight(1f),
+              )
             }
           }
         }
@@ -498,6 +509,62 @@ private fun CreateEditFormBody(
       onSelectPreset = { onAction(CreateEditProjectAction.SelectPresetColor(it)) },
       onOpenCustom = { onAction(CreateEditProjectAction.OpenCustomColorDialog) },
     )
+  }
+}
+
+@Composable
+private fun TargetEndDatePickerField(
+  targetEndDate: java.time.LocalDate?,
+  dateFormatter: DateTimeFormatter,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = CoShareTheme.colors
+  Column(modifier = modifier) {
+    Text(
+      text = stringResource(R.string.create_project_target_date_label),
+      style = MaterialTheme.typography.labelMedium,
+      color = colors.textMuted,
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    Surface(
+      onClick = onClick,
+      modifier = Modifier
+        .fillMaxWidth()
+        .defaultMinSize(minHeight = 56.dp),
+      shape = RoundedCornerShape(16.dp),
+      color = colors.inputBg,
+      border = BorderStroke(1.dp, colors.inputBorder),
+    ) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = targetEndDate?.format(dateFormatter)
+            ?: stringResource(R.string.create_project_target_date_placeholder),
+          style = MaterialTheme.typography.bodyMedium,
+          color = if (targetEndDate != null) {
+            colors.textPrimary
+          } else {
+            colors.textSubtle
+          },
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.size(6.dp))
+        Icon(
+          painter = painterResource(R.drawable.ic_calendar),
+          contentDescription = null,
+          tint = colors.textMuted,
+          modifier = Modifier.size(16.dp),
+        )
+      }
+    }
   }
 }
 
@@ -515,22 +582,23 @@ private fun ProjectColorPickerCard(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Text(
-          text = stringResource(R.string.create_project_color_label),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-        )
-        Text(
-          text = colors.project.name,
-          style = CoShareTextStyles.monoCode,
-          color = colors.project.primaryText,
-        )
-      }
+      CoShareAdaptiveSpaceBetween(
+        verticalSpacing = 4.dp,
+        leading = {
+          Text(
+            text = stringResource(R.string.create_project_color_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+          )
+        },
+        trailing = {
+          Text(
+            text = colors.project.name,
+            style = CoShareTextStyles.monoCode,
+            color = colors.project.primaryText,
+          )
+        },
+      )
 
       val row1 = PresetProjectColors.take(6)
       val row2 = PresetProjectColors.drop(6)

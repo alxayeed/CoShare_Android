@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
@@ -57,6 +61,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareTextField
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
 import com.raindropstudio.coshare.domain.model.CapitalCall
@@ -134,6 +139,7 @@ fun AddEditEntryScreen(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddEditEntryForm(
   uiState: AddEditEntryUiState,
@@ -178,7 +184,9 @@ private fun AddEditEntryForm(
           )
           Spacer(modifier = Modifier.width(6.dp))
           Box(
-            modifier = Modifier.width(IntrinsicSize.Min),
+            modifier = Modifier
+              .width(IntrinsicSize.Min)
+              .widthIn(max = 260.dp),
             contentAlignment = Alignment.Center,
           ) {
             if (uiState.amountInput.isEmpty()) {
@@ -214,9 +222,9 @@ private fun AddEditEntryForm(
           )
         }
 
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           QuickAmountChip("+500") { onAction(AddEditEntryAction.AddQuickAmount(BigDecimal(500))) }
           QuickAmountChip("+1,000") { onAction(AddEditEntryAction.AddQuickAmount(BigDecimal(1000))) }
@@ -324,36 +332,36 @@ private fun AddEditEntryForm(
       modifier = Modifier.fillMaxWidth(),
       shape = RoundedCornerShape(16.dp),
     ) {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Icon(
-            painter = painterResource(R.drawable.ic_calendar),
-            contentDescription = null,
-            tint = colors.project.primaryText,
-            modifier = Modifier.size(18.dp),
-          )
+      CoShareAdaptiveSpaceBetween(
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalSpacing = 4.dp,
+        leading = {
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.ic_calendar),
+              contentDescription = null,
+              tint = colors.project.primaryText,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = stringResource(R.string.add_entry_date_label),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textMuted,
+            )
+          }
+        },
+        trailing = {
           Text(
-            text = stringResource(R.string.add_entry_date_label),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textMuted,
+            text = uiState.occurredOn.format(FORM_DATE_FORMATTER),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textPrimary,
           )
-        }
-        Text(
-          text = uiState.occurredOn.format(FORM_DATE_FORMATTER),
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.SemiBold,
-          color = colors.textPrimary,
-        )
-      }
+        },
+      )
     }
 
     CoShareTextField(
@@ -454,7 +462,7 @@ private fun SelectorDropdownField(
               style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
               color = titleColor,
-              maxLines = 1,
+              maxLines = 2,
               overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
@@ -462,7 +470,7 @@ private fun SelectorDropdownField(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textMuted,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
               )
             }
@@ -501,50 +509,50 @@ private fun CapitalCallLinkCard(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(14.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-          text = stringResource(R.string.add_entry_round_count_title, "Round #$roundIndex"),
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.SemiBold,
-          color = colors.textPrimary,
-        )
-        val subText = if (myRemainingDue != null && myRemainingDue > BigDecimal.ZERO) {
-          "${call.title} (${stringResource(R.string.add_entry_round_due_sub, MoneyFormatter.format(myRemainingDue, currency))})"
-        } else {
-          call.title
+    CoShareAdaptiveSpaceBetween(
+      modifier = Modifier.padding(14.dp),
+      verticalSpacing = 8.dp,
+      alignTrailingToEndWhenWrapped = true,
+      leading = {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = stringResource(R.string.add_entry_round_count_title, "Round #$roundIndex"),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textPrimary,
+          )
+          val subText = if (myRemainingDue != null && myRemainingDue > BigDecimal.ZERO) {
+            "${call.title} (${stringResource(R.string.add_entry_round_due_sub, MoneyFormatter.format(myRemainingDue, currency))})"
+          } else {
+            call.title
+          }
+          Text(
+            text = subText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
         }
-        Text(
-          text = subText,
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textMuted,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-      }
-      Spacer(modifier = Modifier.size(8.dp))
-      Surface(
-        shape = RoundedCornerShape(50),
-        color = if (linked) colors.project.primarySoft else colors.surfaceSoft,
-        border = BorderStroke(
-          width = 1.dp,
-          color = if (linked) colors.project.primaryBorder else colors.surfaceBorder,
-        ),
-      ) {
-        Text(
-          text = stringResource(if (linked) R.string.add_entry_yes_check else R.string.add_entry_no_skip),
-          style = MaterialTheme.typography.labelMedium,
-          color = if (linked) colors.project.primaryText else colors.textMuted,
-          modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
-        )
-      }
-    }
+      },
+      trailing = {
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = if (linked) colors.project.primarySoft else colors.surfaceSoft,
+          border = BorderStroke(
+            width = 1.dp,
+            color = if (linked) colors.project.primaryBorder else colors.surfaceBorder,
+          ),
+        ) {
+          Text(
+            text = stringResource(if (linked) R.string.add_entry_yes_check else R.string.add_entry_no_skip),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (linked) colors.project.primaryText else colors.textMuted,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+          )
+        }
+      },
+    )
   }
 }
 
@@ -593,33 +601,34 @@ private fun SettlementGapRow(
   currency: String,
 ) {
   val colors = CoShareTheme.colors
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.bodyMedium,
-      color = colors.textPrimary,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.weight(1f),
-    )
-    Spacer(modifier = Modifier.size(8.dp))
-    Text(
-      text = stringResource(
-        R.string.add_entry_settlement_gap_arrow,
-        MoneyFormatter.format(before, currency, includeSign = true),
-        MoneyFormatter.format(after, currency, includeSign = true),
-      ),
-      style = MaterialTheme.typography.labelMedium.tabular(),
-      fontWeight = FontWeight.Bold,
-      color = colors.project.primaryText,
-    )
-  }
+  CoShareAdaptiveSpaceBetween(
+    verticalSpacing = 4.dp,
+    alignTrailingToEndWhenWrapped = true,
+    leading = {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.textPrimary,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+    },
+    trailing = {
+      Text(
+        text = stringResource(
+          R.string.add_entry_settlement_gap_arrow,
+          MoneyFormatter.format(before, currency, includeSign = true),
+          MoneyFormatter.format(after, currency, includeSign = true),
+        ),
+        style = MaterialTheme.typography.labelMedium.tabular(),
+        fontWeight = FontWeight.Bold,
+        color = colors.project.primaryText,
+      )
+    },
+  )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReceiptAttachmentCard(
   uiState: AddEditEntryUiState,
@@ -681,10 +690,11 @@ private fun ReceiptAttachmentCard(
               color = colors.textMuted,
             )
           }
-          Row(
+          FlowRow(
             modifier = Modifier.padding(top = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
           ) {
             Surface(
               onClick = onRemoveClick,
@@ -707,62 +717,62 @@ private fun ReceiptAttachmentCard(
         }
       }
     } else {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(
-          modifier = Modifier.weight(1f),
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Box(
-            modifier = Modifier
-              .size(40.dp)
-              .clip(RoundedCornerShape(12.dp))
-              .background(colors.project.primarySoft),
-            contentAlignment = Alignment.Center,
+      CoShareAdaptiveSpaceBetween(
+        modifier = Modifier.padding(14.dp),
+        verticalSpacing = 8.dp,
+        alignTrailingToEndWhenWrapped = true,
+        leading = {
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
           ) {
-            Icon(
-              painter = painterResource(R.drawable.ic_camera),
-              contentDescription = null,
-              tint = colors.project.primaryText,
-              modifier = Modifier.size(20.dp),
+            Box(
+              modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.project.primarySoft),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                painter = painterResource(R.drawable.ic_camera),
+                contentDescription = null,
+                tint = colors.project.primaryText,
+                modifier = Modifier.size(20.dp),
+              )
+            }
+            Column {
+              Text(
+                text = stringResource(R.string.add_entry_receipt_attach_title),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = stringResource(R.string.add_entry_receipt_attach_sub),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+        },
+        trailing = {
+          Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = colors.project.primarySoft,
+          ) {
+            Text(
+              text = stringResource(R.string.add_entry_receipt_add),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.project.primaryText,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
           }
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = stringResource(R.string.add_entry_receipt_attach_title),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.Bold,
-              color = colors.textPrimary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-              text = stringResource(R.string.add_entry_receipt_attach_sub),
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.textMuted,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        }
-        Surface(
-          shape = RoundedCornerShape(12.dp),
-          color = colors.project.primarySoft,
-        ) {
-          Text(
-            text = stringResource(R.string.add_entry_receipt_add),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.project.primaryText,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-          )
-        }
-      }
+        },
+      )
     }
   }
 }
@@ -929,66 +939,68 @@ private fun AddEditEntrySheets(
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
       ) {
-        Column(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 28.dp),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-          Text(
-            text = stringResource(R.string.add_entry_receipt_attach_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.textPrimary,
-          )
-          Surface(
-            onClick = { onAction(AddEditEntryAction.RequestPickCamera) },
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceSoft,
-            border = BorderStroke(1.dp, colors.surfaceBorder),
-            modifier = Modifier.fillMaxWidth(),
+        CoShareInheritFontScale {
+          Column(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 20.dp)
+              .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            Row(
-              modifier = Modifier.padding(14.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Text(
+              text = stringResource(R.string.add_entry_receipt_attach_title),
+              style = MaterialTheme.typography.titleMedium,
+              color = colors.textPrimary,
+            )
+            Surface(
+              onClick = { onAction(AddEditEntryAction.RequestPickCamera) },
+              shape = RoundedCornerShape(16.dp),
+              color = colors.surfaceSoft,
+              border = BorderStroke(1.dp, colors.surfaceBorder),
+              modifier = Modifier.fillMaxWidth(),
             ) {
-              Icon(
-                painter = painterResource(R.drawable.ic_camera),
-                contentDescription = null,
-                tint = colors.project.primaryText,
-                modifier = Modifier.size(20.dp),
-              )
-              Text(
-                text = stringResource(R.string.add_entry_receipt_camera),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.textPrimary,
-              )
+              Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_camera),
+                  contentDescription = null,
+                  tint = colors.project.primaryText,
+                  modifier = Modifier.size(20.dp),
+                )
+                Text(
+                  text = stringResource(R.string.add_entry_receipt_camera),
+                  style = MaterialTheme.typography.labelLarge,
+                  color = colors.textPrimary,
+                )
+              }
             }
-          }
-          Surface(
-            onClick = { onAction(AddEditEntryAction.RequestPickGallery) },
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceSoft,
-            border = BorderStroke(1.dp, colors.surfaceBorder),
-            modifier = Modifier.fillMaxWidth(),
-          ) {
-            Row(
-              modifier = Modifier.padding(14.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Surface(
+              onClick = { onAction(AddEditEntryAction.RequestPickGallery) },
+              shape = RoundedCornerShape(16.dp),
+              color = colors.surfaceSoft,
+              border = BorderStroke(1.dp, colors.surfaceBorder),
+              modifier = Modifier.fillMaxWidth(),
             ) {
-              Icon(
-                painter = painterResource(R.drawable.ic_paperclip),
-                contentDescription = null,
-                tint = colors.project.primaryText,
-                modifier = Modifier.size(20.dp),
-              )
-              Text(
-                text = stringResource(R.string.add_entry_receipt_gallery),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.textPrimary,
-              )
+              Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_paperclip),
+                  contentDescription = null,
+                  tint = colors.project.primaryText,
+                  modifier = Modifier.size(20.dp),
+                )
+                Text(
+                  text = stringResource(R.string.add_entry_receipt_gallery),
+                  style = MaterialTheme.typography.labelLarge,
+                  color = colors.textPrimary,
+                )
+              }
             }
           }
         }

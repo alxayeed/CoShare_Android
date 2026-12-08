@@ -22,9 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -47,82 +49,100 @@ fun CoShareTopAppBar(
       .background(colors.header)
       .statusBarsPadding(),
   ) {
-    Row(
+    Layout(
       modifier = Modifier
         .fillMaxWidth()
         .defaultMinSize(minHeight = 52.dp)
         .padding(horizontal = 16.dp, vertical = 10.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      Box(
-        modifier = Modifier.weight(1f),
-        contentAlignment = Alignment.CenterStart,
-      ) {
-        if (onBackClick != null) {
-          if (backLabel != null) {
-            Text(
-              text = backLabel,
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.textMuted,
-              modifier = Modifier
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBackClick)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            )
-          } else {
-            Box(
-              modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBackClick),
-              contentAlignment = Alignment.Center,
-            ) {
-              Icon(
-                painter = painterResource(R.drawable.ic_chevron_left),
-                contentDescription = stringResource(R.string.common_back),
-                tint = colors.textMuted,
-                modifier = Modifier.size(18.dp),
+      content = {
+        Box(contentAlignment = Alignment.CenterStart) {
+          if (onBackClick != null) {
+            if (backLabel != null) {
+              Text(
+                text = backLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textMuted,
+                maxLines = 1,
+                modifier = Modifier
+                  .clip(CircleShape)
+                  .clickable(role = Role.Button, onClick = onBackClick)
+                  .padding(horizontal = 6.dp, vertical = 4.dp),
               )
+            } else {
+              Box(
+                modifier = Modifier
+                  .size(34.dp)
+                  .clip(CircleShape)
+                  .clickable(role = Role.Button, onClick = onBackClick),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_chevron_left),
+                  contentDescription = stringResource(R.string.common_back),
+                  tint = colors.textMuted,
+                  modifier = Modifier.size(18.dp),
+                )
+              }
             }
+          } else {
+            Spacer(modifier = Modifier.size(34.dp))
           }
-        } else {
-          Spacer(modifier = Modifier.size(34.dp))
         }
-      }
 
-      Column(
-        modifier = Modifier.weight(2.2f),
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.titleSmall,
-          color = colors.textPrimary,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-        if (!subtitle.isNullOrBlank()) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
           Text(
-            text = subtitle,
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textMuted,
-            maxLines = 1,
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
           )
+          if (!subtitle.isNullOrBlank()) {
+            Text(
+              text = subtitle,
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textMuted,
+              textAlign = TextAlign.Center,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
-      }
 
-      Row(
-        modifier = Modifier.weight(1f),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        if (trailingContent != null) {
-          trailingContent()
-        } else {
-          Spacer(modifier = Modifier.size(34.dp))
+        Row(
+          horizontalArrangement = Arrangement.End,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          if (trailingContent != null) {
+            trailingContent()
+          } else {
+            Spacer(modifier = Modifier.size(34.dp))
+          }
         }
+      },
+    ) { measurables, constraints ->
+      val maxW = constraints.maxWidth
+      val gap = 8.dp.roundToPx()
+      val loose = constraints.copy(minWidth = 0, minHeight = 0)
+      val leftPlaceable = measurables[0].measure(loose)
+      val rightPlaceable = measurables[2].measure(loose)
+
+      val centerMaxW = (maxW - leftPlaceable.width - rightPlaceable.width - gap * 2).coerceAtLeast(0)
+      val centerPlaceable = measurables[1].measure(
+        constraints.copy(minWidth = 0, maxWidth = centerMaxW, minHeight = 0),
+      )
+
+      val layoutH = maxOf(leftPlaceable.height, centerPlaceable.height, rightPlaceable.height)
+      val centeredX = (maxW - centerPlaceable.width) / 2
+      val minCenterX = leftPlaceable.width + gap
+      val maxCenterX = (maxW - rightPlaceable.width - gap - centerPlaceable.width).coerceAtLeast(minCenterX)
+      val centerX = centeredX.coerceIn(minCenterX, maxCenterX)
+
+      layout(maxW, layoutH) {
+        leftPlaceable.placeRelative(0, (layoutH - leftPlaceable.height) / 2)
+        centerPlaceable.placeRelative(centerX, (layoutH - centerPlaceable.height) / 2)
+        rightPlaceable.placeRelative(maxW - rightPlaceable.width, (layoutH - rightPlaceable.height) / 2)
       }
     }
     CoShareDivider()

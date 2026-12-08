@@ -6,8 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import coil3.compose.AsyncImage
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
@@ -311,24 +313,25 @@ private fun EntryDetailContent(
           modifier = Modifier.padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Text(
-              text = stringResource(R.string.entry_detail_receipt_label).uppercase(),
-              style = MaterialTheme.typography.labelSmall,
-              color = colors.textMuted,
-            )
-            if (photoModel != null) {
+          CoShareAdaptiveSpaceBetween(
+            verticalSpacing = 4.dp,
+            leading = {
               Text(
-                text = stringResource(R.string.entry_detail_tap_to_zoom),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.project.primaryText,
+                text = stringResource(R.string.entry_detail_receipt_label).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textMuted,
               )
-            }
-          }
+            },
+            trailing = {
+              if (photoModel != null) {
+                Text(
+                  text = stringResource(R.string.entry_detail_tap_to_zoom),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = colors.project.primaryText,
+                )
+              }
+            },
+          )
 
           if (uiState.isLoadingPhoto && photoModel == null) {
             ShimmerBox(
@@ -413,24 +416,30 @@ private fun EntryDetailContent(
             errorText = uiState.reverseReasonError?.asString(),
           )
 
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            CoShareOutlinedButton(
-              onClick = { onAction(EntryDetailAction.ToggleReverseForm(false)) },
-              enabled = !uiState.isReversing,
-              modifier = Modifier.weight(1f),
-            ) {
-              Text(stringResource(R.string.common_cancel), style = MaterialTheme.typography.labelLarge)
-            }
-            CoShareDangerButton(
-              text = stringResource(R.string.entry_detail_void_confirm),
-              onClick = { onAction(EntryDetailAction.ConfirmReverse) },
-              enabled = !uiState.isReversing,
-              modifier = Modifier.weight(1f),
-            )
-          }
+          CoShareAdaptiveButtonPair(
+            primaryFirstWhenStacked = false,
+            secondaryButton = { btnModifier ->
+              CoShareOutlinedButton(
+                onClick = { onAction(EntryDetailAction.ToggleReverseForm(false)) },
+                enabled = !uiState.isReversing,
+                modifier = btnModifier,
+              ) {
+                Text(
+                  text = stringResource(R.string.common_cancel),
+                  style = MaterialTheme.typography.labelLarge,
+                  maxLines = 2,
+                )
+              }
+            },
+            primaryButton = { btnModifier ->
+              CoShareDangerButton(
+                text = stringResource(R.string.entry_detail_void_confirm),
+                onClick = { onAction(EntryDetailAction.ConfirmReverse) },
+                enabled = !uiState.isReversing,
+                modifier = btnModifier,
+              )
+            },
+          )
         }
       }
     } else if (uiState.canEditOrReverse) {
@@ -451,6 +460,7 @@ private fun EntryDetailContent(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DoubleEntryLineRow(
   line: JournalEntryLine,
@@ -459,58 +469,60 @@ private fun DoubleEntryLineRow(
   val colors = CoShareTheme.colors
   val isDebit = line.debit > BigDecimal.ZERO
   val displayAmount = if (isDebit) line.debit else line.credit
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Column(modifier = Modifier.weight(1f)) {
+  CoShareAdaptiveSpaceBetween(
+    verticalSpacing = 4.dp,
+    alignTrailingToEndWhenWrapped = true,
+    leading = {
+      Column {
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+          itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = line.accountCode,
+            style = CoShareTextStyles.monoCode,
+            color = colors.project.primaryText,
+          )
+          Text(
+            text = line.accountName,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        if (!line.memberName.isNullOrBlank()) {
+          Text(
+            text = line.memberName,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+          )
+        }
+      }
+    },
+    trailing = {
       Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         Text(
-          text = line.accountCode,
-          style = CoShareTextStyles.monoCode,
-          color = colors.project.primaryText,
+          text = if (isDebit) {
+            stringResource(R.string.entry_detail_debit_label, "")
+          } else {
+            stringResource(R.string.entry_detail_credit_label, "")
+          }.trim(),
+          style = MaterialTheme.typography.labelSmall,
+          color = if (isDebit) colors.positive else colors.negative,
         )
-        Text(
-          text = line.accountName,
+        MoneyText(
+          amount = displayAmount,
+          currencyCode = currency,
           style = MaterialTheme.typography.labelMedium,
-          color = colors.textPrimary,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
         )
       }
-      if (!line.memberName.isNullOrBlank()) {
-        Text(
-          text = line.memberName,
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textMuted,
-        )
-      }
-    }
-    Spacer(modifier = Modifier.size(8.dp))
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = if (isDebit) {
-          stringResource(R.string.entry_detail_debit_label, "")
-        } else {
-          stringResource(R.string.entry_detail_credit_label, "")
-        }.trim(),
-        style = MaterialTheme.typography.labelSmall,
-        color = if (isDebit) colors.positive else colors.negative,
-      )
-      MoneyText(
-        amount = displayAmount,
-        currencyCode = currency,
-        style = MaterialTheme.typography.labelMedium,
-      )
-    }
-  }
+    },
+  )
 }
 
 @Composable

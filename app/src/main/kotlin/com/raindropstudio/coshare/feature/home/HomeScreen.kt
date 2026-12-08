@@ -11,9 +11,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -67,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.adaptive.LocalWindowSizeClass
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
@@ -81,6 +86,7 @@ import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.InvitePartner
@@ -122,7 +128,9 @@ fun HomeScreen(
         PullToRefreshBox(
           isRefreshing = uiState.isRefreshing,
           onRefresh = { onAction(HomeAction.Refresh) },
-          modifier = Modifier.weight(1f),
+          modifier = Modifier
+            .weight(1f)
+            .clipToBounds(),
         ) {
           LazyVerticalGrid(
             columns = GridCells.Fixed(gridColumns),
@@ -240,13 +248,13 @@ private fun HomeTopHeader(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
   ) {
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
       if (firstName.isNotBlank()) {
         Text(
           text = stringResource(greetingRes, firstName),
           style = MaterialTheme.typography.labelMedium,
           color = colors.textMuted,
-          maxLines = 1,
+          maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
       }
@@ -254,6 +262,8 @@ private fun HomeTopHeader(
         text = stringResource(R.string.home_title),
         style = MaterialTheme.typography.headlineMedium,
         color = colors.textPrimary,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
       )
     }
 
@@ -328,92 +338,95 @@ private fun InviteAttentionBanner(
       modifier = Modifier.padding(14.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          Box(
-            modifier = Modifier
-              .size(8.dp)
-              .alpha(dotAlpha)
-              .clip(CircleShape)
-              .background(colors.brandPrimary),
-          )
-          Text(
-            text = stringResource(R.string.home_invite_action_needed).uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.brandPrimary,
-          )
-        }
-        val ttlText = formatInviteTtl(invite.expiresAt)
-        val badgeText = when {
-          totalCount > 1 && ttlText != null -> "$totalCount · $ttlText"
-          totalCount > 1 -> "$totalCount"
-          ttlText != null -> ttlText
-          else -> stringResource(R.string.home_invite_pending_badge)
-        }
-        Text(
-          text = badgeText,
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-        )
-      }
-
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = invite.projectName,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-          Text(
-            text = stringResource(
-              R.string.home_invite_from,
-              organizerName,
-              invite.memberCount,
-              invite.currency,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
-
-        Surface(
-          shape = RoundedCornerShape(12.dp),
-          color = Color.Transparent,
-        ) {
-          Box(
-            modifier = Modifier
-              .background(brush = colors.brandGradient, shape = RoundedCornerShape(12.dp))
-              .padding(horizontal = 14.dp, vertical = 8.dp),
+      CoShareAdaptiveSpaceBetween(
+        verticalSpacing = 4.dp,
+        leading = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
+            Box(
+              modifier = Modifier
+                .size(8.dp)
+                .alpha(dotAlpha)
+                .clip(CircleShape)
+                .background(colors.brandPrimary),
+            )
             Text(
-              text = stringResource(R.string.home_invite_review),
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = Color.White,
+              text = stringResource(R.string.home_invite_action_needed).uppercase(),
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.brandPrimary,
             )
           }
-        }
-      }
+        },
+        trailing = {
+          val ttlText = formatInviteTtl(invite.expiresAt)
+          val badgeText = when {
+            totalCount > 1 && ttlText != null -> "$totalCount · $ttlText"
+            totalCount > 1 -> "$totalCount"
+            ttlText != null -> ttlText
+            else -> stringResource(R.string.home_invite_pending_badge)
+          }
+          Text(
+            text = badgeText,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+          )
+        },
+      )
+
+      CoShareAdaptiveSpaceBetween(
+        verticalSpacing = 8.dp,
+        alignTrailingToEndWhenWrapped = true,
+        leading = {
+          Column {
+            Text(
+              text = invite.projectName,
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.Bold,
+              color = colors.textPrimary,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = stringResource(
+                R.string.home_invite_from,
+                organizerName,
+                invite.memberCount,
+                invite.currency,
+              ),
+              style = MaterialTheme.typography.bodyMedium,
+              color = colors.textMuted,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        },
+        trailing = {
+          Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = Color.Transparent,
+          ) {
+            Box(
+              modifier = Modifier
+                .background(brush = colors.brandGradient, shape = RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+              Text(
+                text = stringResource(R.string.home_invite_review),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+              )
+            }
+          }
+        },
+      )
     }
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PortfolioNetCard(
   portfolioNetPosition: BigDecimal,
@@ -423,49 +436,51 @@ private fun PortfolioNetCard(
 ) {
   val colors = CoShareTheme.colors
   CoShareCard(modifier = Modifier.fillMaxWidth()) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(16.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = stringResource(R.string.home_total_net_position),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        MoneyText(
-          amount = portfolioNetPosition,
-          currencyCode = currencyCode,
-          style = MaterialTheme.typography.headlineMedium,
-        )
-      }
-
-      Column(horizontalAlignment = Alignment.End) {
-        Surface(
-          shape = RoundedCornerShape(50),
-          color = colors.brandSoft,
+    CoShareAdaptiveSpaceBetween(
+      modifier = Modifier.padding(16.dp),
+      verticalSpacing = 8.dp,
+      leading = {
+        Column {
+          Text(
+            text = stringResource(R.string.home_total_net_position),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+          )
+          Spacer(modifier = Modifier.height(2.dp))
+          MoneyText(
+            amount = portfolioNetPosition,
+            currencyCode = currencyCode,
+            style = MaterialTheme.typography.headlineMedium,
+          )
+        }
+      },
+      trailing = {
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+          itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-          Text(
-            text = stringResource(R.string.home_active_count, activeProjectsCount),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.brandPrimary,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-          )
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = colors.brandSoft,
+          ) {
+            Text(
+              text = stringResource(R.string.home_active_count, activeProjectsCount),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.brandPrimary,
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+          }
+          if (totalProjectsCount > activeProjectsCount) {
+            Text(
+              text = stringResource(R.string.home_archived_badge),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textSubtle,
+            )
+          }
         }
-        if (totalProjectsCount > activeProjectsCount) {
-          Spacer(modifier = Modifier.height(4.dp))
-          Text(
-            text = stringResource(R.string.home_archived_badge),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textSubtle,
-          )
-        }
-      }
-    }
+      },
+    )
   }
 }
 
@@ -486,39 +501,40 @@ private fun ProjectListCard(
         Box(
           modifier = Modifier
             .fillMaxWidth()
-            .height(68.dp),
+            .defaultMinSize(minHeight = 72.dp),
         ) {
           ProjectCoverArtwork(
             photoModel = coverPhotoUrl,
             contentDescription = project.name,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.matchParentSize(),
           )
           Box(
             modifier = Modifier
-              .fillMaxSize()
+              .matchParentSize()
               .background(
                 Brush.verticalGradient(
-                  colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.58f)),
+                  colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f)),
                 ),
-              )
-              .padding(horizontal = 14.dp, vertical = 10.dp),
-            contentAlignment = Alignment.BottomStart,
-          ) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+              ),
+          )
+          CoShareAdaptiveSpaceBetween(
+            modifier = Modifier
+              .fillMaxWidth()
+              .defaultMinSize(minHeight = 72.dp)
+              .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.Bottom,
+            verticalSpacing = 6.dp,
+            leading = {
               Text(
                 text = project.name,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
               )
-              Spacer(modifier = Modifier.size(8.dp))
+            },
+            trailing = {
               Surface(
                 shape = RoundedCornerShape(50),
                 color = Color.White.copy(alpha = 0.22f),
@@ -534,8 +550,8 @@ private fun ProjectListCard(
                   modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                 )
               }
-            }
-          }
+            },
+          )
         }
       } else {
         Box(
@@ -544,84 +560,82 @@ private fun ProjectListCard(
             .height(6.dp)
             .background(brush = colors.project.buttonGradient),
         )
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = project.name,
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = FontWeight.Bold,
-              color = colors.textPrimary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-              text = stringResource(R.string.home_partners_count, project.memberCount),
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.textMuted,
-            )
-          }
-          Spacer(modifier = Modifier.size(8.dp))
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = colors.project.primarySoft,
-          ) {
-            Text(
-              text = if (project.status == ProjectStatus.ARCHIVED) {
-                stringResource(R.string.home_archived_badge)
-              } else {
-                project.roleName
-              },
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.project.primaryText,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-            )
-          }
-        }
+        CoShareAdaptiveSpaceBetween(
+          modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+          verticalSpacing = 6.dp,
+          leading = {
+            Column {
+              Text(
+                text = project.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = stringResource(R.string.home_partners_count, project.memberCount),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textMuted,
+              )
+            }
+          },
+          trailing = {
+            Surface(
+              shape = RoundedCornerShape(50),
+              color = colors.project.primarySoft,
+            ) {
+              Text(
+                text = if (project.status == ProjectStatus.ARCHIVED) {
+                  stringResource(R.string.home_archived_badge)
+                } else {
+                  project.roleName
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.project.primaryText,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+              )
+            }
+          },
+        )
         CoShareDivider(modifier = Modifier.padding(horizontal = 16.dp))
       }
 
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Column {
-          Text(
-            text = stringResource(R.string.home_vault_balance),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textSubtle,
-          )
-          Spacer(modifier = Modifier.height(2.dp))
-          MoneyText(
-            amount = project.vaultBalance,
-            currencyCode = project.currency,
-            style = MaterialTheme.typography.titleSmall,
-          )
-        }
-
-        Column(horizontalAlignment = Alignment.End) {
-          Text(
-            text = stringResource(R.string.home_your_net_share),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textSubtle,
-          )
-          Spacer(modifier = Modifier.height(2.dp))
-          MoneyText(
-            amount = project.myNetPosition,
-            currencyCode = project.currency,
-            tone = MoneyTone.PROJECT_ACCENT,
-            style = MaterialTheme.typography.titleSmall,
-          )
-        }
-      }
+      CoShareAdaptiveSpaceBetween(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalSpacing = 8.dp,
+        leading = {
+          Column {
+            Text(
+              text = stringResource(R.string.home_vault_balance),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textSubtle,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            MoneyText(
+              amount = project.vaultBalance,
+              currencyCode = project.currency,
+              style = MaterialTheme.typography.titleSmall,
+            )
+          }
+        },
+        trailing = {
+          Column {
+            Text(
+              text = stringResource(R.string.home_your_net_share),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textSubtle,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            MoneyText(
+              amount = project.myNetPosition,
+              currencyCode = project.currency,
+              tone = MoneyTone.PROJECT_ACCENT,
+              style = MaterialTheme.typography.titleSmall,
+            )
+          }
+        },
+      )
     }
   }
 }
@@ -695,66 +709,68 @@ private fun JoinViaCodeSheet(
     contentColor = colors.textPrimary,
     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .verticalScroll(rememberScrollState())
-        .navigationBarsPadding()
-        .imePadding()
-        .padding(horizontal = 20.dp)
-        .padding(bottom = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-          text = stringResource(R.string.home_join_sheet_title),
-          style = MaterialTheme.typography.titleMedium,
-          color = colors.textPrimary,
+    CoShareInheritFontScale {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .verticalScroll(rememberScrollState())
+          .navigationBarsPadding()
+          .imePadding()
+          .padding(horizontal = 20.dp)
+          .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(
+            text = stringResource(R.string.home_join_sheet_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.textPrimary,
+          )
+          Text(
+            text = stringResource(R.string.home_join_sheet_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+          )
+        }
+
+        CoShareTextField(
+          label = stringResource(R.string.home_join_code_label),
+          value = codeInput,
+          onValueChange = onCodeChange,
+          placeholder = stringResource(R.string.home_join_code_placeholder),
+          errorText = errorMessage?.asString(),
+          keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Characters,
+            imeAction = ImeAction.Done,
+          ),
+          keyboardActions = KeyboardActions(onDone = { onSubmit() }),
         )
-        Text(
-          text = stringResource(R.string.home_join_sheet_subtitle),
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textMuted,
+
+        CoShareAdaptiveButtonPair(
+          secondaryButton = { btnModifier ->
+            CoShareOutlinedButton(
+              onClick = onDismiss,
+              modifier = btnModifier,
+            ) {
+              Text(
+                text = stringResource(R.string.common_cancel),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          },
+          primaryButton = { btnModifier ->
+            CoSharePrimaryButton(
+              text = stringResource(R.string.home_join_preview_cta),
+              onClick = onSubmit,
+              isLoading = isSubmitting,
+              modifier = btnModifier,
+            )
+          },
         )
       }
-
-      CoShareTextField(
-        label = stringResource(R.string.home_join_code_label),
-        value = codeInput,
-        onValueChange = onCodeChange,
-        placeholder = stringResource(R.string.home_join_code_placeholder),
-        errorText = errorMessage?.asString(),
-        keyboardOptions = KeyboardOptions(
-          capitalization = KeyboardCapitalization.Characters,
-          imeAction = ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-      )
-
-      CoShareAdaptiveButtonPair(
-        secondaryButton = { btnModifier ->
-          CoShareOutlinedButton(
-            onClick = onDismiss,
-            modifier = btnModifier,
-          ) {
-            Text(
-              text = stringResource(R.string.common_cancel),
-              style = MaterialTheme.typography.labelLarge,
-              textAlign = TextAlign.Center,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        },
-        primaryButton = { btnModifier ->
-          CoSharePrimaryButton(
-            text = stringResource(R.string.home_join_preview_cta),
-            onClick = onSubmit,
-            isLoading = isSubmitting,
-            modifier = btnModifier,
-          )
-        },
-      )
     }
   }
 }

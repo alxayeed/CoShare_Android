@@ -5,10 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,17 +45,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveMetricGrid
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
@@ -252,58 +261,63 @@ private fun ProjectOverviewCard(
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .height(104.dp),
+        .defaultMinSize(minHeight = 112.dp),
     ) {
       ProjectCoverArtwork(
         photoModel = coverPhotoUrl,
         contentDescription = details.name,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.matchParentSize(),
       )
       Box(
         modifier = Modifier
-          .fillMaxSize()
+          .matchParentSize()
           .background(
             Brush.verticalGradient(
               colors = listOf(Color.Black.copy(alpha = 0.12f), Color.Black.copy(alpha = 0.7f)),
             ),
-          )
+          ),
+      )
+      Box(
+        modifier = Modifier
+          .align(Alignment.BottomStart)
+          .fillMaxWidth()
           .padding(14.dp),
-        contentAlignment = Alignment.BottomStart,
       ) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
+        CoShareAdaptiveSpaceBetween(
+          verticalSpacing = 6.dp,
           verticalAlignment = Alignment.Bottom,
-        ) {
-          Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(
-              text = details.name,
-              style = MaterialTheme.typography.titleMedium,
-              color = Color.White,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-              text = "${stringResource(R.string.details_shared_venture_type)} · $currencyLabel",
-              style = MaterialTheme.typography.labelMedium,
-              color = Color.White.copy(alpha = 0.85f),
-            )
-          }
-
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = Color.White.copy(alpha = 0.2f),
-          ) {
-            Text(
-              text = statusLabel,
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = Color.White,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-          }
-        }
+          leading = {
+            Column {
+              Text(
+                text = details.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = "${stringResource(R.string.details_shared_venture_type)} · $currencyLabel",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.85f),
+              )
+            }
+          },
+          trailing = {
+            Surface(
+              shape = RoundedCornerShape(50),
+              color = Color.White.copy(alpha = 0.2f),
+            ) {
+              Text(
+                text = statusLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+              )
+            }
+          },
+        )
       }
     }
 
@@ -320,28 +334,53 @@ private fun ProjectOverviewCard(
         CoShareDivider()
       }
 
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        MetadataMetric(
-          label = stringResource(R.string.invite_meta_target_capital),
-          value = details.targetCapital?.let {
-            MoneyFormatter.format(it, details.currency)
-          } ?: stringResource(R.string.common_none_dash),
-          modifier = Modifier.weight(1f),
-        )
-        MetadataMetric(
-          label = stringResource(R.string.invite_meta_target_end),
-          value = details.targetEndDate?.format(dateFormatter)
-            ?: stringResource(R.string.common_none_dash),
-          modifier = Modifier.weight(1f),
-        )
-        MetadataMetric(
-          label = stringResource(R.string.invite_meta_profit_split),
-          value = stringResource(R.string.invite_meta_profit_split_value),
-          modifier = Modifier.weight(1f),
-        )
+      val overviewMetrics = listOf(
+        stringResource(R.string.invite_meta_target_capital) to (
+          details.targetCapital?.let { MoneyFormatter.format(it, details.currency) }
+            ?: stringResource(R.string.common_none_dash)
+          ),
+        stringResource(R.string.invite_meta_target_end) to (
+          details.targetEndDate?.format(dateFormatter) ?: stringResource(R.string.common_none_dash)
+          ),
+        stringResource(R.string.invite_meta_profit_split) to
+          stringResource(R.string.invite_meta_profit_split_value),
+      )
+      CoShareAdaptiveMetricGrid(
+        itemCount = overviewMetrics.size,
+        maxColumns = 3,
+        minColumnWidth = 104.dp,
+        horizontalSpacing = 12.dp,
+        verticalSpacing = 10.dp,
+      ) { index, columns ->
+        val (label, value) = overviewMetrics[index]
+        if (columns == 1) {
+          CoShareAdaptiveSpaceBetween(
+            verticalSpacing = 2.dp,
+            leading = {
+              Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textSubtle,
+              )
+            },
+            trailing = {
+              Text(
+                text = value,
+                style = CoShareTextStyles.labelMedium.copy(
+                  fontWeight = FontWeight.Bold,
+                  fontFeatureSettings = "tnum",
+                ),
+                color = colors.textPrimary,
+              )
+            },
+          )
+        } else {
+          MetadataMetric(
+            label = label,
+            value = value,
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
       }
     }
   }
@@ -359,7 +398,7 @@ private fun MetadataMetric(
       text = label,
       style = MaterialTheme.typography.labelMedium,
       color = colors.textSubtle,
-      maxLines = 1,
+      maxLines = 2,
       overflow = TextOverflow.Ellipsis,
     )
     Spacer(modifier = Modifier.height(2.dp))
@@ -370,7 +409,7 @@ private fun MetadataMetric(
         fontFeatureSettings = "tnum",
       ),
       color = colors.textPrimary,
-      maxLines = 1,
+      maxLines = 2,
       overflow = TextOverflow.Ellipsis,
     )
   }
@@ -391,6 +430,7 @@ private fun InvitePartnersCard(
 ) {
   val colors = CoShareTheme.colors
   val codeTtlText = formatInviteTtl(inviteCodeExpiresAt)
+  val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
 
   CoShareCard(modifier = Modifier.fillMaxWidth()) {
     Column(
@@ -398,40 +438,41 @@ private fun InvitePartnersCard(
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = stringResource(R.string.details_invite_partners_header).uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textMuted,
-          )
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
+        CoShareAdaptiveSpaceBetween(
+          verticalSpacing = 6.dp,
+          leading = {
             Text(
-              text = inviteCode,
-              style = CoShareTextStyles.monoCode,
-              color = colors.textPrimary,
+              text = stringResource(R.string.details_invite_partners_header).uppercase(),
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.textMuted,
             )
-            Text(
-              text = stringResource(R.string.details_new_code),
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.project.primaryText,
-              modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .clickable(
-                  enabled = !isSubmitting,
-                  role = Role.Button,
-                  onClick = { onAction(ProjectDetailsAction.RefreshInviteCode) },
-                )
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            )
-          }
-        }
+          },
+          trailing = {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = inviteCode,
+                style = CoShareTextStyles.monoCode,
+                color = colors.textPrimary,
+              )
+              Text(
+                text = stringResource(R.string.details_new_code),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.project.primaryText,
+                modifier = Modifier
+                  .clip(RoundedCornerShape(6.dp))
+                  .clickable(
+                    enabled = !isSubmitting,
+                    role = Role.Button,
+                    onClick = { onAction(ProjectDetailsAction.RefreshInviteCode) },
+                  )
+                  .padding(horizontal = 4.dp, vertical = 2.dp),
+              )
+            }
+          },
+        )
         if (codeTtlText != null) {
           Text(
             text = stringResource(R.string.details_invite_code_ttl, codeTtlText),
@@ -441,51 +482,55 @@ private fun InvitePartnersCard(
         }
       }
 
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        CoShareOutlinedButton(
-          onClick = { onAction(ProjectDetailsAction.CopyInviteCode) },
-          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-          modifier = Modifier.weight(1f),
-        ) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+      CoShareAdaptiveButtonPair(
+        spacing = 8.dp,
+        stackThreshold = 300.dp,
+        primaryFirstWhenStacked = false,
+        secondaryButton = { btnModifier ->
+          CoShareOutlinedButton(
+            onClick = { onAction(ProjectDetailsAction.CopyInviteCode) },
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            modifier = btnModifier,
           ) {
-            Icon(
-              painter = painterResource(if (copiedCode) R.drawable.ic_check else R.drawable.ic_copy),
-              contentDescription = null,
-              tint = if (copiedCode) colors.project.primaryText else colors.textPrimary,
-              modifier = Modifier.size(15.dp),
-            )
-            Text(
-              text = stringResource(
-                if (copiedCode) R.string.details_code_copied else R.string.details_copy_code,
-              ),
-              style = MaterialTheme.typography.labelMedium,
-              color = if (copiedCode) colors.project.primaryText else colors.textPrimary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+              Icon(
+                painter = painterResource(if (copiedCode) R.drawable.ic_check else R.drawable.ic_copy),
+                contentDescription = null,
+                tint = if (copiedCode) colors.project.primaryText else colors.textPrimary,
+                modifier = Modifier.size(15.dp),
+              )
+              Text(
+                text = stringResource(
+                  if (copiedCode) R.string.details_code_copied else R.string.details_copy_code,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (copiedCode) colors.project.primaryText else colors.textPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
           }
-        }
-
-        CoSharePrimaryButton(
-          text = stringResource(R.string.details_invite_email_btn),
-          onClick = { onAction(ProjectDetailsAction.ToggleInviteEmailBox) },
-          useProjectAccent = true,
-          leadingIcon = {
-            Icon(
-              painter = painterResource(R.drawable.ic_mail),
-              contentDescription = null,
-              modifier = Modifier.size(15.dp),
-            )
-          },
-          modifier = Modifier.weight(1f),
-        )
-      }
+        },
+        primaryButton = { btnModifier ->
+          CoSharePrimaryButton(
+            text = stringResource(R.string.details_invite_email_btn),
+            onClick = { onAction(ProjectDetailsAction.ToggleInviteEmailBox) },
+            useProjectAccent = true,
+            leadingIcon = {
+              Icon(
+                painter = painterResource(R.drawable.ic_mail),
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+              )
+            },
+            modifier = btnModifier,
+          )
+        },
+      )
 
       if (showInviteEmailBox) {
         CoShareDivider()
@@ -495,33 +540,65 @@ private fun InvitePartnersCard(
             style = MaterialTheme.typography.labelMedium,
             color = colors.textMuted,
           )
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Top,
-          ) {
-            CoShareTextField(
-              label = "",
-              value = inviteEmail,
-              onValueChange = { onAction(ProjectDetailsAction.InviteEmailChanged(it)) },
-              placeholder = stringResource(R.string.details_invite_email_placeholder),
-              errorText = inviteEmailError,
-              keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Send,
-              ),
-              keyboardActions = KeyboardActions(
-                onSend = { onAction(ProjectDetailsAction.SubmitEmailInvite) },
-              ),
-              modifier = Modifier.weight(1f),
-            )
-            CoSharePrimaryButton(
-              text = stringResource(R.string.details_invite_send),
-              onClick = { onAction(ProjectDetailsAction.SubmitEmailInvite) },
-              isLoading = isSubmitting,
-              useProjectAccent = true,
-              modifier = Modifier.padding(top = 4.dp),
-            )
+          BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth < 290.dp * fontScale) {
+              Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                CoShareTextField(
+                  label = "",
+                  value = inviteEmail,
+                  onValueChange = { onAction(ProjectDetailsAction.InviteEmailChanged(it)) },
+                  placeholder = stringResource(R.string.details_invite_email_placeholder),
+                  errorText = inviteEmailError,
+                  keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Send,
+                  ),
+                  keyboardActions = KeyboardActions(
+                    onSend = { onAction(ProjectDetailsAction.SubmitEmailInvite) },
+                  ),
+                  modifier = Modifier.fillMaxWidth(),
+                )
+                CoSharePrimaryButton(
+                  text = stringResource(R.string.details_invite_send),
+                  onClick = { onAction(ProjectDetailsAction.SubmitEmailInvite) },
+                  isLoading = isSubmitting,
+                  useProjectAccent = true,
+                  modifier = Modifier.fillMaxWidth(),
+                )
+              }
+            } else {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+              ) {
+                CoShareTextField(
+                  label = "",
+                  value = inviteEmail,
+                  onValueChange = { onAction(ProjectDetailsAction.InviteEmailChanged(it)) },
+                  placeholder = stringResource(R.string.details_invite_email_placeholder),
+                  errorText = inviteEmailError,
+                  keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Send,
+                  ),
+                  keyboardActions = KeyboardActions(
+                    onSend = { onAction(ProjectDetailsAction.SubmitEmailInvite) },
+                  ),
+                  modifier = Modifier.weight(1f),
+                )
+                CoSharePrimaryButton(
+                  text = stringResource(R.string.details_invite_send),
+                  onClick = { onAction(ProjectDetailsAction.SubmitEmailInvite) },
+                  isLoading = isSubmitting,
+                  useProjectAccent = true,
+                  modifier = Modifier.padding(top = 4.dp),
+                )
+              }
+            }
           }
         }
       }
@@ -593,89 +670,100 @@ private fun PendingJoinRequestsCard(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = stringResource(R.string.details_pending_requests_header).uppercase(),
-          style = MaterialTheme.typography.labelSmall,
-          color = colors.textMuted,
-        )
-        Surface(
-          shape = RoundedCornerShape(50),
-          color = colors.negativeSoft,
-        ) {
+      CoShareAdaptiveSpaceBetween(
+        verticalSpacing = 4.dp,
+        leading = {
           Text(
-            text = requests.size.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.negative,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            text = stringResource(R.string.details_pending_requests_header).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted,
           )
-        }
-      }
+        },
+        trailing = {
+          Surface(
+            shape = RoundedCornerShape(50),
+            color = colors.negativeSoft,
+          ) {
+            Text(
+              text = requests.size.toString(),
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.SemiBold,
+              color = colors.negative,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+          }
+        },
+      )
 
       requests.forEachIndexed { index, requester ->
         if (index > 0) CoShareDivider()
-        Row(
+        Column(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
+          verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
           ) {
             PartnerAvatar(
               name = requester.fullName,
               avatarUrl = requester.avatarUrl,
               size = 32.dp,
             )
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = requester.fullName,
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.textPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
               )
               Text(
                 text = requester.email ?: stringResource(R.string.details_requested_via_link),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textMuted,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
               )
             }
           }
 
-          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CoShareOutlinedButton(
-              onClick = { onRespond(requester.memberId, false) },
-              enabled = !isSubmitting,
-              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            ) {
-              Text(
-                text = stringResource(R.string.details_decline),
-                style = MaterialTheme.typography.labelMedium,
+          CoShareAdaptiveButtonPair(
+            spacing = 8.dp,
+            stackThreshold = 280.dp,
+            secondaryButton = { btnModifier ->
+              CoShareOutlinedButton(
+                onClick = { onRespond(requester.memberId, false) },
+                enabled = !isSubmitting,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                modifier = btnModifier,
+              ) {
+                Text(
+                  text = stringResource(R.string.details_decline),
+                  style = MaterialTheme.typography.labelMedium,
+                  textAlign = TextAlign.Center,
+                  maxLines = 2,
+                )
+              }
+            },
+            primaryButton = { btnModifier ->
+              CoSharePrimaryButton(
+                text = stringResource(R.string.details_approve),
+                onClick = { onRespond(requester.memberId, true) },
+                enabled = !isSubmitting,
+                useProjectAccent = true,
+                modifier = btnModifier,
               )
-            }
-            CoSharePrimaryButton(
-              text = stringResource(R.string.details_approve),
-              onClick = { onRespond(requester.memberId, true) },
-              enabled = !isSubmitting,
-              useProjectAccent = true,
-            )
-          }
+            },
+          )
         }
       }
     }
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PartnersRosterCard(
   details: ProjectDetails,
@@ -692,33 +780,33 @@ private fun PartnersRosterCard(
   val joinedFormatter = remember { DateTimeFormatter.ofPattern("dd MMM yyyy") }
 
   CoShareCard(modifier = Modifier.fillMaxWidth()) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 12.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = stringResource(R.string.details_partners_header, activeMembers.size).uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = colors.textMuted,
-      )
-      if (canInviteMembers) {
+    CoShareAdaptiveSpaceBetween(
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+      verticalSpacing = 4.dp,
+      leading = {
         Text(
-          text = stringResource(R.string.details_invite_inline),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.project.primaryText,
-          modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .clickable(
-              role = Role.Button,
-              onClick = { onAction(ProjectDetailsAction.ToggleInviteEmailBox) },
-            )
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+          text = stringResource(R.string.details_partners_header, activeMembers.size).uppercase(),
+          style = MaterialTheme.typography.labelSmall,
+          color = colors.textMuted,
         )
-      }
-    }
+      },
+      trailing = {
+        if (canInviteMembers) {
+          Text(
+            text = stringResource(R.string.details_invite_inline),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.project.primaryText,
+            modifier = Modifier
+              .clip(RoundedCornerShape(6.dp))
+              .clickable(
+                role = Role.Button,
+                onClick = { onAction(ProjectDetailsAction.ToggleInviteEmailBox) },
+              )
+              .padding(horizontal = 6.dp, vertical = 2.dp),
+          )
+        }
+      },
+    )
     CoShareDivider()
 
     activeMembers.forEachIndexed { index, member ->
@@ -729,159 +817,159 @@ private fun PartnersRosterCard(
       val canTransfer = member.userId in transferEligibleUserIds
       var menuExpanded by remember(member.memberId) { mutableStateOf(false) }
 
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          modifier = Modifier.weight(1f).padding(end = 8.dp),
-        ) {
-          PartnerAvatar(
-            name = member.fullName,
-            avatarUrl = member.avatarUrl,
-            size = 34.dp,
-            backgroundColor = if (isOrganizer) colors.project.primary else null,
-          )
-          Column {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-              Text(
-                text = member.fullName,
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-              )
-              if (isSelf) {
+      CoShareAdaptiveSpaceBetween(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalSpacing = 10.dp,
+        verticalSpacing = 8.dp,
+        alignTrailingToEndWhenWrapped = true,
+        leading = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            PartnerAvatar(
+              name = member.fullName,
+              avatarUrl = member.avatarUrl,
+              size = 34.dp,
+              backgroundColor = if (isOrganizer) colors.project.primary else null,
+            )
+            Column {
+              FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+              ) {
                 Text(
-                  text = stringResource(R.string.details_you_tag),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = colors.textSubtle,
+                  text = member.fullName,
+                  style = MaterialTheme.typography.labelLarge,
+                  color = colors.textPrimary,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
                 )
+                if (isSelf) {
+                  Text(
+                    text = stringResource(R.string.details_you_tag),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSubtle,
+                  )
+                }
+                if (isOrganizer) {
+                  Surface(
+                    shape = RoundedCornerShape(50),
+                    color = colors.project.primarySoft,
+                  ) {
+                    Text(
+                      text = member.roleName,
+                      style = MaterialTheme.typography.labelSmall,
+                      color = colors.project.primaryText,
+                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                  }
+                }
               }
-              if (isOrganizer) {
+              val joinedText = member.joinedAt?.let { instant ->
+                val localDate = instant.atZone(ZoneId.systemDefault()).toLocalDate()
+                stringResource(R.string.details_joined_on, localDate.format(joinedFormatter))
+              } ?: member.roleName
+              Text(
+                text = joinedText,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textMuted,
+              )
+            }
+          }
+        },
+        trailing = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            if (member.capital != null) {
+              Column(horizontalAlignment = Alignment.End) {
+                MoneyText(
+                  amount = member.capital,
+                  currencyCode = details.currency,
+                  style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                )
+                if (member.sharePercent != null) {
+                  Text(
+                    text = stringResource(
+                      R.string.details_share_pct,
+                      member.sharePercent.stripTrailingZeros().toPlainString(),
+                    ),
+                    style = CoShareTextStyles.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = colors.textSubtle,
+                  )
+                }
+              }
+            } else if (!isOrganizer) {
+              Text(
+                text = member.roleName,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textMuted,
+              )
+            }
+
+            if (canRemove || canTransfer) {
+              Box {
                 Surface(
-                  shape = RoundedCornerShape(50),
-                  color = colors.project.primarySoft,
+                  shape = CircleShape,
+                  color = colors.surfaceSoft,
+                  border = BorderStroke(1.dp, colors.surfaceBorder),
+                  modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(
+                      role = Role.Button,
+                      onClickLabel = stringResource(R.string.details_partner_actions_desc),
+                      onClick = { menuExpanded = true },
+                    ),
                 ) {
                   Text(
-                    text = member.roleName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.project.primaryText,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    text = "⋯",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                   )
                 }
-              }
-            }
-            val joinedText = member.joinedAt?.let { instant ->
-              val localDate = instant.atZone(ZoneId.systemDefault()).toLocalDate()
-              stringResource(R.string.details_joined_on, localDate.format(joinedFormatter))
-            } ?: member.roleName
-            Text(
-              text = joinedText,
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.textMuted,
-            )
-          }
-        }
-
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          if (member.capital != null) {
-            Column(horizontalAlignment = Alignment.End) {
-              MoneyText(
-                amount = member.capital,
-                currencyCode = details.currency,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-              )
-              if (member.sharePercent != null) {
-                Text(
-                  text = stringResource(
-                    R.string.details_share_pct,
-                    member.sharePercent.stripTrailingZeros().toPlainString(),
-                  ),
-                  style = CoShareTextStyles.labelMedium.copy(fontFeatureSettings = "tnum"),
-                  color = colors.textSubtle,
-                )
-              }
-            }
-          } else if (!isOrganizer) {
-            Text(
-              text = member.roleName,
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.textMuted,
-            )
-          }
-
-          if (canRemove || canTransfer) {
-            Box {
-              Surface(
-                shape = CircleShape,
-                color = colors.surfaceSoft,
-                border = BorderStroke(1.dp, colors.surfaceBorder),
-                modifier = Modifier
-                  .clip(CircleShape)
-                  .clickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.details_partner_actions_desc),
-                    onClick = { menuExpanded = true },
-                  ),
-              ) {
-                Text(
-                  text = "⋯",
-                  style = MaterialTheme.typography.labelLarge,
-                  color = colors.textMuted,
-                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-              }
-              DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-              ) {
-                if (canTransfer) {
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = stringResource(R.string.details_make_organizer),
-                        style = MaterialTheme.typography.bodyMedium,
-                      )
-                    },
-                    onClick = {
-                      menuExpanded = false
-                      onAction(ProjectDetailsAction.RequestTransferOwnership(member))
-                    },
-                  )
-                }
-                if (canRemove) {
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = stringResource(R.string.details_remove_partner),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.negative,
-                      )
-                    },
-                    onClick = {
-                      menuExpanded = false
-                      onAction(ProjectDetailsAction.RequestRemoveMember(member))
-                    },
-                  )
+                DropdownMenu(
+                  expanded = menuExpanded,
+                  onDismissRequest = { menuExpanded = false },
+                ) {
+                  if (canTransfer) {
+                    DropdownMenuItem(
+                      text = {
+                        Text(
+                          text = stringResource(R.string.details_make_organizer),
+                          style = MaterialTheme.typography.bodyMedium,
+                        )
+                      },
+                      onClick = {
+                        menuExpanded = false
+                        onAction(ProjectDetailsAction.RequestTransferOwnership(member))
+                      },
+                    )
+                  }
+                  if (canRemove) {
+                    DropdownMenuItem(
+                      text = {
+                        Text(
+                          text = stringResource(R.string.details_remove_partner),
+                          style = MaterialTheme.typography.bodyMedium,
+                          color = colors.negative,
+                        )
+                      },
+                      onClick = {
+                        menuExpanded = false
+                        onAction(ProjectDetailsAction.RequestRemoveMember(member))
+                      },
+                    )
+                  }
                 }
               }
             }
           }
-        }
-      }
+        },
+      )
     }
 
     if (invitedMembers.isNotEmpty()) {
@@ -914,7 +1002,7 @@ private fun PartnersRosterCard(
                 text = invited.fullName,
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.textPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
               )
               if (subtitleText.isNotEmpty()) {
@@ -922,42 +1010,43 @@ private fun PartnersRosterCard(
                   text = subtitleText,
                   style = MaterialTheme.typography.labelMedium,
                   color = colors.textMuted,
-                  maxLines = 1,
+                  maxLines = 2,
                   overflow = TextOverflow.Ellipsis,
                 )
               }
             }
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-              Surface(
-                shape = RoundedCornerShape(50),
-                color = colors.warningSoft,
-              ) {
-                Text(
-                  text = stringResource(R.string.details_invited_badge),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = colors.warning,
-                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-              }
-              if (canCancel) {
-                Text(
-                  text = stringResource(R.string.details_cancel_invite),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = colors.negative,
-                  modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(
-                      role = Role.Button,
-                      onClick = { onAction(ProjectDetailsAction.RequestRemoveMember(invited)) },
-                    )
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                )
-              }
-            }
+            CoShareAdaptiveSpaceBetween(
+              verticalSpacing = 4.dp,
+              leading = {
+                Surface(
+                  shape = RoundedCornerShape(50),
+                  color = colors.warningSoft,
+                ) {
+                  Text(
+                    text = stringResource(R.string.details_invited_badge),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.warning,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                  )
+                }
+              },
+              trailing = {
+                if (canCancel) {
+                  Text(
+                    text = stringResource(R.string.details_cancel_invite),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.negative,
+                    modifier = Modifier
+                      .clip(RoundedCornerShape(6.dp))
+                      .clickable(
+                        role = Role.Button,
+                        onClick = { onAction(ProjectDetailsAction.RequestRemoveMember(invited)) },
+                      )
+                      .padding(horizontal = 4.dp, vertical = 2.dp),
+                  )
+                }
+              },
+            )
           }
         }
       }
@@ -992,48 +1081,49 @@ private fun PartnersRosterCard(
                 text = emailInvite.email,
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.textPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
               )
               Text(
                 text = subtitleText,
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textMuted,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
               )
             }
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-              Surface(
-                shape = RoundedCornerShape(50),
-                color = colors.brandSoft,
-              ) {
-                Text(
-                  text = stringResource(R.string.details_awaiting_signup_badge),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = colors.brandPrimary,
-                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-              }
-              if (canCancelEmailInvites) {
-                Text(
-                  text = stringResource(R.string.details_cancel_invite),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = colors.negative,
-                  modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(
-                      role = Role.Button,
-                      onClick = { onAction(ProjectDetailsAction.RequestCancelEmailInvite(emailInvite)) },
-                    )
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                )
-              }
-            }
+            CoShareAdaptiveSpaceBetween(
+              verticalSpacing = 4.dp,
+              leading = {
+                Surface(
+                  shape = RoundedCornerShape(50),
+                  color = colors.brandSoft,
+                ) {
+                  Text(
+                    text = stringResource(R.string.details_awaiting_signup_badge),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.brandPrimary,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                  )
+                }
+              },
+              trailing = {
+                if (canCancelEmailInvites) {
+                  Text(
+                    text = stringResource(R.string.details_cancel_invite),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.negative,
+                    modifier = Modifier
+                      .clip(RoundedCornerShape(6.dp))
+                      .clickable(
+                        role = Role.Button,
+                        onClick = { onAction(ProjectDetailsAction.RequestCancelEmailInvite(emailInvite)) },
+                      )
+                      .padding(horizontal = 4.dp, vertical = 2.dp),
+                  )
+                }
+              },
+            )
           }
         }
       }
@@ -1051,53 +1141,55 @@ private fun GovernanceCard(
   val colors = CoShareTheme.colors
 
   CoShareCard(modifier = Modifier.fillMaxWidth()) {
-    Row(
+    CoShareAdaptiveSpaceBetween(
       modifier = Modifier
-        .fillMaxWidth()
         .clickable(
           role = Role.Button,
           onClick = { onAction(ProjectDetailsAction.OpenRolesPermissions) },
         )
         .padding(horizontal = 16.dp, vertical = 14.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text = stringResource(R.string.details_roles_permissions),
-        style = MaterialTheme.typography.labelLarge,
-        color = colors.textPrimary,
-      )
-      Text(
-        text = stringResource(R.string.details_roles_manage),
-        style = MaterialTheme.typography.labelMedium,
-        color = colors.textMuted,
-      )
-    }
+      verticalSpacing = 2.dp,
+      leading = {
+        Text(
+          text = stringResource(R.string.details_roles_permissions),
+          style = MaterialTheme.typography.labelLarge,
+          color = colors.textPrimary,
+        )
+      },
+      trailing = {
+        Text(
+          text = stringResource(R.string.details_roles_manage),
+          style = MaterialTheme.typography.labelMedium,
+          color = colors.textMuted,
+        )
+      },
+    )
 
     if (canViewAuditLog) {
       CoShareDivider()
-      Row(
+      CoShareAdaptiveSpaceBetween(
         modifier = Modifier
-          .fillMaxWidth()
           .clickable(
             role = Role.Button,
             onClick = { onAction(ProjectDetailsAction.OpenAuditLog) },
           )
           .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = stringResource(R.string.details_audit_log),
-          style = MaterialTheme.typography.labelLarge,
-          color = colors.textPrimary,
-        )
-        Text(
-          text = stringResource(R.string.details_audit_view),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-        )
-      }
+        verticalSpacing = 2.dp,
+        leading = {
+          Text(
+            text = stringResource(R.string.details_audit_log),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.textPrimary,
+          )
+        },
+        trailing = {
+          Text(
+            text = stringResource(R.string.details_audit_view),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+          )
+        },
+      )
     }
 
     if (canArchiveProject || canLeaveProject) {

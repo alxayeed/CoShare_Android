@@ -14,8 +14,32 @@ import androidx.compose.ui.unit.Density
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
 
+private data class AppliedFontScaleState(
+  val multiplier: Float,
+  val resultingFontScale: Float,
+)
+
 private val LocalDarkModeState = staticCompositionLocalOf<Boolean?> { null }
 private val LocalFontScaleState = staticCompositionLocalOf<FontSizeScale?> { null }
+private val LocalAppliedFontScale = staticCompositionLocalOf<AppliedFontScaleState?> { null }
+
+internal fun resolveTargetFontScale(
+  baseFontScale: Float,
+  targetMultiplier: Float,
+  appliedMultiplier: Float?,
+  appliedResultingFontScale: Float?,
+): Float {
+  val unscaledFontScale = if (
+    appliedMultiplier != null &&
+    appliedResultingFontScale != null &&
+    kotlin.math.abs(baseFontScale - appliedResultingFontScale) < 0.001f
+  ) {
+    baseFontScale / appliedMultiplier
+  } else {
+    baseFontScale
+  }
+  return unscaledFontScale * targetMultiplier
+}
 
 @Composable
 fun CoShareTheme(
@@ -69,15 +93,26 @@ fun CoShareTheme(
 
   val scaleMultiplier = resolvedScale.scaleMultiplier()
   val baseDensity = LocalDensity.current
+  val previousApplied = LocalAppliedFontScale.current
+  val targetFontScale = resolveTargetFontScale(
+    baseFontScale = baseDensity.fontScale,
+    targetMultiplier = scaleMultiplier,
+    appliedMultiplier = previousApplied?.multiplier,
+    appliedResultingFontScale = previousApplied?.resultingFontScale,
+  )
   val scaledDensity = Density(
     density = baseDensity.density,
-    fontScale = baseDensity.fontScale * scaleMultiplier,
+    fontScale = targetFontScale,
   )
 
   CompositionLocalProvider(
     LocalCoShareColors provides coShareColors,
     LocalDarkModeState provides resolvedDark,
     LocalFontScaleState provides resolvedScale,
+    LocalAppliedFontScale provides AppliedFontScaleState(
+      multiplier = scaleMultiplier,
+      resultingFontScale = targetFontScale,
+    ),
     LocalDensity provides scaledDensity,
   ) {
     MaterialTheme(
@@ -86,6 +121,38 @@ fun CoShareTheme(
       content = content,
     )
   }
+}
+
+/**
+ * Re-applies the active [FontSizeScale] inside separate Android windows (such as ModalBottomSheet
+ * or AlertDialog) where AndroidComposeView resets [LocalDensity] back to system defaults.
+ */
+@Composable
+fun CoShareInheritFontScale(
+  content: @Composable () -> Unit,
+) {
+  val currentScale = LocalFontScaleState.current ?: FontSizeScale.MEDIUM
+  val scaleMultiplier = currentScale.scaleMultiplier()
+  val baseDensity = LocalDensity.current
+  val previousApplied = LocalAppliedFontScale.current
+  val targetFontScale = resolveTargetFontScale(
+    baseFontScale = baseDensity.fontScale,
+    targetMultiplier = scaleMultiplier,
+    appliedMultiplier = previousApplied?.multiplier,
+    appliedResultingFontScale = previousApplied?.resultingFontScale,
+  )
+  val scaledDensity = Density(
+    density = baseDensity.density,
+    fontScale = targetFontScale,
+  )
+  CompositionLocalProvider(
+    LocalAppliedFontScale provides AppliedFontScaleState(
+      multiplier = scaleMultiplier,
+      resultingFontScale = targetFontScale,
+    ),
+    LocalDensity provides scaledDensity,
+    content = content,
+  )
 }
 
 fun FontSizeScale.scaleMultiplier(): Float = when (this) {

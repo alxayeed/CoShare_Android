@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 
 data class PickerOption<T>(
@@ -78,17 +79,19 @@ fun <T> CoShareBottomSheetPicker(
       )
     },
   ) {
-    CoSharePickerSheetContent(
-      title = title,
-      options = options,
-      selectedKey = selectedKey,
-      onSelect = { key ->
-        onSelect(key)
-        onDismiss()
-      },
-      onDismiss = onDismiss,
-      useProjectAccent = useProjectAccent,
-    )
+    CoShareInheritFontScale {
+      CoSharePickerSheetContent(
+        title = title,
+        options = options,
+        selectedKey = selectedKey,
+        onSelect = { key ->
+          onSelect(key)
+          onDismiss()
+        },
+        onDismiss = onDismiss,
+        useProjectAccent = useProjectAccent,
+      )
+    }
   }
 }
 
@@ -191,7 +194,7 @@ fun <T> CoSharePickerSheetContent(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (selected) accentText else colors.textPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
               )
               if (!option.subtitle.isNullOrBlank()) {
@@ -199,7 +202,7 @@ fun <T> CoSharePickerSheetContent(
                   text = option.subtitle,
                   style = MaterialTheme.typography.bodyMedium,
                   color = colors.textMuted,
-                  maxLines = 1,
+                  maxLines = 2,
                   overflow = TextOverflow.Ellipsis,
                 )
               }
@@ -240,9 +243,9 @@ fun CoShareFilterPillTrigger(
     shadowElevation = if (isActive) 1.dp else 0.dp,
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+      horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
       Text(
         text = label,
@@ -250,6 +253,7 @@ fun CoShareFilterPillTrigger(
         color = if (isActive) colors.project.primaryText else colors.textPrimary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f, fill = false),
       )
       Icon(
         painter = painterResource(R.drawable.ic_chevron_down),

@@ -6,7 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -34,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,6 +51,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
@@ -111,6 +116,9 @@ fun SettingsScreen(
       },
     )
 
+    val viewScrollState = rememberScrollState()
+    val editScrollState = rememberScrollState()
+
     CoShareAdaptiveContainer(
       maxContentWidth = 680.dp,
       modifier = Modifier.weight(1f),
@@ -118,7 +126,7 @@ fun SettingsScreen(
       Column(
         modifier = Modifier
           .fillMaxSize()
-          .verticalScroll(rememberScrollState())
+          .verticalScroll(if (uiState.isEditingProfile) editScrollState else viewScrollState)
           .navigationBarsPadding()
           .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -176,6 +184,7 @@ fun SettingsScreen(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileHeader(
   displayName: String,
@@ -239,9 +248,9 @@ private fun ProfileHeader(
 
     Spacer(modifier = Modifier.height(10.dp))
 
-    Row(
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Surface(
         shape = RoundedCornerShape(50),
@@ -456,48 +465,99 @@ private fun EditProfileSection(
       color = colors.textMuted,
     )
     Spacer(modifier = Modifier.height(6.dp))
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Surface(
-        onClick = { onAction(SettingsAction.OpenCountryPicker(true)) },
-        shape = RoundedCornerShape(16.dp),
-        color = colors.inputBg,
-        border = BorderStroke(1.dp, colors.inputBorder),
-        modifier = Modifier.defaultMinSize(minHeight = 56.dp),
-      ) {
-        Row(
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+      val stackPhoneInputs = maxWidth < (290.dp * fontScale)
+      if (stackPhoneInputs) {
+        Column(
+          modifier = Modifier.fillMaxWidth(),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Text(
-            text = selectedDial?.label ?: uiState.editCountryCode,
-            style = MaterialTheme.typography.bodyMedium.tabular(),
-            color = colors.textPrimary,
+          Surface(
+            onClick = { onAction(SettingsAction.OpenCountryPicker(true)) },
+            shape = RoundedCornerShape(16.dp),
+            color = colors.inputBg,
+            border = BorderStroke(1.dp, colors.inputBorder),
+            modifier = Modifier
+              .fillMaxWidth()
+              .defaultMinSize(minHeight = 52.dp),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Text(
+                text = selectedDial?.label ?: uiState.editCountryCode,
+                style = MaterialTheme.typography.bodyMedium.tabular(),
+                color = colors.textPrimary,
+              )
+              Icon(
+                painter = painterResource(R.drawable.ic_chevron_down),
+                contentDescription = stringResource(R.string.settings_country_code_label),
+                tint = colors.textMuted,
+                modifier = Modifier.size(12.dp),
+              )
+            }
+          }
+
+          CoShareTextField(
+            label = "",
+            value = uiState.editPhone,
+            onValueChange = { onAction(SettingsAction.UpdatePhone(it)) },
+            placeholder = stringResource(R.string.settings_phone_number_placeholder),
+            keyboardOptions = KeyboardOptions(
+              keyboardType = KeyboardType.Phone,
+              imeAction = ImeAction.Next,
+            ),
+            modifier = Modifier.fillMaxWidth(),
           )
-          Icon(
-            painter = painterResource(R.drawable.ic_chevron_down),
-            contentDescription = stringResource(R.string.settings_country_code_label),
-            tint = colors.textMuted,
-            modifier = Modifier.size(12.dp),
+        }
+      } else {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Surface(
+            onClick = { onAction(SettingsAction.OpenCountryPicker(true)) },
+            shape = RoundedCornerShape(16.dp),
+            color = colors.inputBg,
+            border = BorderStroke(1.dp, colors.inputBorder),
+            modifier = Modifier.defaultMinSize(minHeight = 56.dp),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Text(
+                text = selectedDial?.label ?: uiState.editCountryCode,
+                style = MaterialTheme.typography.bodyMedium.tabular(),
+                color = colors.textPrimary,
+              )
+              Icon(
+                painter = painterResource(R.drawable.ic_chevron_down),
+                contentDescription = stringResource(R.string.settings_country_code_label),
+                tint = colors.textMuted,
+                modifier = Modifier.size(12.dp),
+              )
+            }
+          }
+
+          CoShareTextField(
+            label = "",
+            value = uiState.editPhone,
+            onValueChange = { onAction(SettingsAction.UpdatePhone(it)) },
+            placeholder = stringResource(R.string.settings_phone_number_placeholder),
+            keyboardOptions = KeyboardOptions(
+              keyboardType = KeyboardType.Phone,
+              imeAction = ImeAction.Next,
+            ),
+            modifier = Modifier.weight(1f),
           )
         }
       }
-
-      CoShareTextField(
-        label = "",
-        value = uiState.editPhone,
-        onValueChange = { onAction(SettingsAction.UpdatePhone(it)) },
-        placeholder = stringResource(R.string.settings_phone_number_placeholder),
-        keyboardOptions = KeyboardOptions(
-          keyboardType = KeyboardType.Phone,
-          imeAction = ImeAction.Next,
-        ),
-        modifier = Modifier.weight(1f),
-      )
     }
   }
 
@@ -574,41 +634,38 @@ private fun ProfileDetailRow(
 ) {
   val colors = CoShareTheme.colors
   val baseValueStyle = MaterialTheme.typography.bodyMedium
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(horizontal = 16.dp, vertical = 13.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    Row(
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      Icon(
-        painter = painterResource(iconRes),
-        contentDescription = null,
-        tint = colors.textMuted,
-        modifier = Modifier.size(16.dp),
-      )
+  CoShareAdaptiveSpaceBetween(
+    modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+    verticalSpacing = 4.dp,
+    leading = {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Icon(
+          painter = painterResource(iconRes),
+          contentDescription = null,
+          tint = colors.textMuted,
+          modifier = Modifier.size(16.dp),
+        )
+        Text(
+          text = label,
+          style = MaterialTheme.typography.bodyMedium,
+          color = colors.textMuted,
+        )
+      }
+    },
+    trailing = {
       Text(
-        text = label,
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.textMuted,
+        text = value,
+        style = if (isTabular) baseValueStyle.tabular() else baseValueStyle,
+        fontWeight = if (isMuted) FontWeight.Normal else FontWeight.SemiBold,
+        color = if (isMuted) colors.textSubtle else colors.textPrimary,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
       )
-    }
-
-    Text(
-      text = value,
-      style = if (isTabular) baseValueStyle.tabular() else baseValueStyle,
-      fontWeight = if (isMuted) FontWeight.Normal else FontWeight.SemiBold,
-      color = if (isMuted) colors.textSubtle else colors.textPrimary,
-      textAlign = TextAlign.End,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.weight(1f),
-    )
-  }
+    },
+  )
 }
 
 @Composable

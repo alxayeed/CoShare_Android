@@ -6,10 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
@@ -64,6 +68,7 @@ import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.component.avatarColorForName
 import com.raindropstudio.coshare.core.ui.component.initialsForName
 import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
@@ -280,7 +285,7 @@ private fun LedgerEventPillItem(
           },
           style = MaterialTheme.typography.labelMedium.tabular(),
           color = colors.textMuted,
-          maxLines = 1,
+          maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
       }
@@ -416,6 +421,7 @@ private fun BubbleMessageRow(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ThreadMessageRow(
   item: ChatTimelineItem.MessageItem,
@@ -463,57 +469,58 @@ private fun ThreadMessageRow(
       modifier = Modifier.weight(1f),
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Row(
-          modifier = Modifier.weight(1f),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          Text(
-            text = item.senderName,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-          if (item.isOrganizerSender) {
-            Surface(
-              shape = RoundedCornerShape(6.dp),
-              color = colors.project.primarySoft,
-            ) {
-              Text(
-                text = stringResource(R.string.common_role_organizer),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.project.primaryText,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-              )
+      CoShareAdaptiveSpaceBetween(
+        verticalSpacing = 2.dp,
+        leading = {
+          FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = item.senderName,
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.Bold,
+              color = colors.textPrimary,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            if (item.isOrganizerSender) {
+              Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = colors.project.primarySoft,
+              ) {
+                Text(
+                  text = stringResource(R.string.common_role_organizer),
+                  style = MaterialTheme.typography.labelSmall,
+                  fontWeight = FontWeight.SemiBold,
+                  color = colors.project.primaryText,
+                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+              }
             }
           }
-        }
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-          Text(
-            text = item.timeLabel,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textSubtle,
-          )
-          if (item.isMine) {
+        },
+        trailing = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
             Text(
-              text = deliveryTick(item.deliveryStatus),
+              text = item.timeLabel,
               style = MaterialTheme.typography.labelSmall,
               color = colors.textSubtle,
             )
+            if (item.isMine) {
+              Text(
+                text = deliveryTick(item.deliveryStatus),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textSubtle,
+              )
+            }
           }
-        }
-      }
+        },
+      )
 
       Text(
         text = item.content,
@@ -540,30 +547,30 @@ private fun ThreadMessageRow(
                 .fillMaxHeight()
                 .background(stripeColor),
             )
-            Row(
+            CoShareAdaptiveSpaceBetween(
               modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 12.dp, vertical = 9.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Text(
-                text = "${entry.title} · ${entry.subtitle}",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-              )
-              Spacer(modifier = Modifier.width(8.dp))
-              Text(
-                text = entry.amountText,
-                style = MaterialTheme.typography.labelMedium.tabular(),
-                fontWeight = FontWeight.Bold,
-                color = if (entry.isPositive) colors.positive else colors.negative,
-              )
-            }
+              verticalSpacing = 4.dp,
+              leading = {
+                Text(
+                  text = "${entry.title} · ${entry.subtitle}",
+                  style = MaterialTheme.typography.labelMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = colors.textPrimary,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              },
+              trailing = {
+                Text(
+                  text = entry.amountText,
+                  style = MaterialTheme.typography.labelMedium.tabular(),
+                  fontWeight = FontWeight.Bold,
+                  color = if (entry.isPositive) colors.positive else colors.negative,
+                )
+              },
+            )
           }
         }
       }
@@ -592,58 +599,57 @@ private fun ReferencedEntryCard(
     border = BorderStroke(1.dp, colors.surfaceBorder),
     modifier = Modifier.fillMaxWidth(),
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 10.dp, vertical = 8.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Row(
-        modifier = Modifier.weight(1f),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Box(
-          modifier = Modifier
-            .size(26.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (entry.isPositive) colors.project.primarySoft else colors.negativeSoft),
-          contentAlignment = Alignment.Center,
+    CoShareAdaptiveSpaceBetween(
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+      verticalSpacing = 6.dp,
+      alignTrailingToEndWhenWrapped = true,
+      leading = {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Icon(
-            painter = painterResource(if (entry.isPositive) R.drawable.ic_arrow_down else R.drawable.ic_arrow_up),
-            contentDescription = null,
-            tint = if (entry.isPositive) colors.project.primaryText else colors.negative,
-            modifier = Modifier.size(14.dp),
-          )
+          Box(
+            modifier = Modifier
+              .size(26.dp)
+              .clip(RoundedCornerShape(8.dp))
+              .background(if (entry.isPositive) colors.project.primarySoft else colors.negativeSoft),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              painter = painterResource(if (entry.isPositive) R.drawable.ic_arrow_down else R.drawable.ic_arrow_up),
+              contentDescription = null,
+              tint = if (entry.isPositive) colors.project.primaryText else colors.negative,
+              modifier = Modifier.size(14.dp),
+            )
+          }
+          Column {
+            Text(
+              text = entry.title,
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.SemiBold,
+              color = colors.textPrimary,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = entry.subtitle,
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.textSubtle,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = entry.title,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-          Text(
-            text = entry.subtitle,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textSubtle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
-      }
-      Spacer(modifier = Modifier.width(8.dp))
-      Text(
-        text = entry.amountText,
-        style = MaterialTheme.typography.labelMedium.tabular(),
-        fontWeight = FontWeight.Bold,
-        color = if (entry.isPositive) colors.positive else colors.negative,
-      )
-    }
+      },
+      trailing = {
+        Text(
+          text = entry.amountText,
+          style = MaterialTheme.typography.labelMedium.tabular(),
+          fontWeight = FontWeight.Bold,
+          color = if (entry.isPositive) colors.positive else colors.negative,
+        )
+      },
+    )
   }
 }
 
@@ -770,9 +776,9 @@ private fun ChatComposerBar(
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 12.dp, vertical = 10.dp),
+          .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         Surface(
           onClick = { onAction(ChatAction.OpenAttachSheet(true)) },
@@ -799,7 +805,8 @@ private fun ChatComposerBar(
           Box(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 14.dp, vertical = 10.dp),
+              .defaultMinSize(minHeight = 40.dp)
+              .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = Alignment.CenterStart,
           ) {
             if (uiState.composerText.isEmpty()) {
@@ -807,6 +814,8 @@ private fun ChatComposerBar(
                 text = stringResource(R.string.chat_composer_placeholder),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSubtle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
             BasicTextField(
@@ -825,7 +834,7 @@ private fun ChatComposerBar(
         val canSubmit = uiState.composerText.isNotBlank()
         Box(
           modifier = Modifier
-            .height(40.dp)
+            .defaultMinSize(minHeight = 40.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(
               if (canSubmit) colors.project.buttonGradient else SolidColor(colors.surfaceSoft),
@@ -833,7 +842,7 @@ private fun ChatComposerBar(
             .clickable(enabled = canSubmit, role = Role.Button) {
               onAction(ChatAction.SendMessage)
             }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
           contentAlignment = Alignment.Center,
         ) {
           Text(
@@ -841,6 +850,7 @@ private fun ChatComposerBar(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = if (canSubmit) Color.White else colors.textSubtle,
+            maxLines = 1,
           )
         }
       }
@@ -861,81 +871,85 @@ private fun AttachEntryBottomSheet(
     onDismissRequest = onDismiss,
     containerColor = colors.card,
   ) {
-    Column(
-      modifier = Modifier
-        .fillMaxWidth()
-        .navigationBarsPadding()
-        .padding(horizontal = 16.dp)
-        .padding(bottom = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      Text(
-        text = stringResource(R.string.chat_attach_sheet_title),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = colors.textPrimary,
-      )
-      Text(
-        text = stringResource(R.string.chat_attach_sheet_subtitle),
-        style = MaterialTheme.typography.bodySmall,
-        color = colors.textMuted,
-      )
-
-      if (entries.isEmpty()) {
+    CoShareInheritFontScale {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .navigationBarsPadding()
+          .padding(horizontal = 16.dp)
+          .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
         Text(
-          text = stringResource(R.string.chat_attach_sheet_empty),
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textMuted,
-          modifier = Modifier.padding(vertical = 20.dp),
+          text = stringResource(R.string.chat_attach_sheet_title),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Bold,
+          color = colors.textPrimary,
         )
-      } else {
-        LazyColumn(
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(280.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          items(entries, key = { it.id }) { entry ->
-            val isSelected = entry.id == selectedEntryId
-            Surface(
-              onClick = { onSelect(entry) },
-              shape = RoundedCornerShape(14.dp),
-              color = if (isSelected) colors.project.primarySoft else colors.surfaceSoft,
-              border = BorderStroke(
-                width = 1.dp,
-                color = if (isSelected) colors.project.primaryBorder else colors.surfaceBorder,
-              ),
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+        Text(
+          text = stringResource(R.string.chat_attach_sheet_subtitle),
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.textMuted,
+        )
+
+        if (entries.isEmpty()) {
+          Text(
+            text = stringResource(R.string.chat_attach_sheet_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+            modifier = Modifier.padding(vertical = 20.dp),
+          )
+        } else {
+          LazyColumn(
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(280.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            items(entries, key = { it.id }) { entry ->
+              val isSelected = entry.id == selectedEntryId
+              Surface(
+                onClick = { onSelect(entry) },
+                shape = RoundedCornerShape(14.dp),
+                color = if (isSelected) colors.project.primarySoft else colors.surfaceSoft,
+                border = BorderStroke(
+                  width = 1.dp,
+                  color = if (isSelected) colors.project.primaryBorder else colors.surfaceBorder,
+                ),
+                modifier = Modifier.fillMaxWidth(),
               ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = entry.title,
+                      style = MaterialTheme.typography.bodyMedium,
+                      fontWeight = FontWeight.SemiBold,
+                      color = colors.textPrimary,
+                      maxLines = 2,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                      text = entry.subtitle,
+                      style = MaterialTheme.typography.labelSmall,
+                      color = colors.textMuted,
+                      maxLines = 2,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
+                  Spacer(modifier = Modifier.width(8.dp))
                   Text(
-                    text = entry.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                  Text(
-                    text = entry.subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textMuted,
+                    text = entry.amountText,
+                    style = MaterialTheme.typography.labelMedium.tabular(),
+                    fontWeight = FontWeight.Bold,
+                    color = if (entry.isPositive) colors.positive else colors.negative,
                   )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                  text = entry.amountText,
-                  style = MaterialTheme.typography.labelMedium.tabular(),
-                  fontWeight = FontWeight.Bold,
-                  color = if (entry.isPositive) colors.positive else colors.negative,
-                )
               }
             }
           }

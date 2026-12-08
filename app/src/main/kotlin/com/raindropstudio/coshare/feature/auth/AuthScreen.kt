@@ -50,7 +50,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
@@ -111,56 +113,57 @@ fun AuthScreen(
       verticalArrangement = Arrangement.SpaceBetween,
     ) {
       // Top brand header + Skip / Back trigger (only shown during first-time onboarding)
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-          Box(
-            modifier = Modifier
-              .size(36.dp)
-              .background(brush = colors.brandGradient, shape = RoundedCornerShape(12.dp)),
-            contentAlignment = Alignment.Center,
+      CoShareAdaptiveSpaceBetween(
+        verticalSpacing = 4.dp,
+        alignTrailingToEndWhenWrapped = true,
+        leading = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            Icon(
-              painter = painterResource(R.drawable.ic_coshare_logo),
-              contentDescription = stringResource(R.string.app_name),
-              tint = Color.White,
-              modifier = Modifier.size(20.dp),
-            )
-          }
-          Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.textPrimary,
-          )
-        }
-
-        if (uiState.showOnboarding) {
-          TextButton(
-            onClick = {
-              if (uiState.isLastSlide) {
-                onAction(AuthAction.PreviousSlide)
-              } else {
-                onAction(AuthAction.SkipToSignIn)
-              }
-            },
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-          ) {
+            Box(
+              modifier = Modifier
+                .size(36.dp)
+                .background(brush = colors.brandGradient, shape = RoundedCornerShape(12.dp)),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                painter = painterResource(R.drawable.ic_coshare_logo),
+                contentDescription = stringResource(R.string.app_name),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+              )
+            }
             Text(
-              text = stringResource(
-                if (uiState.isLastSlide) R.string.auth_back_arrow else R.string.auth_skip,
-              ),
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.textMuted,
+              text = stringResource(R.string.app_name),
+              style = MaterialTheme.typography.titleMedium,
+              color = colors.textPrimary,
             )
           }
-        }
-      }
+        },
+        trailing = {
+          if (uiState.showOnboarding) {
+            TextButton(
+              onClick = {
+                if (uiState.isLastSlide) {
+                  onAction(AuthAction.PreviousSlide)
+                } else {
+                  onAction(AuthAction.SkipToSignIn)
+                }
+              },
+              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+              Text(
+                text = stringResource(
+                  if (uiState.isLastSlide) R.string.auth_back_arrow else R.string.auth_skip,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textMuted,
+              )
+            }
+          }
+        },
+      )
 
       if (uiState.showOnboarding) {
         // Swipeable hero carousel + copy + indicator dots
@@ -242,27 +245,35 @@ fun AuthScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         if (uiState.showOnboarding && !uiState.isLastSlide) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            if (uiState.currentSlide > 0) {
-              CoShareOutlinedButton(
-                onClick = { onAction(AuthAction.PreviousSlide) },
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-              ) {
-                Text(
-                  text = stringResource(R.string.common_back),
-                  style = MaterialTheme.typography.labelLarge,
-                  fontWeight = FontWeight.SemiBold,
+          if (uiState.currentSlide > 0) {
+            CoShareAdaptiveButtonPair(
+              secondaryButton = { btnModifier ->
+                CoShareOutlinedButton(
+                  onClick = { onAction(AuthAction.PreviousSlide) },
+                  modifier = btnModifier,
+                ) {
+                  Text(
+                    text = stringResource(R.string.common_back),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                  )
+                }
+              },
+              primaryButton = { btnModifier ->
+                CoSharePrimaryButton(
+                  text = stringResource(R.string.auth_next),
+                  onClick = { onAction(AuthAction.NextSlide) },
+                  modifier = btnModifier,
+                  leadingIcon = null,
                 )
-              }
-            }
-
+              },
+            )
+          } else {
             CoSharePrimaryButton(
               text = stringResource(R.string.auth_next),
               onClick = { onAction(AuthAction.NextSlide) },
-              modifier = Modifier.weight(1f),
+              modifier = Modifier.fillMaxWidth(),
               leadingIcon = null,
             )
           }

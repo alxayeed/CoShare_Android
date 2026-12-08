@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveMetricGrid
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
@@ -162,43 +165,46 @@ private fun InviteHeroCard(
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .height(112.dp),
+        .defaultMinSize(minHeight = 116.dp),
     ) {
       ProjectCoverArtwork(
         photoModel = coverPhotoUrl,
         contentDescription = preview.projectName,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.matchParentSize(),
       )
       Box(
         modifier = Modifier
-          .fillMaxSize()
+          .matchParentSize()
           .background(
             Brush.verticalGradient(
               colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)),
             ),
-          )
+          ),
+      )
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .defaultMinSize(minHeight = 116.dp)
           .padding(16.dp),
-        contentAlignment = Alignment.BottomStart,
+        verticalArrangement = Arrangement.Bottom,
       ) {
-        Column {
-          Text(
-            text = if (organizerName != null) {
-              stringResource(R.string.invite_invited_by, organizerName)
-            } else {
-              stringResource(R.string.invite_preview_subtitle)
-            },
-            style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.85f),
-          )
-          Spacer(modifier = Modifier.height(2.dp))
-          Text(
-            text = preview.projectName,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
+        Text(
+          text = if (organizerName != null) {
+            stringResource(R.string.invite_invited_by, organizerName)
+          } else {
+            stringResource(R.string.invite_preview_subtitle)
+          },
+          style = MaterialTheme.typography.labelMedium,
+          color = Color.White.copy(alpha = 0.85f),
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          text = preview.projectName,
+          style = MaterialTheme.typography.titleMedium,
+          color = Color.White,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
     }
 
@@ -235,51 +241,44 @@ private fun InviteHeroCard(
 
       CoShareDivider()
 
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        MetadataCell(
-          label = stringResource(R.string.invite_meta_partners),
-          value = stringResource(R.string.invite_meta_partners_value, preview.partners.size),
-          modifier = Modifier.weight(1f),
-        )
-        MetadataCell(
-          label = stringResource(R.string.invite_meta_your_role),
-          value = stringResource(R.string.common_role_partner),
-          modifier = Modifier.weight(1f),
-        )
-        MetadataCell(
-          label = stringResource(R.string.invite_meta_currency),
-          value = "${preview.currency} (${MoneyFormatter.currencySymbol(preview.currency)})",
-          modifier = Modifier.weight(1f),
-        )
+      val overviewRow1 = listOf(
+        stringResource(R.string.invite_meta_partners) to stringResource(R.string.invite_meta_partners_value, preview.partners.size),
+        stringResource(R.string.invite_meta_your_role) to stringResource(R.string.common_role_partner),
+        stringResource(R.string.invite_meta_currency) to "${preview.currency} (${MoneyFormatter.currencySymbol(preview.currency)})",
+      )
+      CoShareAdaptiveMetricGrid(
+        itemCount = overviewRow1.size,
+        maxColumns = 3,
+        minColumnWidth = 96.dp,
+        horizontalSpacing = 10.dp,
+        verticalSpacing = 8.dp,
+      ) { index, columns ->
+        val (label, value) = overviewRow1[index]
+        MetadataCell(label = label, value = value, inline = columns == 1)
       }
 
       CoShareDivider()
 
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        MetadataCell(
-          label = stringResource(R.string.invite_meta_target_capital),
-          value = preview.targetCapital?.let {
-            MoneyFormatter.format(it, preview.currency)
-          } ?: stringResource(R.string.common_none_dash),
-          modifier = Modifier.weight(1f),
-        )
-        MetadataCell(
-          label = stringResource(R.string.invite_meta_target_end),
-          value = preview.targetEndDate?.format(dateFormatter)
-            ?: stringResource(R.string.common_none_dash),
-          modifier = Modifier.weight(1f),
-        )
-        MetadataCell(
-          label = stringResource(R.string.invite_meta_profit_split),
-          value = stringResource(R.string.invite_meta_profit_split_value),
-          modifier = Modifier.weight(1f),
-        )
+      val overviewRow2 = listOf(
+        stringResource(R.string.invite_meta_target_capital) to (
+          preview.targetCapital?.let { MoneyFormatter.format(it, preview.currency) }
+            ?: stringResource(R.string.common_none_dash)
+          ),
+        stringResource(R.string.invite_meta_target_end) to (
+          preview.targetEndDate?.format(dateFormatter)
+            ?: stringResource(R.string.common_none_dash)
+          ),
+        stringResource(R.string.invite_meta_profit_split) to stringResource(R.string.invite_meta_profit_split_value),
+      )
+      CoShareAdaptiveMetricGrid(
+        itemCount = overviewRow2.size,
+        maxColumns = 3,
+        minColumnWidth = 104.dp,
+        horizontalSpacing = 10.dp,
+        verticalSpacing = 8.dp,
+      ) { index, columns ->
+        val (label, value) = overviewRow2[index]
+        MetadataCell(label = label, value = value, inline = columns == 1)
       }
     }
   }
@@ -289,26 +288,49 @@ private fun InviteHeroCard(
 private fun MetadataCell(
   label: String,
   value: String,
+  inline: Boolean,
   modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
-  Column(modifier = modifier) {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.labelMedium,
-      color = colors.textSubtle,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
+  if (inline) {
+    CoShareAdaptiveSpaceBetween(
+      modifier = modifier,
+      verticalSpacing = 2.dp,
+      leading = {
+        Text(
+          text = label,
+          style = MaterialTheme.typography.labelMedium,
+          color = colors.textSubtle,
+        )
+      },
+      trailing = {
+        Text(
+          text = value,
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.Bold,
+          color = colors.textPrimary,
+        )
+      },
     )
-    Spacer(modifier = Modifier.height(2.dp))
-    Text(
-      text = value,
-      style = MaterialTheme.typography.labelLarge,
-      fontWeight = FontWeight.Bold,
-      color = colors.textPrimary,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-    )
+  } else {
+    Column(modifier = modifier) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        color = colors.textSubtle,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Spacer(modifier = Modifier.height(2.dp))
+      Text(
+        text = value,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = colors.textPrimary,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
   }
 }
 
@@ -328,38 +350,38 @@ private fun InvitePartnersCard(partners: List<InvitePartner>) {
 
       partners.forEach { partner ->
         val isOrganizer = partner.roleName.equals("Organizer", ignoreCase = true)
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f),
-          ) {
-            PartnerAvatar(
-              name = partner.fullName,
-              avatarUrl = partner.avatarUrl,
-              size = 30.dp,
-              backgroundColor = if (isOrganizer) colors.project.primary else null,
-            )
+        CoShareAdaptiveSpaceBetween(
+          verticalSpacing = 4.dp,
+          alignTrailingToEndWhenWrapped = true,
+          leading = {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              PartnerAvatar(
+                name = partner.fullName,
+                avatarUrl = partner.avatarUrl,
+                size = 30.dp,
+                backgroundColor = if (isOrganizer) colors.project.primary else null,
+              )
+              Text(
+                text = partner.fullName,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          },
+          trailing = {
             Text(
-              text = partner.fullName,
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.SemiBold,
-              color = colors.textPrimary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
+              text = partner.roleName,
+              style = MaterialTheme.typography.labelMedium,
+              color = if (isOrganizer) colors.project.primaryText else colors.textMuted,
             )
-          }
-
-          Text(
-            text = partner.roleName,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (isOrganizer) colors.project.primaryText else colors.textMuted,
-          )
-        }
+          },
+        )
       }
     }
   }

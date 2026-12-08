@@ -2,7 +2,11 @@ package com.raindropstudio.coshare.core.ui.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -26,6 +33,7 @@ data class SegmentItem<T>(
   val label: String,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> CoShareSegmentedControl(
   items: List<SegmentItem<T>>,
@@ -36,6 +44,10 @@ fun <T> CoShareSegmentedControl(
 ) {
   val colors = CoShareTheme.colors
   val activeTextColor = if (useProjectAccent) colors.project.primaryText else colors.brandPrimary
+  val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+  val maxLabelChars = items.maxOfOrNull { it.label.length } ?: 6
+  // Approximate single-line width needed per segment so items wrap cleanly instead of truncating on ultra-narrow/large font
+  val minPerSegment = (maxLabelChars * 8.5f + 16f).coerceAtLeast(72f).dp * fontScale
 
   Surface(
     modifier = modifier,
@@ -43,37 +55,78 @@ fun <T> CoShareSegmentedControl(
     color = colors.surfaceSoft,
     border = BorderStroke(1.dp, colors.surfaceBorder),
   ) {
-    Row(modifier = Modifier.padding(3.dp)) {
-      items.forEach { item ->
-        val selected = item.key == selectedKey
-        val itemShape = RoundedCornerShape(9.dp)
-        Surface(
-          modifier = Modifier
-            .weight(1f)
-            .clip(itemShape)
-            .clickable(
-              role = Role.Tab,
+    BoxWithConstraints(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(3.dp),
+    ) {
+      val fitsInSingleRow = items.isEmpty() || (maxWidth / items.size) >= minPerSegment
+      if (fitsInSingleRow) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+          items.forEach { item ->
+            SegmentChip(
+              item = item,
+              selected = item.key == selectedKey,
+              activeTextColor = activeTextColor,
               onClick = { onSelect(item.key) },
-            ),
-          shape = itemShape,
-          color = if (selected) colors.card else androidx.compose.ui.graphics.Color.Transparent,
-          shadowElevation = if (selected) 1.dp else 0.dp,
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+      } else {
+        FlowRow(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(3.dp),
+          verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-          Box(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            Text(
-              text = item.label,
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = if (selected) activeTextColor else colors.textMuted,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
+          items.forEach { item ->
+            SegmentChip(
+              item = item,
+              selected = item.key == selectedKey,
+              activeTextColor = activeTextColor,
+              onClick = { onSelect(item.key) },
             )
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun <T> SegmentChip(
+  item: SegmentItem<T>,
+  selected: Boolean,
+  activeTextColor: Color,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = CoShareTheme.colors
+  val itemShape = RoundedCornerShape(9.dp)
+  Surface(
+    modifier = modifier
+      .clip(itemShape)
+      .clickable(
+        role = Role.Tab,
+        onClick = onClick,
+      ),
+    shape = itemShape,
+    color = if (selected) colors.card else Color.Transparent,
+    shadowElevation = if (selected) 1.dp else 0.dp,
+  ) {
+    Box(
+      modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(
+        text = item.label,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = if (selected) activeTextColor else colors.textMuted,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
     }
   }
 }
