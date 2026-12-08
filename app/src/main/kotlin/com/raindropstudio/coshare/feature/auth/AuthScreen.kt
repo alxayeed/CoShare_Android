@@ -361,7 +361,7 @@ private fun DevSignInDialog(
               ),
             ) {
               Text(
-                text = preset.fullName.substringBefore(' '),
+                text = preset.label,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (selected) colors.brandPrimary else colors.textPrimary,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

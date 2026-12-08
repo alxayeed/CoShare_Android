@@ -8,12 +8,14 @@ const val OnboardingSlideCount = 3
 data class DevPresetAccount(
   val fullName: String,
   val email: String,
+  val label: String = fullName.substringBefore(' '),
 )
 
 val DevPresetAccounts = listOf(
   DevPresetAccount("Tanvir Rahman", "tanvir@coshare.test"),
   DevPresetAccount("Rahim Uddin", "rahim@coshare.test"),
   DevPresetAccount("Karim Hasan", "karim@coshare.test"),
+  DevPresetAccount("Al Xayeed", "alxayeed@gmail.com", label = "Al Xayeed"),
 )
 
 data class AuthUiState(

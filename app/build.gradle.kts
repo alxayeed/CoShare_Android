@@ -19,25 +19,23 @@ val localProps = Properties().apply {
 fun prop(key: String, default: String = ""): String =
   localProps.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() } ?: default
 
-val targetEnv = prop("COSHARE_TARGET", "local").lowercase()
-val apiBaseUrl = if (targetEnv == "remote") {
-  prop("COSHARE_REMOTE_API_BASE_URL", prop("COSHARE_API_BASE_URL"))
-} else {
-  prop("COSHARE_LOCAL_API_BASE_URL", "http://10.0.2.2:54421/functions/v1/api")
-}
-val realtimeUrl = if (targetEnv == "remote") {
-  prop("COSHARE_REMOTE_REALTIME_URL")
-} else {
-  prop("COSHARE_LOCAL_REALTIME_URL", "ws://10.0.2.2:54421/realtime/v1")
-}
-val supabaseAnonKey = if (targetEnv == "remote") {
-  prop("COSHARE_REMOTE_SUPABASE_ANON_KEY")
-} else {
-  prop(
-    "COSHARE_LOCAL_SUPABASE_ANON_KEY",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0"
-  )
-}
+val localApiBaseUrl = prop("COSHARE_LOCAL_API_BASE_URL", "http://10.0.2.2:54421/functions/v1/api")
+val localRealtimeUrl = prop("COSHARE_LOCAL_REALTIME_URL", "ws://10.0.2.2:54421/realtime/v1")
+val localSupabaseAnonKey = prop(
+  "COSHARE_LOCAL_SUPABASE_ANON_KEY",
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0"
+)
+
+val remoteApiBaseUrl = prop(
+  "COSHARE_REMOTE_API_BASE_URL",
+  prop("COSHARE_API_BASE_URL", "https://zwsphynnizostjffgmio.supabase.co/functions/v1/api")
+)
+val remoteRealtimeUrl = prop(
+  "COSHARE_REMOTE_REALTIME_URL",
+  "wss://zwsphynnizostjffgmio.supabase.co/realtime/v1"
+)
+val remoteSupabaseAnonKey = prop("COSHARE_REMOTE_SUPABASE_ANON_KEY")
+
 val googleWebClientId = prop(
   "GOOGLE_WEB_CLIENT_ID",
   "1005384570958-od60uv4ip35ned6k2ddi71pjndofu2l0.apps.googleusercontent.com"
@@ -56,11 +54,30 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-    buildConfigField("String", "REALTIME_URL", "\"$realtimeUrl\"")
-    buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
-    buildConfigField("String", "COSHARE_TARGET", "\"$targetEnv\"")
+  }
+
+  flavorDimensions += "environment"
+  productFlavors {
+    create("dev") {
+      dimension = "environment"
+      isDefault = true
+      versionNameSuffix = "-dev"
+      buildConfigField("String", "FLAVOR_ENV", "\"dev\"")
+      buildConfigField("String", "COSHARE_TARGET", "\"local\"")
+      buildConfigField("String", "API_BASE_URL", "\"$localApiBaseUrl\"")
+      buildConfigField("String", "REALTIME_URL", "\"$localRealtimeUrl\"")
+      buildConfigField("String", "SUPABASE_ANON_KEY", "\"$localSupabaseAnonKey\"")
+    }
+    create("uat") {
+      dimension = "environment"
+      versionNameSuffix = "-uat"
+      buildConfigField("String", "FLAVOR_ENV", "\"uat\"")
+      buildConfigField("String", "COSHARE_TARGET", "\"remote\"")
+      buildConfigField("String", "API_BASE_URL", "\"$remoteApiBaseUrl\"")
+      buildConfigField("String", "REALTIME_URL", "\"$remoteRealtimeUrl\"")
+      buildConfigField("String", "SUPABASE_ANON_KEY", "\"$remoteSupabaseAnonKey\"")
+    }
   }
 
   buildTypes {

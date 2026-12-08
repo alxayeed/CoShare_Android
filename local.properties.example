@@ -1,16 +1,18 @@
 ## Copy desired properties into local.properties (gitignored).
-## Switch COSHARE_TARGET=remote when testing on a real device against hosted Supabase.
+## Product flavors control the target backend automatically:
+## - dev (`devDebug` / `devRelease`) -> Local Supabase Docker stack
+## - uat (`uatDebug` / `uatRelease`) -> Remote hosted Supabase (`zwsphynnizostjffgmio`)
 
 # sdk.dir=/path/to/Android/Sdk
 
-COSHARE_TARGET=local
-COSHARE_LOCAL_API_BASE_URL=http://10.0.2.2:54421/functions/v1/api
-COSHARE_LOCAL_REALTIME_URL=ws://10.0.2.2:54421/realtime/v1
+# Optional local overrides for `dev` flavor
+# COSHARE_LOCAL_API_BASE_URL=http://10.0.2.2:54421/functions/v1/api
+# COSHARE_LOCAL_REALTIME_URL=ws://10.0.2.2:54421/realtime/v1
+# COSHARE_LOCAL_SUPABASE_ANON_KEY=<local_anon_key>
 
-## Remote Supabase configuration (for real-device testing)
-# COSHARE_TARGET=remote
-# COSHARE_REMOTE_API_BASE_URL=https://<project-ref>.supabase.co/functions/v1/api
-# COSHARE_REMOTE_REALTIME_URL=wss://<project-ref>.supabase.co/realtime/v1
-# COSHARE_REMOTE_SUPABASE_ANON_KEY=<supabase-anon-or-publishable-key>
+# Remote Supabase configuration for `uat` flavor
+COSHARE_REMOTE_API_BASE_URL=https://<project-ref>.supabase.co/functions/v1/api
+COSHARE_REMOTE_REALTIME_URL=wss://<project-ref>.supabase.co/realtime/v1
+COSHARE_REMOTE_SUPABASE_ANON_KEY=<supabase-anon-or-publishable-key>
 
 # GOOGLE_WEB_CLIENT_ID=<web-oauth-client-id>.apps.googleusercontent.com

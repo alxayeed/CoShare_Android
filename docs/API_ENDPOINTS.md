@@ -7,12 +7,12 @@ Complete inventory of every HTTP endpoint, pre-signed Storage URL call, and Supa
 ## 1. Transport, Base URLs & Auth Headers
 
 - **REST Base URL (`BuildConfig.API_BASE_URL`):**
-  - Local (`COSHARE_TARGET=local`): `http://10.0.2.2:54421/functions/v1/api`
-  - Remote (`COSHARE_TARGET=remote`): `https://<project-ref>.supabase.co/functions/v1/api`
+  - `dev` flavor (`COSHARE_TARGET=local`): `http://10.0.2.2:54421/functions/v1/api`
+  - `uat` flavor (`COSHARE_TARGET=remote`): `https://<project-ref>.supabase.co/functions/v1/api`
   - Future Phase 1B Rust (`axum`) cutover: `https://api.coshare.app`
 - **Realtime URL (`BuildConfig.REALTIME_URL`):**
-  - Local: `ws://10.0.2.2:54421/realtime/v1`
-  - Remote: `wss://<project-ref>.supabase.co/realtime/v1`
+  - `dev` flavor: `ws://10.0.2.2:54421/realtime/v1`
+  - `uat` flavor: `wss://<project-ref>.supabase.co/realtime/v1`
 - **Standard Request Headers (`CoShareApiClient.kt`):**
   - Public endpoints: `apikey: <SUPABASE_ANON_KEY>`
   - Authenticated endpoints: `apikey: <SUPABASE_ANON_KEY>` and `Authorization: Bearer <access_token>`
