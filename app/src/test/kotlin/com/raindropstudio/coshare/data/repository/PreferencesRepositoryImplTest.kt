@@ -35,6 +35,7 @@ class PreferencesRepositoryImplTest {
     repo.setBiometricLockEnabled(enabled = true)
     repo.setDefaultFeedView(FeedViewStyle.CARDS)
     repo.setChatStyle(ChatViewStyle.THREAD)
+    repo.markOnboardingCompleted("user-42")
 
     assertEquals(
       UserPreferences(
@@ -44,6 +45,8 @@ class PreferencesRepositoryImplTest {
         biometricLockEnabled = true,
         defaultFeedView = FeedViewStyle.CARDS,
         chatStyle = ChatViewStyle.THREAD,
+        hasCompletedOnboarding = true,
+        completedOnboardingUserIds = setOf("user-42"),
       ),
       repo.preferences.first(),
     )

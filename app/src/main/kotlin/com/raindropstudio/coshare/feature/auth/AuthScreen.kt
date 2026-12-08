@@ -65,18 +65,24 @@ fun AuthScreen(
   modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
+  if (!uiState.isPreferencesLoaded) {
+    Box(modifier = modifier.fillMaxSize().background(colors.card))
+    return
+  }
+
   val pagerState = rememberPagerState(
     initialPage = uiState.currentSlide,
     pageCount = { OnboardingSlideCount },
   )
 
-  LaunchedEffect(uiState.currentSlide) {
-    if (pagerState.currentPage != uiState.currentSlide) {
+  LaunchedEffect(uiState.currentSlide, uiState.showOnboarding) {
+    if (uiState.showOnboarding && pagerState.currentPage != uiState.currentSlide) {
       pagerState.animateScrollToPage(uiState.currentSlide)
     }
   }
 
-  LaunchedEffect(pagerState) {
+  LaunchedEffect(pagerState, uiState.showOnboarding) {
+    if (!uiState.showOnboarding) return@LaunchedEffect
     snapshotFlow { pagerState.currentPage }
       .distinctUntilChanged()
       .collect { page ->
@@ -104,7 +110,7 @@ fun AuthScreen(
         .padding(horizontal = 24.dp, vertical = 16.dp),
       verticalArrangement = Arrangement.SpaceBetween,
     ) {
-      // Top brand header + Skip / Back trigger
+      // Top brand header + Skip / Back trigger (only shown during first-time onboarding)
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -134,70 +140,100 @@ fun AuthScreen(
           )
         }
 
-        TextButton(
-          onClick = {
-            if (uiState.isLastSlide) {
-              onAction(AuthAction.PreviousSlide)
-            } else {
-              onAction(AuthAction.SkipToSignIn)
-            }
-          },
-          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-          Text(
-            text = stringResource(
-              if (uiState.isLastSlide) R.string.auth_back_arrow else R.string.auth_skip,
-            ),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textMuted,
-          )
+        if (uiState.showOnboarding) {
+          TextButton(
+            onClick = {
+              if (uiState.isLastSlide) {
+                onAction(AuthAction.PreviousSlide)
+              } else {
+                onAction(AuthAction.SkipToSignIn)
+              }
+            },
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+          ) {
+            Text(
+              text = stringResource(
+                if (uiState.isLastSlide) R.string.auth_back_arrow else R.string.auth_skip,
+              ),
+              style = MaterialTheme.typography.labelMedium,
+              color = colors.textMuted,
+            )
+          }
         }
       }
 
-      // Swipeable hero carousel + copy + indicator dots
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        HorizontalPager(
-          state = pagerState,
-          modifier = Modifier.fillMaxWidth(),
-        ) { page ->
-          when (page) {
-            0 -> FannedVaultCardsHero()
-            1 -> OrbitalPartnerNetworkHero()
-            else -> EquityDonutHero()
+      if (uiState.showOnboarding) {
+        // Swipeable hero carousel + copy + indicator dots
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth(),
+          ) { page ->
+            when (page) {
+              0 -> FannedVaultCardsHero()
+              1 -> OrbitalPartnerNetworkHero()
+              else -> EquityDonutHero()
+            }
           }
+
+          Spacer(modifier = Modifier.height(12.dp))
+
+          val (titleRes, descRes) = slides[uiState.currentSlide.coerceIn(0, slides.lastIndex)]
+          Text(
+            text = stringResource(titleRes),
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 4.dp),
+          )
+          Spacer(modifier = Modifier.height(6.dp))
+          Text(
+            text = stringResource(descRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp),
+          )
+
+          Spacer(modifier = Modifier.height(16.dp))
+
+          SlideIndicatorDots(
+            count = OnboardingSlideCount,
+            selectedIndex = uiState.currentSlide,
+            onSelect = { onAction(AuthAction.SelectSlide(it)) },
+          )
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        val (titleRes, descRes) = slides[uiState.currentSlide.coerceIn(0, slides.lastIndex)]
-        Text(
-          text = stringResource(titleRes),
-          style = MaterialTheme.typography.headlineMedium,
-          color = colors.textPrimary,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.padding(horizontal = 4.dp),
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-          text = stringResource(descRes),
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textMuted,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.padding(horizontal = 8.dp),
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SlideIndicatorDots(
-          count = OnboardingSlideCount,
-          selectedIndex = uiState.currentSlide,
-          onSelect = { onAction(AuthAction.SelectSlide(it)) },
-        )
+      } else {
+        // Direct Sign-In hero for returning users after sign-out (never replays onboarding)
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          FannedVaultCardsHero()
+          Spacer(modifier = Modifier.height(12.dp))
+          Text(
+            text = stringResource(R.string.auth_welcome_back_title),
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 4.dp),
+          )
+          Spacer(modifier = Modifier.height(6.dp))
+          Text(
+            text = stringResource(R.string.auth_welcome_back_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp),
+          )
+        }
       }
 
       // Bottom onboarding navigation or Sign-In CTAs
@@ -205,7 +241,7 @@ fun AuthScreen(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        if (!uiState.isLastSlide) {
+        if (uiState.showOnboarding && !uiState.isLastSlide) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -407,7 +443,7 @@ private fun AuthScreenSlide1Preview() {
   CoShareTheme {
     Surface(color = CoShareTheme.colors.card) {
       AuthScreen(
-        uiState = AuthUiState(currentSlide = 0, isDevAuthAvailable = true),
+        uiState = AuthUiState(isPreferencesLoaded = true, currentSlide = 0, isDevAuthAvailable = true),
         onAction = {},
         onLaunchGoogleSignIn = {},
       )
@@ -421,7 +457,7 @@ private fun AuthScreenSlide2Preview() {
   CoShareTheme {
     Surface(color = CoShareTheme.colors.card) {
       AuthScreen(
-        uiState = AuthUiState(currentSlide = 1, isDevAuthAvailable = true),
+        uiState = AuthUiState(isPreferencesLoaded = true, currentSlide = 1, isDevAuthAvailable = true),
         onAction = {},
         onLaunchGoogleSignIn = {},
       )
@@ -435,7 +471,26 @@ private fun AuthScreenSlide3SignInPreview() {
   CoShareTheme {
     Surface(color = CoShareTheme.colors.card) {
       AuthScreen(
-        uiState = AuthUiState(currentSlide = 2, isDevAuthAvailable = true),
+        uiState = AuthUiState(isPreferencesLoaded = true, currentSlide = 2, isDevAuthAvailable = true),
+        onAction = {},
+        onLaunchGoogleSignIn = {},
+      )
+    }
+  }
+}
+
+@PreviewLightDark
+@Composable
+private fun AuthScreenReturningSignInPreview() {
+  CoShareTheme {
+    Surface(color = CoShareTheme.colors.card) {
+      AuthScreen(
+        uiState = AuthUiState(
+          isPreferencesLoaded = true,
+          showOnboarding = false,
+          currentSlide = 2,
+          isDevAuthAvailable = true,
+        ),
         onAction = {},
         onLaunchGoogleSignIn = {},
       )

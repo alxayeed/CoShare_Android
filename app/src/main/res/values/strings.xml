@@ -17,6 +17,8 @@
     <string name="auth_step_indicator">Step %1$d of %2$d</string>
     <string name="auth_continue_google">Continue with Google</string>
     <string name="auth_signin_footnote">Instant sign-in · Works offline after setup</string>
+    <string name="auth_welcome_back_title">Welcome back to CoShare</string>
+    <string name="auth_welcome_back_desc">Sign in to access your shared ventures, balances, and receipts.</string>
     <string name="auth_dev_signin_button">Local Dev Sign In</string>
     <string name="auth_dev_signin_title">Local Dev Sign In</string>
     <string name="auth_dev_signin_subtitle">Sign into your local Supabase stack without a Google Play account.</string>
@@ -74,8 +76,11 @@
 
     <!-- Biometric Lock -->
     <string name="app_lock_title">CoShare Locked</string>
-    <string name="app_lock_subtitle">Verify your identity with fingerprint or face to view your ventures.</string>
-    <string name="app_lock_unlock">Unlock CoShare</string>
+    <string name="app_lock_subtitle">Verify your identity with fingerprint, face, or screen lock to view your ventures.</string>
+    <string name="app_lock_prompt_hint">Tap the sensor or button below to open your device biometric prompt.</string>
+    <string name="app_lock_cancelled">Verification was cancelled. Tap below to try again.</string>
+    <string name="app_lock_unlock">Unlock with Biometrics</string>
+    <string name="app_lock_sign_out">Sign out instead</string>
 
     <!-- Home (Screen 2) -->
     <string name="home_greeting_morning">Good morning, %1$s</string>
@@ -518,6 +523,8 @@
     <string name="settings_biometric_unavailable">Set up a fingerprint or screen lock in Android Settings first.</string>
     <string name="settings_biometric_prompt_title">Enable Biometric Lock</string>
     <string name="settings_biometric_prompt_subtitle">Confirm your identity to lock CoShare on launch.</string>
+    <string name="settings_biometric_enabled_toast">Biometric app lock enabled.</string>
+    <string name="settings_biometric_cancelled_toast">Biometric verification cancelled. App lock remains off.</string>
     <string name="settings_default_feed_label">Default Feed View</string>
     <string name="settings_default_feed_desc">Memo or cards</string>
     <string name="settings_font_size_label">Font Size</string>

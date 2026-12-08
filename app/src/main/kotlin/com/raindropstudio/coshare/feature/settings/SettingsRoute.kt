@@ -16,6 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.navigation.LocalSnackbarHostState
@@ -39,6 +41,12 @@ fun SettingsRoute(
   val biometricTitle = stringResource(R.string.settings_biometric_prompt_title)
   val biometricSubtitle = stringResource(R.string.settings_biometric_prompt_subtitle)
   val biometricUnavailable = stringResource(R.string.settings_biometric_unavailable)
+  val biometricEnabledToast = stringResource(R.string.settings_biometric_enabled_toast)
+  val biometricCancelledToast = stringResource(R.string.settings_biometric_cancelled_toast)
+
+  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+    viewModel.onAction(SettingsAction.RefreshBiometricAvailability)
+  }
 
   val notificationPermissionLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.RequestPermission(),
@@ -80,6 +88,7 @@ fun SettingsRoute(
               ) {
                 BiometricResult.Success -> {
                   viewModel.onAction(SettingsAction.ConfirmBiometricLockSetting(true))
+                  snackbarHostState.showSnackbar(biometricEnabledToast)
                 }
                 BiometricResult.Unavailable -> {
                   snackbarHostState.showSnackbar(biometricUnavailable)
@@ -87,7 +96,9 @@ fun SettingsRoute(
                 is BiometricResult.Failed -> {
                   snackbarHostState.showSnackbar(result.message)
                 }
-                BiometricResult.Cancelled -> Unit
+                BiometricResult.Cancelled -> {
+                  snackbarHostState.showSnackbar(biometricCancelledToast)
+                }
               }
             }
           }

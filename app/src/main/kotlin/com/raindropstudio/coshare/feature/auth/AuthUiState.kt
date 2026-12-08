@@ -19,6 +19,8 @@ val DevPresetAccounts = listOf(
 )
 
 data class AuthUiState(
+  val isPreferencesLoaded: Boolean = false,
+  val showOnboarding: Boolean = true,
   val currentSlide: Int = 0,
   val isSigningIn: Boolean = false,
   val errorMessage: UiText? = null,

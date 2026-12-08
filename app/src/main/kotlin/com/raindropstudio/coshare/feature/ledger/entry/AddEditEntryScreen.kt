@@ -782,19 +782,25 @@ private fun AddEditEntryBottomBar(
       .navigationBarsPadding(),
   ) {
     CoShareDivider()
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 12.dp),
+    CoShareAdaptiveContainer(
+      maxContentWidth = 680.dp,
+      fillHeight = false,
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      CoSharePrimaryButton(
-        text = ctaLabel,
-        onClick = onSubmit,
-        isLoading = isSubmitting,
-        enabled = enabled,
-        useProjectAccent = true,
-        modifier = Modifier.fillMaxWidth(),
-      )
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 12.dp),
+      ) {
+        CoSharePrimaryButton(
+          text = ctaLabel,
+          onClick = onSubmit,
+          isLoading = isSubmitting,
+          enabled = enabled,
+          useProjectAccent = true,
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
     }
   }
 }

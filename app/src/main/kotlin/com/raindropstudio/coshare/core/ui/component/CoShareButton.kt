@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
@@ -50,7 +52,7 @@ fun CoSharePrimaryButton(
 
   Box(
     modifier = modifier
-      .defaultMinSize(minHeight = 46.dp)
+      .defaultMinSize(minHeight = 48.dp)
       .clip(shape)
       .background(brush = brush, shape = shape)
       .alpha(if (interactive) 1f else 0.55f)
@@ -59,13 +61,13 @@ fun CoSharePrimaryButton(
         role = Role.Button,
         onClick = onClick,
       )
-      .padding(horizontal = 16.dp, vertical = 12.dp),
+      .padding(horizontal = 14.dp, vertical = 12.dp),
     contentAlignment = Alignment.Center,
   ) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
       ) {
         if (isLoading) {
           CircularProgressIndicator(
@@ -81,6 +83,9 @@ fun CoSharePrimaryButton(
           style = MaterialTheme.typography.labelLarge,
           fontWeight = FontWeight.SemiBold,
           color = Color.White,
+          textAlign = TextAlign.Center,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
         )
       }
     }
@@ -92,14 +97,14 @@ fun CoShareOutlinedButton(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
-  contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+  contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
   content: @Composable RowScope.() -> Unit,
 ) {
   val colors = CoShareTheme.colors
   OutlinedButton(
     onClick = onClick,
     enabled = enabled,
-    modifier = modifier.defaultMinSize(minHeight = 46.dp),
+    modifier = modifier.defaultMinSize(minHeight = 48.dp),
     shape = RoundedCornerShape(16.dp),
     border = BorderStroke(1.dp, colors.inputBorder),
     colors = ButtonDefaults.outlinedButtonColors(
@@ -123,14 +128,14 @@ fun CoShareDangerButton(
   Surface(
     onClick = onClick,
     enabled = enabled,
-    modifier = modifier.defaultMinSize(minHeight = 46.dp),
+    modifier = modifier.defaultMinSize(minHeight = 48.dp),
     shape = RoundedCornerShape(16.dp),
     color = colors.negativeSoft,
     contentColor = colors.negative,
     border = BorderStroke(1.dp, colors.negativeBorder),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
@@ -141,6 +146,9 @@ fun CoShareDangerButton(
         text = text,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
       )
     }
   }

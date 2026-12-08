@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -287,7 +286,6 @@ private fun ViewProfileSection(
   uiState: SettingsUiState,
   onAction: (SettingsAction) -> Unit,
 ) {
-  val colors = CoShareTheme.colors
   val formattedPhone = if (uiState.phone.isNotBlank()) {
     "${uiState.phoneCountryCode} ${uiState.phone}"
   } else {
@@ -345,41 +343,27 @@ private fun ViewProfileSection(
       CoShareDivider()
       PreferenceSwitchRow(
         title = stringResource(R.string.settings_biometric_label),
-        subtitle = stringResource(R.string.settings_biometric_desc),
+        subtitle = stringResource(
+          if (uiState.canUseBiometrics) {
+            R.string.settings_biometric_desc
+          } else {
+            R.string.settings_biometric_unavailable
+          },
+        ),
         checked = uiState.biometricLockEnabled,
         onCheckedChange = { onAction(SettingsAction.ToggleBiometricLock(it)) },
       )
       CoShareDivider()
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = stringResource(R.string.settings_default_feed_label),
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.textPrimary,
-          )
-          Text(
-            text = stringResource(R.string.settings_default_feed_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textMuted,
-          )
-        }
-        CoShareSegmentedControl(
-          items = listOf(
-            SegmentItem(FeedViewStyle.MEMO, stringResource(R.string.feed_view_memo)),
-            SegmentItem(FeedViewStyle.CARDS, stringResource(R.string.feed_view_cards)),
-          ),
-          selectedKey = uiState.defaultFeedView,
-          onSelect = { onAction(SettingsAction.SelectFeedView(it)) },
-          useProjectAccent = false,
-          modifier = Modifier.widthIn(min = 148.dp, max = 184.dp),
-        )
-      }
+      PreferenceSegmentedRow(
+        title = stringResource(R.string.settings_default_feed_label),
+        subtitle = stringResource(R.string.settings_default_feed_desc),
+        items = listOf(
+          SegmentItem(FeedViewStyle.MEMO, stringResource(R.string.feed_view_memo)),
+          SegmentItem(FeedViewStyle.CARDS, stringResource(R.string.feed_view_cards)),
+        ),
+        selectedKey = uiState.defaultFeedView,
+        onSelect = { onAction(SettingsAction.SelectFeedView(it)) },
+      )
       CoShareDivider()
       PreferenceSegmentedRow(
         title = stringResource(R.string.settings_font_size_label),

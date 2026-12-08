@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,10 +26,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -37,8 +40,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,10 +57,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Devices
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.LocalWindowSizeClass
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
@@ -71,6 +82,7 @@ import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.InvitePartner
 import com.raindropstudio.coshare.domain.model.PendingInvite
 import com.raindropstudio.coshare.domain.model.ProjectOverview
@@ -623,39 +635,40 @@ private fun HomeBottomActionBar(
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      .background(colors.header),
+      .background(colors.header)
+      .navigationBarsPadding(),
   ) {
     CoShareDivider()
     CoShareAdaptiveContainer(
       maxContentWidth = 880.dp,
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(74.dp),
+      fillHeight = false,
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .navigationBarsPadding()
-          .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        CoShareOutlinedButton(
-          onClick = onJoinCodeClick,
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(
-            text = stringResource(R.string.home_join_via_code),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
+      CoShareAdaptiveButtonPair(
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+        secondaryButton = { btnModifier ->
+          CoShareOutlinedButton(
+            onClick = onJoinCodeClick,
+            modifier = btnModifier,
+          ) {
+            Text(
+              text = stringResource(R.string.home_join_via_code),
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.SemiBold,
+              textAlign = TextAlign.Center,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        },
+        primaryButton = { btnModifier ->
+          CoSharePrimaryButton(
+            text = stringResource(R.string.home_new_project),
+            onClick = onCreateProjectClick,
+            modifier = btnModifier,
           )
-        }
-        CoSharePrimaryButton(
-          text = stringResource(R.string.home_new_project),
-          onClick = onCreateProjectClick,
-          modifier = Modifier.weight(1f),
-        )
-      }
+        },
+      )
     }
   }
 }
@@ -685,8 +698,11 @@ private fun JoinViaCodeSheet(
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .navigationBarsPadding()
+        .imePadding()
         .padding(horizontal = 20.dp)
-        .padding(bottom = 28.dp),
+        .padding(bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -715,26 +731,30 @@ private fun JoinViaCodeSheet(
         keyboardActions = KeyboardActions(onDone = { onSubmit() }),
       )
 
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-      ) {
-        CoShareOutlinedButton(
-          onClick = onDismiss,
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(
-            text = stringResource(R.string.common_cancel),
-            style = MaterialTheme.typography.labelLarge,
+      CoShareAdaptiveButtonPair(
+        secondaryButton = { btnModifier ->
+          CoShareOutlinedButton(
+            onClick = onDismiss,
+            modifier = btnModifier,
+          ) {
+            Text(
+              text = stringResource(R.string.common_cancel),
+              style = MaterialTheme.typography.labelLarge,
+              textAlign = TextAlign.Center,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        },
+        primaryButton = { btnModifier ->
+          CoSharePrimaryButton(
+            text = stringResource(R.string.home_join_preview_cta),
+            onClick = onSubmit,
+            isLoading = isSubmitting,
+            modifier = btnModifier,
           )
-        }
-        CoSharePrimaryButton(
-          text = stringResource(R.string.home_join_preview_cta),
-          onClick = onSubmit,
-          isLoading = isSubmitting,
-          modifier = Modifier.weight(1.4f),
-        )
-      }
+        },
+      )
     }
   }
 }
@@ -873,3 +893,73 @@ private fun HomeScreenLoadingPreview() {
     )
   }
 }
+
+@Preview(name = "Narrow 320dp Large Font", widthDp = 320, heightDp = 640)
+@Composable
+private fun HomeScreenCompactLargeFontPreview() {
+  CoShareTheme(fontSizeScale = FontSizeScale.LARGE) {
+    HomeScreen(
+      uiState = sampleHomePreviewState(),
+      onAction = {},
+    )
+  }
+}
+
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+@Preview(name = "Tablet 2-Column", device = Devices.TABLET)
+@Composable
+private fun HomeScreenTabletPreview() {
+  val tabletWindowSize = WindowSizeClass.calculateFromSize(DpSize(1280.dp, 800.dp))
+  CompositionLocalProvider(LocalWindowSizeClass provides tabletWindowSize) {
+    CoShareTheme {
+      HomeScreen(
+        uiState = sampleHomePreviewState(),
+        onAction = {},
+      )
+    }
+  }
+}
+
+private fun sampleHomePreviewState(): HomeUiState = HomeUiState(
+  userFirstName = "Tanvir",
+  userFullName = "Tanvir Rahman",
+  userEmail = "tanvir@coshare.test",
+  isLoading = false,
+  portfolioNetPosition = BigDecimal("80900"),
+  activeProjectsCount = 2,
+  projects = listOf(
+    ProjectOverview(
+      id = "p-1",
+      name = "Bogra Agro Batch 01",
+      description = null,
+      projectType = "shared_business",
+      currency = "BDT",
+      colorHex = "#0891B2",
+      coverPhotoKey = null,
+      targetCapital = null,
+      targetEndDate = null,
+      status = ProjectStatus.ACTIVE,
+      roleName = "Organizer",
+      memberCount = 4,
+      vaultBalance = BigDecimal("48500"),
+      myNetPosition = BigDecimal("26400"),
+    ),
+    ProjectOverview(
+      id = "p-2",
+      name = "Dhaka Cold Storage",
+      description = null,
+      projectType = "shared_business",
+      currency = "BDT",
+      colorHex = "#4F46E5",
+      coverPhotoKey = null,
+      targetCapital = null,
+      targetEndDate = null,
+      status = ProjectStatus.ACTIVE,
+      roleName = "Partner",
+      memberCount = 6,
+      vaultBalance = BigDecimal("112000"),
+      myNetPosition = BigDecimal("31000"),
+    ),
+  ),
+)
+
