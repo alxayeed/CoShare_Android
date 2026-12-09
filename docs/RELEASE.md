@@ -125,3 +125,25 @@ without that email, or not enough time passed since creating the client.
 - [ ] `./gradlew bundleUatRelease` succeeds and is signed with the upload key
 - [ ] Supabase migrations pushed and the edge function deployed (`docs/DEPLOYMENT.md`)
 - [ ] Release notes for testers written
+
+---
+
+## Adding testers to the seed projects
+
+Testers should see the seed projects as soon as they sign in. Email invites flagged `auto_accept`
+(migration `202612100001`) make a person an **active Partner** in every active project the owner belongs
+to, the first time they sign in with that Google account (invites last 180 days).
+
+```bash
+export PGPASSWORD="$(cat supabase/.temp/remote_db_password)"
+psql "$(cat supabase/.temp/pooler-url)" -v ON_ERROR_STOP=1 \
+  -v owner_email='<your account email>' \
+  -v tester_emails='<tester1@gmail.com>,<tester2@gmail.com>' \
+  -f supabase/scripts/add_tester_invites.sql
+```
+
+- Emails are passed on the command line so they never end up in git.
+- Safe to re-run. A tester who already has an account is added as an active member right away.
+- Archived projects are skipped.
+- A tester also needs to be in the Play **Internal testing** email list, and (while the Google consent
+  screen is in *Testing*) in **Test users**; see Part 2.
