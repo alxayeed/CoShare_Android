@@ -7,6 +7,7 @@ import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.error.toUiText
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,10 +19,26 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class AuthViewModel @Inject constructor(
   private val authRepository: AuthRepository,
+  private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(AuthUiState())
   val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+  init {
+    viewModelScope.launch {
+      preferencesRepository.preferences.collect { prefs ->
+        val showOnboarding = !prefs.hasCompletedOnboarding && prefs.completedOnboardingUserIds.isEmpty()
+        _uiState.update { state ->
+          state.copy(
+            isPreferencesLoaded = true,
+            showOnboarding = showOnboarding,
+            currentSlide = if (!showOnboarding) OnboardingSlideCount - 1 else state.currentSlide,
+          )
+        }
+      }
+    }
+  }
 
   fun onAction(action: AuthAction) {
     when (action) {
@@ -100,7 +117,10 @@ class AuthViewModel @Inject constructor(
     viewModelScope.launch {
       _uiState.update { it.copy(isSigningIn = true, errorMessage = null) }
       when (val result = authRepository.signInWithGoogle(idToken, nonce)) {
-        is AppResult.Success -> _uiState.update { it.copy(isSigningIn = false) }
+        is AppResult.Success -> {
+          preferencesRepository.markOnboardingCompleted(result.data.id)
+          _uiState.update { it.copy(isSigningIn = false) }
+        }
         is AppResult.Error -> _uiState.update {
           it.copy(isSigningIn = false, errorMessage = result.error.toUiText())
         }
@@ -124,7 +144,10 @@ class AuthViewModel @Inject constructor(
         it.copy(isSigningIn = true, showDevSignInDialog = false, errorMessage = null)
       }
       when (val result = authRepository.signInDev(email = email, fullName = fullName)) {
-        is AppResult.Success -> _uiState.update { it.copy(isSigningIn = false) }
+        is AppResult.Success -> {
+          preferencesRepository.markOnboardingCompleted(result.data.id)
+          _uiState.update { it.copy(isSigningIn = false) }
+        }
         is AppResult.Error -> _uiState.update {
           it.copy(isSigningIn = false, errorMessage = result.error.toUiText())
         }

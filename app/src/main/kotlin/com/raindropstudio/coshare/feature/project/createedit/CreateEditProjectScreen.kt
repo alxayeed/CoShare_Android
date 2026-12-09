@@ -158,19 +158,18 @@ fun CreateEditProjectScreen(
         Column(
           modifier = Modifier
             .fillMaxWidth()
-            .background(colors.header),
+            .background(colors.header)
+            .navigationBarsPadding(),
         ) {
           CoShareDivider()
           CoShareAdaptiveContainer(
             maxContentWidth = 680.dp,
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(74.dp),
+            fillHeight = false,
+            modifier = Modifier.fillMaxWidth(),
           ) {
             Box(
               modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
               CoSharePrimaryButton(

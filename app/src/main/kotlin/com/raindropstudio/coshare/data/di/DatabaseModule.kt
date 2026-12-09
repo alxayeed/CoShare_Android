@@ -2,6 +2,7 @@ package com.raindropstudio.coshare.data.di
 
 import android.content.Context
 import androidx.room.Room
+import com.raindropstudio.coshare.BuildConfig
 import com.raindropstudio.coshare.data.local.db.CoShareDatabase
 import com.raindropstudio.coshare.data.local.db.dao.ChatDao
 import com.raindropstudio.coshare.data.local.db.dao.LedgerDao
@@ -23,7 +24,7 @@ object DatabaseModule {
     Room.databaseBuilder(
       context,
       CoShareDatabase::class.java,
-      "coshare_local.db",
+      "coshare_${BuildConfig.FLAVOR_ENV}.db",
     )
       .fallbackToDestructiveMigration(dropAllTables = true)
       .build()

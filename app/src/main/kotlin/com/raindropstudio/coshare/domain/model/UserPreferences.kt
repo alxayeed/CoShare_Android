@@ -30,4 +30,6 @@ data class UserPreferences(
   val biometricLockEnabled: Boolean = false,
   val defaultFeedView: FeedViewStyle = FeedViewStyle.MEMO,
   val chatStyle: ChatViewStyle = ChatViewStyle.BLENDED,
+  val hasCompletedOnboarding: Boolean = false,
+  val completedOnboardingUserIds: Set<String> = emptySet(),
 )

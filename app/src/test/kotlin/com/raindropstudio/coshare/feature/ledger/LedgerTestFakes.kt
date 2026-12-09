@@ -282,6 +282,7 @@ internal class FakeLedgerPreferencesRepo(
   override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
   override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
   override suspend fun setChatStyle(style: ChatViewStyle) = Unit
+  override suspend fun markOnboardingCompleted(userId: String) = Unit
 }
 
 internal class FakeTestReceiptStorage : ReceiptFileStorage {

@@ -95,15 +95,20 @@ class SettingsViewModel @Inject constructor(
         if (!action.enabled) {
           viewModelScope.launch { preferencesRepository.setBiometricLockEnabled(false) }
         } else if (!biometricCapabilityChecker.canAuthenticate()) {
+          _uiState.update { it.copy(canUseBiometrics = false) }
           _events.tryEmit(
             SettingsEvent.ShowMessage(UiText.StringResource(R.string.settings_biometric_unavailable)),
           )
         } else {
+          _uiState.update { it.copy(canUseBiometrics = true) }
           _events.tryEmit(SettingsEvent.RequestBiometricEnablePrompt)
         }
       }
       is SettingsAction.ConfirmBiometricLockSetting -> {
         viewModelScope.launch { preferencesRepository.setBiometricLockEnabled(action.enabled) }
+      }
+      SettingsAction.RefreshBiometricAvailability -> {
+        _uiState.update { it.copy(canUseBiometrics = biometricCapabilityChecker.canAuthenticate()) }
       }
       is SettingsAction.SelectFontSize -> {
         viewModelScope.launch { preferencesRepository.setFontSizeScale(action.scale) }

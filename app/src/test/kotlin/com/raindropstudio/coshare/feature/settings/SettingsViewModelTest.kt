@@ -252,6 +252,15 @@ class SettingsViewModelTest {
     override suspend fun setChatStyle(style: ChatViewStyle) {
       flow.update { it.copy(chatStyle = style) }
     }
+
+    override suspend fun markOnboardingCompleted(userId: String) {
+      flow.update {
+        it.copy(
+          hasCompletedOnboarding = true,
+          completedOnboardingUserIds = it.completedOnboardingUserIds + userId,
+        )
+      }
+    }
   }
 
   private class FakeAuthRepository : AuthRepository {

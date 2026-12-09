@@ -43,6 +43,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
@@ -526,27 +527,56 @@ private fun EntryDetailBottomBar(
       .navigationBarsPadding(),
   ) {
     CoShareDivider()
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 12.dp),
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    CoShareAdaptiveContainer(
+      maxContentWidth = 680.dp,
+      fillHeight = false,
+      modifier = Modifier.fillMaxWidth(),
     ) {
-      CoShareOutlinedButton(
-        onClick = onDiscussInChat,
-        modifier = Modifier.weight(1f),
-      ) {
-        Text(
-          text = stringResource(R.string.entry_detail_discuss_chat),
-          style = MaterialTheme.typography.labelLarge,
-        )
-      }
       if (showVoidButton) {
-        CoShareDangerButton(
-          text = stringResource(R.string.entry_detail_void_button),
-          onClick = onVoidClick,
-          modifier = Modifier.weight(1f),
+        CoShareAdaptiveButtonPair(
+          modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+          primaryFirstWhenStacked = false,
+          secondaryButton = { btnModifier ->
+            CoShareOutlinedButton(
+              onClick = onDiscussInChat,
+              modifier = btnModifier,
+            ) {
+              Text(
+                text = stringResource(R.string.entry_detail_discuss_chat),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          },
+          primaryButton = { btnModifier ->
+            CoShareDangerButton(
+              text = stringResource(R.string.entry_detail_void_button),
+              onClick = onVoidClick,
+              modifier = btnModifier,
+            )
+          },
         )
+      } else {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+          CoShareOutlinedButton(
+            onClick = onDiscussInChat,
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Text(
+              text = stringResource(R.string.entry_detail_discuss_chat),
+              style = MaterialTheme.typography.labelLarge,
+              textAlign = TextAlign.Center,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
       }
     }
   }

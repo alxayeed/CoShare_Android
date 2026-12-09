@@ -864,6 +864,7 @@ private fun AttachEntryBottomSheet(
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .navigationBarsPadding()
         .padding(horizontal = 16.dp)
         .padding(bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),

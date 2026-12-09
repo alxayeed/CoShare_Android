@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.raindropstudio.coshare.domain.model.ChatViewStyle
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
@@ -22,6 +23,8 @@ class UserPreferencesDataSource @Inject constructor(
 ) {
   val preferences: Flow<UserPreferences> =
     dataStore.data.map { prefs ->
+      val completedUsers = prefs[KEY_COMPLETED_ONBOARDING_USERS] ?: emptySet()
+      val hasCompleted = prefs[KEY_HAS_COMPLETED_ONBOARDING] ?: completedUsers.isNotEmpty()
       UserPreferences(
         themePreference = enumValueOrDefault(prefs[KEY_THEME], ThemePreference.LIGHT),
         fontSizeScale = enumValueOrDefault(prefs[KEY_FONT_SIZE], FontSizeScale.MEDIUM),
@@ -29,6 +32,8 @@ class UserPreferencesDataSource @Inject constructor(
         biometricLockEnabled = prefs[KEY_BIOMETRIC_ENABLED] ?: false,
         defaultFeedView = enumValueOrDefault(prefs[KEY_FEED_VIEW], FeedViewStyle.MEMO),
         chatStyle = enumValueOrDefault(prefs[KEY_CHAT_STYLE], ChatViewStyle.BLENDED),
+        hasCompletedOnboarding = hasCompleted,
+        completedOnboardingUserIds = completedUsers,
       )
     }
 
@@ -56,6 +61,16 @@ class UserPreferencesDataSource @Inject constructor(
     dataStore.edit { it[KEY_CHAT_STYLE] = style.name }
   }
 
+  suspend fun markOnboardingCompleted(userId: String) {
+    dataStore.edit { prefs ->
+      prefs[KEY_HAS_COMPLETED_ONBOARDING] = true
+      if (userId.isNotBlank()) {
+        val current = prefs[KEY_COMPLETED_ONBOARDING_USERS] ?: emptySet()
+        prefs[KEY_COMPLETED_ONBOARDING_USERS] = current + userId
+      }
+    }
+  }
+
   private inline fun <reified T : Enum<T>> enumValueOrDefault(raw: String?, default: T): T =
     raw?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
 
@@ -66,5 +81,7 @@ class UserPreferencesDataSource @Inject constructor(
     val KEY_BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
     val KEY_FEED_VIEW = stringPreferencesKey("default_feed_view")
     val KEY_CHAT_STYLE = stringPreferencesKey("chat_style")
+    val KEY_HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
+    val KEY_COMPLETED_ONBOARDING_USERS = stringSetPreferencesKey("completed_onboarding_user_ids")
   }
 }

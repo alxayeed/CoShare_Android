@@ -159,6 +159,8 @@ object CoreProvidersModule {
     @ApplicationContext context: Context,
   ): DataStore<Preferences> =
     PreferenceDataStoreFactory.create {
-      context.preferencesDataStoreFile("coshare_secure_auth")
+      context.preferencesDataStoreFile(
+        "coshare_secure_auth_${com.raindropstudio.coshare.BuildConfig.FLAVOR_ENV}",
+      )
     }
 }
