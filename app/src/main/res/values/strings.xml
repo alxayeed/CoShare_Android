@@ -467,6 +467,7 @@
     <string name="chat_remove_attachment_cd">Remove attached entry</string>
     <string name="chat_status_sending">Sending…</string>
     <string name="chat_status_sent">Sent</string>
+    <string name="chat_status_delivered">Delivered</string>
     <string name="chat_status_failed">Failed · Tap to retry</string>
     <string name="chat_seen_by">Seen by %1$s</string>
     <string name="chat_empty_title">Start the conversation</string>

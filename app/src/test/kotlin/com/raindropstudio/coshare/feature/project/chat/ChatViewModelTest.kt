@@ -106,6 +106,11 @@ class ChatViewModelTest {
       markedReadIds += lastReadMessageId
       return AppResult.Success(Unit)
     }
+
+    override suspend fun markMessagesDelivered(
+      projectId: String,
+      lastDeliveredMessageId: String,
+    ): AppResult<Unit> = AppResult.Success(Unit)
   }
 
   private fun sampleMessages(): List<ChatMessage> = listOf(

@@ -56,4 +56,27 @@ class ChatMapperTest {
     assertEquals(ChatDeliveryStatus.SEEN, domain.deliveryStatus)
     assertEquals(Instant.parse("2026-12-05T10:15:30Z"), domain.createdAt)
   }
+
+  @Test
+  fun deliveryStatusProgressesSentDeliveredSeen() {
+    fun dto(delivered: List<String>, read: List<String>) = ChatMessageDto(
+      id = "m", projectId = "p", senderId = "u-1", content = "hi",
+      deliveredTo = delivered.map { ChatReaderDto(it, it) },
+      readBy = read.map { ChatReaderDto(it, it) },
+      recipientCount = 3,
+      createdAt = "2026-12-05T10:15:30Z",
+    )
+
+    fun status(d: ChatMessageDto) = d.toEntity(json).toDomain(json).deliveryStatus
+
+    assertEquals(ChatDeliveryStatus.SENT, status(dto(emptyList(), emptyList())))
+    // Only some recipients have the message: still Sent.
+    assertEquals(ChatDeliveryStatus.SENT, status(dto(listOf("u-2"), emptyList())))
+    // All three recipients received it: Delivered.
+    assertEquals(ChatDeliveryStatus.DELIVERED, status(dto(listOf("u-2", "u-3", "u-4"), emptyList())))
+    // A read by anyone is Seen, even if delivery is only recorded for the others.
+    assertEquals(ChatDeliveryStatus.SEEN, status(dto(listOf("u-2", "u-3"), listOf("u-4"))))
+    // Anyone seeing it: Seen.
+    assertEquals(ChatDeliveryStatus.SEEN, status(dto(listOf("u-2", "u-3", "u-4"), listOf("u-2"))))
+  }
 }

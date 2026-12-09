@@ -44,6 +44,8 @@ fun ChatMessageDto.toDomain(): ChatMessage = ChatMessage(
   referencedEntryId = referencedEntryId,
   referencedEntry = referencedEntry?.toDomain(),
   readBy = readBy.map { it.toDomain() },
+  deliveredTo = deliveredTo.map { it.toDomain() },
+  recipientCount = recipientCount,
   createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
   isPendingLocal = false,
   isFailedLocal = false,
@@ -60,6 +62,8 @@ fun ChatMessageDto.toEntity(json: Json): ChatMessageEntity = ChatMessageEntity(
   referencedEntryId = referencedEntryId,
   referencedEntryJson = referencedEntry?.let { json.encodeToString(it) },
   readByJson = json.encodeToString(readBy),
+  deliveredToJson = json.encodeToString(deliveredTo),
+  recipientCount = recipientCount,
   createdAtIso = createdAt,
   isPendingLocal = false,
   isFailedLocal = false,
@@ -70,6 +74,9 @@ fun ChatMessageEntity.toDomain(json: Json): ChatMessage {
     runCatching { json.decodeFromString<ReferencedEntryDto>(raw) }.getOrNull()?.toDomain()
   }
   val readers = runCatching { json.decodeFromString<List<ChatReaderDto>>(readByJson) }
+    .getOrDefault(emptyList())
+    .map { it.toDomain() }
+  val delivered = runCatching { json.decodeFromString<List<ChatReaderDto>>(deliveredToJson) }
     .getOrDefault(emptyList())
     .map { it.toDomain() }
   return ChatMessage(
@@ -83,6 +90,8 @@ fun ChatMessageEntity.toDomain(json: Json): ChatMessage {
     referencedEntryId = referencedEntryId,
     referencedEntry = referenced,
     readBy = readers,
+    deliveredTo = delivered,
+    recipientCount = recipientCount,
     createdAt = parseInstantOrNull(createdAtIso) ?: Instant.EPOCH,
     isPendingLocal = isPendingLocal,
     isFailedLocal = isFailedLocal,

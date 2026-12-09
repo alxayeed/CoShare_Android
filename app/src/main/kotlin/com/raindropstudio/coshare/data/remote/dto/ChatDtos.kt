@@ -32,6 +32,8 @@ data class ChatMessageDto(
   @SerialName("referenced_entry_id") val referencedEntryId: String? = null,
   @SerialName("referenced_entry") val referencedEntry: ReferencedEntryDto? = null,
   @SerialName("read_by") val readBy: List<ChatReaderDto> = emptyList(),
+  @SerialName("delivered_to") val deliveredTo: List<ChatReaderDto> = emptyList(),
+  @SerialName("recipient_count") val recipientCount: Int = 0,
   @SerialName("created_at") val createdAt: String,
 )
 
@@ -44,4 +46,9 @@ data class SendChatMessageRequest(
 @Serializable
 data class MarkMessagesReadRequest(
   @SerialName("last_read_message_id") val lastReadMessageId: String,
+)
+
+@Serializable
+data class MarkMessagesDeliveredRequest(
+  @SerialName("last_delivered_message_id") val lastDeliveredMessageId: String,
 )

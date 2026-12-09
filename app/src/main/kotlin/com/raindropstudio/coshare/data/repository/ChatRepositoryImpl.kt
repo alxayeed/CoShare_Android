@@ -5,6 +5,7 @@ import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
 import com.raindropstudio.coshare.data.mapper.toDomain
 import com.raindropstudio.coshare.data.mapper.toDto
 import com.raindropstudio.coshare.data.mapper.toEntity
+import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
 import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
 import com.raindropstudio.coshare.data.remote.safeCall
@@ -18,6 +19,7 @@ import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import com.raindropstudio.coshare.domain.repository.ChatRepository
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +33,8 @@ class ChatRepositoryImpl @Inject constructor(
   private val realtimeSource: ChatRealtimeSource,
   private val json: Json,
 ) : ChatRepository {
+
+  private val lastDeliveredAcked = ConcurrentHashMap<String, String>()
 
   override fun observeMessages(projectId: String): Flow<List<ChatMessage>> =
     chatDao.observeMessages(projectId).map { entities ->
@@ -56,7 +60,15 @@ class ChatRepositoryImpl @Inject constructor(
     } else if (entities.isNotEmpty()) {
       chatDao.upsertMessages(entities)
     }
+    acknowledgeDelivery(projectId, dtos.maxWithOrNull(compareBy({ it.createdAt }, { it.id }))?.id)
     dtos.map { it.toDomain() }
+  }
+
+  /** Best-effort delivery receipt; a failure is retried on the next refresh. */
+  private suspend fun acknowledgeDelivery(projectId: String, newestMessageId: String?) {
+    if (newestMessageId == null || lastDeliveredAcked[projectId] == newestMessageId) return
+    val result = markMessagesDelivered(projectId, newestMessageId)
+    if (result is AppResult.Success) lastDeliveredAcked[projectId] = newestMessageId
   }
 
   override suspend fun sendMessage(
@@ -80,6 +92,7 @@ class ChatRepositoryImpl @Inject constructor(
       referencedEntryId = referencedEntryId,
       referencedEntryJson = referencedEntry?.toDto()?.let { json.encodeToString(it) },
       readByJson = "[]",
+      deliveredToJson = "[]",
       createdAtIso = Instant.now().toString(),
       isPendingLocal = true,
       isFailedLocal = false,
@@ -137,6 +150,16 @@ class ChatRepositoryImpl @Inject constructor(
     remoteDataSource.markMessagesRead(
       projectId = projectId,
       request = MarkMessagesReadRequest(lastReadMessageId = lastReadMessageId),
+    )
+  }
+
+  override suspend fun markMessagesDelivered(
+    projectId: String,
+    lastDeliveredMessageId: String,
+  ): AppResult<Unit> = safeCall(json) {
+    remoteDataSource.markMessagesDelivered(
+      projectId = projectId,
+      request = MarkMessagesDeliveredRequest(lastDeliveredMessageId = lastDeliveredMessageId),
     )
   }
 }

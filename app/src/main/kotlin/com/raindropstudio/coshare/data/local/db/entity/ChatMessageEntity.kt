@@ -31,6 +31,10 @@ data class ChatMessageEntity(
   val referencedEntryJson: String?,
   @ColumnInfo(name = "read_by_json")
   val readByJson: String,
+  @ColumnInfo(name = "delivered_to_json", defaultValue = "[]")
+  val deliveredToJson: String = "[]",
+  @ColumnInfo(name = "recipient_count", defaultValue = "0")
+  val recipientCount: Int = 0,
   @ColumnInfo(name = "created_at_iso")
   val createdAtIso: String,
   @ColumnInfo(name = "is_pending_local")

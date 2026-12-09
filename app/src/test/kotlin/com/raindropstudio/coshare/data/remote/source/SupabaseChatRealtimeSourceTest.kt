@@ -84,6 +84,12 @@ class SupabaseChatRealtimeSourceTest {
     assertEquals("project_messages", pgChanges?.get("table")?.jsonPrimitive?.content)
     assertEquals("project_id=eq.proj-1", pgChanges?.get("filter")?.jsonPrimitive?.content)
 
+    val receiptChanges = join["payload"]?.jsonObject?.get("config")?.jsonObject
+      ?.get("postgres_changes")?.jsonArray?.get(1)?.jsonObject
+    assertEquals("UPDATE", receiptChanges?.get("event")?.jsonPrimitive?.content)
+    assertEquals("project_members", receiptChanges?.get("table")?.jsonPrimitive?.content)
+    assertEquals("project_id=eq.proj-1", receiptChanges?.get("filter")?.jsonPrimitive?.content)
+
     val tokenFrame = source.buildAccessTokenPayload(topic = topic, accessToken = "jwt-2", ref = "2")
     assertEquals("access_token", tokenFrame["event"]?.jsonPrimitive?.content)
     assertEquals("jwt-2", tokenFrame["payload"]?.jsonObject?.get("access_token")?.jsonPrimitive?.content)

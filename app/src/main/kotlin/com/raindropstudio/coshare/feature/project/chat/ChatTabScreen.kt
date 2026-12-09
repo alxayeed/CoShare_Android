@@ -482,6 +482,13 @@ private fun DeliveryCaption(
         color = colors.textSubtle,
       )
     }
+    status == ChatDeliveryStatus.DELIVERED -> {
+      Text(
+        text = stringResource(R.string.chat_status_delivered),
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.textSubtle,
+      )
+    }
     else -> {
       Text(
         text = stringResource(R.string.chat_status_sent),

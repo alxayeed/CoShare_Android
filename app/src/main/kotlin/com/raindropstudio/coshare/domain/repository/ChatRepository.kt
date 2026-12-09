@@ -34,4 +34,10 @@ interface ChatRepository {
     projectId: String,
     lastReadMessageId: String,
   ): AppResult<Unit>
+
+  /** Tells the server this device has received messages up to [lastDeliveredMessageId]. */
+  suspend fun markMessagesDelivered(
+    projectId: String,
+    lastDeliveredMessageId: String,
+  ): AppResult<Unit>
 }

@@ -199,8 +199,10 @@ class ChatViewModel @AssistedInject constructor(
 
   private fun observeRealtime() {
     viewModelScope.launch {
+      // A signal may be a new message or a receipt change on an older one, so re-sync the
+      // recent window instead of only fetching messages after the newest one.
       chatRepository.observeRealtimeSignals(projectId).collect {
-        refreshIncremental()
+        refreshReceipts()
       }
     }
   }
@@ -233,6 +235,15 @@ class ChatViewModel @AssistedInject constructor(
             markLatestMessageReadIfNeeded(result.data)
           }
         }
+        is AppResult.Error -> Unit
+      }
+    }
+  }
+
+  private fun refreshReceipts() {
+    viewModelScope.launch {
+      when (val result = chatRepository.refreshMessages(projectId = projectId, afterMessageId = null)) {
+        is AppResult.Success -> markLatestMessageReadIfNeeded(result.data)
         is AppResult.Error -> Unit
       }
     }

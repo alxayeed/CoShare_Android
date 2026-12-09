@@ -6,6 +6,11 @@ import com.raindropstudio.coshare.domain.model.FeedTimePeriod
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.LedgerFeedPage
+import com.raindropstudio.coshare.domain.model.ChatMessage
+import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
+import com.raindropstudio.coshare.domain.repository.ChatRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerAuthRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerPreferencesRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerProjectRepo
@@ -27,6 +32,26 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+
+private object FakeChatRepo : ChatRepository {
+  override fun observeMessages(projectId: String): Flow<List<ChatMessage>> = emptyFlow()
+  override fun observeRealtimeSignals(projectId: String): Flow<Unit> = emptyFlow()
+  override suspend fun refreshMessages(projectId: String, afterMessageId: String?, limit: Int) =
+    AppResult.Success(emptyList<ChatMessage>())
+  override suspend fun sendMessage(
+    projectId: String,
+    content: String,
+    referencedEntryId: String?,
+    actorUserId: String,
+    actorName: String,
+    referencedEntry: ReferencedEntrySummary?,
+  ): AppResult<ChatMessage> = AppResult.Error(AppError.NotFound())
+  override suspend fun retryFailedMessage(projectId: String, localMessageId: String): AppResult<ChatMessage> =
+    AppResult.Error(AppError.NotFound())
+  override suspend fun markMessagesRead(projectId: String, lastReadMessageId: String) = AppResult.Success(Unit)
+  override suspend fun markMessagesDelivered(projectId: String, lastDeliveredMessageId: String) =
+    AppResult.Success(Unit)
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProjectDashboardViewModelTest {
@@ -55,6 +80,7 @@ class ProjectDashboardViewModelTest {
       initialTab = "summary",
       projectRepository = projectRepo,
       ledgerRepository = ledgerRepo,
+      chatRepository = FakeChatRepo,
       authRepository = authRepo,
       preferencesRepository = prefsRepo,
     )
@@ -80,6 +106,7 @@ class ProjectDashboardViewModelTest {
       initialTab = "feed",
       projectRepository = FakeLedgerProjectRepo(),
       ledgerRepository = ledgerRepo,
+      chatRepository = FakeChatRepo,
       authRepository = FakeLedgerAuthRepo(),
       preferencesRepository = FakeLedgerPreferencesRepo(),
     )
@@ -105,6 +132,7 @@ class ProjectDashboardViewModelTest {
       initialTab = "summary",
       projectRepository = FakeLedgerProjectRepo(),
       ledgerRepository = ledgerRepo,
+      chatRepository = FakeChatRepo,
       authRepository = FakeLedgerAuthRepo(),
       preferencesRepository = FakeLedgerPreferencesRepo(),
     )
@@ -135,6 +163,7 @@ class ProjectDashboardViewModelTest {
       initialTab = "feed",
       projectRepository = FakeLedgerProjectRepo(),
       ledgerRepository = ledgerRepo,
+      chatRepository = FakeChatRepo,
       authRepository = FakeLedgerAuthRepo(),
       preferencesRepository = FakeLedgerPreferencesRepo(),
     )
@@ -170,6 +199,7 @@ class ProjectDashboardViewModelTest {
       initialTab = "feed",
       projectRepository = FakeLedgerProjectRepo(),
       ledgerRepository = ledgerRepo,
+      chatRepository = FakeChatRepo,
       authRepository = FakeLedgerAuthRepo(),
       preferencesRepository = FakeLedgerPreferencesRepo(),
     )
@@ -190,6 +220,7 @@ class ProjectDashboardViewModelTest {
       initialTab = "chat",
       projectRepository = FakeLedgerProjectRepo(),
       ledgerRepository = FakeLedgerRepo(),
+      chatRepository = FakeChatRepo,
       authRepository = FakeLedgerAuthRepo(),
       preferencesRepository = FakeLedgerPreferencesRepo(),
     )

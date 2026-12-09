@@ -3,6 +3,7 @@ package com.raindropstudio.coshare.data.repository
 import com.raindropstudio.coshare.data.local.db.dao.ChatDao
 import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
 import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
+import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
 import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
 import com.raindropstudio.coshare.data.remote.source.ChatRealtimeSource
@@ -74,6 +75,7 @@ class ChatRepositoryImplTest {
     var sendResponse: (() -> ChatMessageDto)? = null
     var lastSendRequest: SendChatMessageRequest? = null
     var lastReadRequest: MarkMessagesReadRequest? = null
+    val deliveredRequests = mutableListOf<MarkMessagesDeliveredRequest>()
 
     override suspend fun getMessages(
       projectId: String,
@@ -103,6 +105,13 @@ class ChatRepositoryImplTest {
 
     override suspend fun markMessagesRead(projectId: String, request: MarkMessagesReadRequest) {
       lastReadRequest = request
+    }
+
+    override suspend fun markMessagesDelivered(
+      projectId: String,
+      request: MarkMessagesDeliveredRequest,
+    ) {
+      deliveredRequests += request
     }
   }
 
@@ -208,5 +217,27 @@ class ChatRepositoryImplTest {
 
     assertTrue(repo.markMessagesRead("p-1", "msg-2") is AppResult.Success)
     assertEquals("msg-2", remote.lastReadRequest?.lastReadMessageId)
+  }
+
+  @Test
+  fun refreshMessages_acknowledgesDeliveryOncePerNewestMessage() = runTest {
+    val dao = FakeChatDao()
+    val remote = FakeChatRemoteDataSource().apply {
+      messagesToReturn = listOf(
+        ChatMessageDto("msg-1", "p-1", "u-2", content = "A", createdAt = "2026-12-06T10:00:00Z"),
+        ChatMessageDto("msg-2", "p-1", "u-2", content = "B", createdAt = "2026-12-06T10:05:00Z"),
+      )
+    }
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, json)
+
+    repo.refreshMessages("p-1")
+    repo.refreshMessages("p-1")
+    assertEquals(listOf("msg-2"), remote.deliveredRequests.map { it.lastDeliveredMessageId })
+
+    remote.messagesToReturn = remote.messagesToReturn + ChatMessageDto(
+      "msg-3", "p-1", "u-2", content = "C", createdAt = "2026-12-06T10:10:00Z",
+    )
+    repo.refreshMessages("p-1")
+    assertEquals(listOf("msg-2", "msg-3"), remote.deliveredRequests.map { it.lastDeliveredMessageId })
   }
 }

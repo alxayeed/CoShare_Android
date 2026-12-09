@@ -46,15 +46,25 @@ data class ChatMessage(
   val referencedEntryId: String? = null,
   val referencedEntry: ReferencedEntrySummary? = null,
   val readBy: List<ChatReader> = emptyList(),
+  val deliveredTo: List<ChatReader> = emptyList(),
+  val recipientCount: Int = 0,
   val createdAt: Instant,
   val isPendingLocal: Boolean = false,
   val isFailedLocal: Boolean = false,
 ) {
+  /** Every other active member's device has received this message (a read implies delivery). */
+  private val isDeliveredToEveryone: Boolean
+    get() {
+      val reached = (deliveredTo.map { it.userId } + readBy.map { it.userId }).toSet().size
+      return if (recipientCount > 0) reached >= recipientCount else reached > 0
+    }
+
   val deliveryStatus: ChatDeliveryStatus
     get() = when {
       isFailedLocal -> ChatDeliveryStatus.FAILED
       isPendingLocal -> ChatDeliveryStatus.SENDING
       readBy.isNotEmpty() -> ChatDeliveryStatus.SEEN
+      isDeliveredToEveryone -> ChatDeliveryStatus.DELIVERED
       else -> ChatDeliveryStatus.SENT
     }
 }

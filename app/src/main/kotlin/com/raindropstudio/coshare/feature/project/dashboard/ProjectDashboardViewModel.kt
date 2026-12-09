@@ -24,6 +24,7 @@ import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
 import com.raindropstudio.coshare.domain.model.ProjectSummary
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.ChatRepository
 import com.raindropstudio.coshare.domain.repository.LedgerRepository
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
@@ -56,6 +57,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
   @Assisted("initialTab") private val initialTab: String,
   private val projectRepository: ProjectRepository,
   private val ledgerRepository: LedgerRepository,
+  private val chatRepository: ChatRepository,
   private val authRepository: AuthRepository,
   private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
@@ -88,6 +90,12 @@ class ProjectDashboardViewModel @AssistedInject constructor(
   init {
     observeCachedStreams()
     refreshAll()
+    acknowledgeChatDelivery()
+  }
+
+  /** Fetching chat here records a "Delivered" receipt even if the Chat screen is never opened. */
+  private fun acknowledgeChatDelivery() {
+    viewModelScope.launch { chatRepository.refreshMessages(projectId = projectId) }
   }
 
   fun onAction(action: ProjectDashboardAction) {

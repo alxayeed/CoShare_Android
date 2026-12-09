@@ -169,6 +169,15 @@ class SupabaseChatRealtimeSource @Inject constructor(
                 put("filter", "project_id=eq.$projectId")
               },
             )
+            // Seen/Delivered receipts live on project_members.last_*_message_id.
+            add(
+              buildJsonObject {
+                put("event", "UPDATE")
+                put("schema", "public")
+                put("table", "project_members")
+                put("filter", "project_id=eq.$projectId")
+              },
+            )
           },
         )
       }
