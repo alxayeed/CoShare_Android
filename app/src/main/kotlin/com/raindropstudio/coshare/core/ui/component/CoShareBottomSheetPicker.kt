@@ -6,15 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,7 +23,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -116,67 +114,56 @@ fun <T> CoSharePickerSheetContent(
       .fillMaxWidth()
       .navigationBarsPadding()
       .imePadding()
-      .padding(horizontal = 16.dp)
-      .padding(bottom = 24.dp),
+      .padding(horizontal = 20.dp)
+      .padding(top = 8.dp, bottom = 20.dp),
   ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 4.dp, vertical = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      Text(
-        text = title.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = colors.textMuted,
-      )
-      TextButton(onClick = onDismiss) {
-        Text(
-          text = stringResource(R.string.common_done),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-        )
-      }
-    }
-
-    Spacer(modifier = Modifier.height(4.dp))
+    Text(
+      text = title,
+      style = MaterialTheme.typography.titleMedium,
+      fontWeight = FontWeight.Bold,
+      color = colors.textPrimary,
+      modifier = Modifier.padding(bottom = 14.dp),
+    )
 
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .heightIn(max = 360.dp)
+        .heightIn(max = 440.dp)
         .verticalScroll(rememberScrollState()),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       options.forEach { option ->
         val selected = option.key == selectedKey
         Surface(
           onClick = { onSelect(option.key) },
-          modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(16.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp),
+          shape = RoundedCornerShape(18.dp),
           color = if (selected) accentSoft else colors.surfaceSoft,
-          border = BorderStroke(1.dp, if (selected) accentBorder else colors.surfaceBorder),
-          shadowElevation = if (selected) 1.dp else 0.dp,
+          border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) accentBorder else colors.surfaceBorder,
+          ),
         ) {
           Row(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 12.dp, vertical = 10.dp),
+              .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
           ) {
             if (!option.badgeText.isNullOrBlank()) {
               Box(
                 modifier = Modifier
-                  .size(36.dp)
+                  .size(40.dp)
                   .background(
                     brush = if (selected) {
                       if (useProjectAccent) colors.project.buttonGradient else colors.brandGradient
                     } else {
                       androidx.compose.ui.graphics.SolidColor(colors.card)
                     },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = CircleShape,
                   ),
                 contentAlignment = Alignment.Center,
               ) {
@@ -188,11 +175,14 @@ fun <T> CoSharePickerSheetContent(
               }
             }
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+              modifier = Modifier.weight(1f),
+              verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
               Text(
                 text = option.title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 color = if (selected) accentText else colors.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -209,12 +199,19 @@ fun <T> CoSharePickerSheetContent(
             }
 
             if (selected) {
-              Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                tint = accentPrimary,
-                modifier = Modifier.size(16.dp),
-              )
+              Box(
+                modifier = Modifier
+                  .size(24.dp)
+                  .background(color = accentPrimary, shape = CircleShape),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_check),
+                  contentDescription = null,
+                  tint = Color.White,
+                  modifier = Modifier.size(14.dp),
+                )
+              }
             }
           }
         }

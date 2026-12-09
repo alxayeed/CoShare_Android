@@ -47,6 +47,16 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.painterResource
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -108,14 +118,14 @@ fun HomeScreen(
   val widthClass = LocalWindowSizeClass.current.widthSizeClass
   val gridColumns = if (widthClass == WindowWidthSizeClass.Compact) 1 else 2
 
-  Column(
+  Box(
     modifier = modifier
       .fillMaxSize()
       .background(colors.canvas),
   ) {
     CoShareAdaptiveContainer(
       maxContentWidth = 880.dp,
-      modifier = Modifier.weight(1f),
+      modifier = Modifier.fillMaxSize(),
     ) {
       Column(modifier = Modifier.fillMaxSize()) {
         HomeTopHeader(
@@ -135,7 +145,7 @@ fun HomeScreen(
           LazyVerticalGrid(
             columns = GridCells.Fixed(gridColumns),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
           ) {
@@ -208,9 +218,10 @@ fun HomeScreen(
       }
     }
 
-    HomeBottomActionBar(
+    HomeSpeedDial(
       onJoinCodeClick = { onAction(HomeAction.OpenJoinCodeSheet) },
       onCreateProjectClick = { onAction(HomeAction.CreateProject) },
+      modifier = Modifier.align(Alignment.BottomEnd),
     )
   }
 
@@ -641,49 +652,99 @@ private fun ProjectListCard(
 }
 
 @Composable
-private fun HomeBottomActionBar(
+private fun HomeSpeedDial(
   onJoinCodeClick: () -> Unit,
   onCreateProjectClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .background(colors.header)
-      .navigationBarsPadding(),
-  ) {
-    CoShareDivider()
-    CoShareAdaptiveContainer(
-      maxContentWidth = 880.dp,
-      fillHeight = false,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      CoShareAdaptiveButtonPair(
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-        secondaryButton = { btnModifier ->
-          CoShareOutlinedButton(
-            onClick = onJoinCodeClick,
-            modifier = btnModifier,
-          ) {
-            Text(
-              text = stringResource(R.string.home_join_via_code),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.SemiBold,
-              textAlign = TextAlign.Center,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        },
-        primaryButton = { btnModifier ->
-          CoSharePrimaryButton(
-            text = stringResource(R.string.home_new_project),
-            onClick = onCreateProjectClick,
-            modifier = btnModifier,
-          )
-        },
+  var expanded by rememberSaveable { mutableStateOf(false) }
+
+  Box(modifier = modifier.fillMaxSize()) {
+    if (expanded) {
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .background(Color.Black.copy(alpha = 0.45f))
+          .clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+          ) { expanded = false },
       )
     }
+    Column(
+      modifier = Modifier
+        .align(Alignment.BottomEnd)
+        .navigationBarsPadding()
+        .padding(end = 20.dp, bottom = 20.dp),
+      horizontalAlignment = Alignment.End,
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      if (expanded) {
+        SpeedDialAction(
+          label = stringResource(R.string.home_fab_join),
+          onClick = {
+            expanded = false
+            onJoinCodeClick()
+          },
+        )
+        SpeedDialAction(
+          label = stringResource(R.string.home_fab_start),
+          highlighted = true,
+          onClick = {
+            expanded = false
+            onCreateProjectClick()
+          },
+        )
+      }
+      FloatingActionButton(
+        onClick = { expanded = !expanded },
+        containerColor = colors.brandPrimary,
+        contentColor = Color.White,
+        shape = CircleShape,
+      ) {
+        if (expanded) {
+          Icon(
+            painter = painterResource(R.drawable.ic_close_small),
+            contentDescription = stringResource(R.string.home_fab_close_cd),
+            modifier = Modifier.size(22.dp),
+          )
+        } else {
+          Text(
+            text = "+",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.semantics {
+              contentDescription = "Add"
+            },
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SpeedDialAction(
+  label: String,
+  onClick: () -> Unit,
+  highlighted: Boolean = false,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    onClick = onClick,
+    shape = RoundedCornerShape(50),
+    color = if (highlighted) colors.brandPrimary else colors.card,
+    contentColor = if (highlighted) Color.White else colors.textPrimary,
+    border = if (highlighted) null else BorderStroke(1.dp, colors.cardBorder),
+    shadowElevation = 4.dp,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelLarge,
+      fontWeight = FontWeight.SemiBold,
+      modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+    )
   }
 }
 

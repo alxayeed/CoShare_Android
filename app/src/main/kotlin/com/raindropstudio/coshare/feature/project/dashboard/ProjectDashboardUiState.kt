@@ -105,7 +105,7 @@ sealed interface ProjectDashboardAction {
   data class SelectTab(val tab: DashboardTab) : ProjectDashboardAction
   data object Refresh : ProjectDashboardAction
   data object ScreenResumed : ProjectDashboardAction
-  data object OpenSettings : ProjectDashboardAction
+  data object OpenProjectDetails : ProjectDashboardAction
   data object OpenChat : ProjectDashboardAction
   data class OpenAddEntry(val initialType: String? = null) : ProjectDashboardAction
   data class OpenEntryDetail(val entryId: String) : ProjectDashboardAction

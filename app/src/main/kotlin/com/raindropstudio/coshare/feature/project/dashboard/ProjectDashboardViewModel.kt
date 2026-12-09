@@ -111,7 +111,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
           refreshAll()
         }
       }
-      ProjectDashboardAction.OpenSettings -> {
+      ProjectDashboardAction.OpenProjectDetails -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToSettings(projectId))
       }
       ProjectDashboardAction.OpenChat -> {

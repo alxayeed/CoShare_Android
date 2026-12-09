@@ -42,10 +42,10 @@
     <string name="auth_art_sample_project">Bogra Agro</string>
     <string name="auth_art_sample_split" formatted="false">25% Split</string>
     <string name="auth_art_sample_amount">৳ 48,500</string>
-    <string name="auth_art_vault_title">CoShare Vault</string>
+    <string name="auth_art_vault_title">Project Cash</string>
     <string name="auth_art_vault_live">Live</string>
     <string name="auth_art_vault_balance">৳ 1,25,000</string>
-    <string name="auth_art_vault_caption">Pro-rata profit · Audit-ready</string>
+    <string name="auth_art_vault_caption">Fair profit sharing · Clear records</string>
     <string name="auth_art_sync_label">SYNC</string>
     <string name="auth_art_sync_pct">100%</string>
     <string name="auth_art_donut_total">৳ 1.25L</string>
@@ -93,11 +93,14 @@
     <string name="home_invite_review">Review</string>
     <string name="home_total_net_position">Total Net Position</string>
     <string name="home_active_count">%1$d Active</string>
-    <string name="home_vault_balance">Vault Balance</string>
+    <string name="home_vault_balance">Project Cash</string>
     <string name="home_your_net_share">Your Net Share</string>
     <string name="home_partners_count">%1$d partners</string>
     <string name="home_archived_badge">Archived</string>
-    <string name="home_join_via_code">Join via Code</string>
+    <string name="home_join_via_code">Join with a Code</string>
+    <string name="home_fab_join">Join with a Code</string>
+    <string name="home_fab_start">Start a Project</string>
+    <string name="home_fab_close_cd">Close menu</string>
     <string name="home_new_project">+ New Project</string>
     <string name="home_empty_title">No ventures yet</string>
     <string name="home_empty_message">Create a new venture with your partners or join one using an invite code.</string>
@@ -128,7 +131,7 @@
     <string name="invite_meta_profit_split_value">Pro-rata</string>
     <string name="invite_current_partners_title">Current Partners (%1$d)</string>
     <string name="invite_capabilities_title">What You’ll Be Able To Do</string>
-    <string name="invite_capability_1">• View the live Vault balance, ledger memo, and partner net positions</string>
+    <string name="invite_capability_1">• See the live Project Cash balance, every money entry, and each partner\'s share</string>
     <string name="invite_capability_2">• Post capital deposits, expenses, and sales (even offline)</string>
     <string name="invite_capability_3">• Chat with partners and inspect the immutable audit log</string>
     <string name="invite_decline">Decline</string>
@@ -222,16 +225,16 @@
     <string name="details_archive_project">Archive Project</string>
     <string name="details_leave_project">Leave Project</string>
     <string name="details_dialog_remove_title">Remove Partner?</string>
-    <string name="details_dialog_remove_body">Remove %1$s from this venture? Historical ledger entries and capital totals remain intact in the audit log.</string>
+    <string name="details_dialog_remove_body">Remove %1$s from this venture? Their past entries and contributions stay in the records.</string>
     <string name="details_dialog_cancel_email_invite_title">Cancel Email Invite?</string>
     <string name="details_dialog_cancel_email_invite_body">Cancel the pending invitation for %1$s? They will no longer receive it automatically when signing up.</string>
     <string name="details_dialog_confirm_cancel_invite">Cancel Invite</string>
     <string name="details_dialog_transfer_title">Transfer Organizer Role?</string>
     <string name="details_dialog_transfer_body">Promote %1$s to Organizer? You will become a standard Partner and lose Organizer-only controls.</string>
     <string name="details_dialog_archive_title">Archive Venture?</string>
-    <string name="details_dialog_archive_body">Archiving locks new ledger entries and invites while preserving all financial records and reports.</string>
+    <string name="details_dialog_archive_body">Archiving stops new entries and invites. All records and reports stay available.</string>
     <string name="details_dialog_leave_title">Leave Venture?</string>
-    <string name="details_dialog_leave_body">Leave %1$s? Your past transactions remain in the ledger, and you will need a new invite to rejoin.</string>
+    <string name="details_dialog_leave_body">Leave %1$s? Your past entries stay in the records, and you will need a new invite to rejoin.</string>
     <string name="details_dialog_confirm_remove">Remove</string>
     <string name="details_dialog_confirm_transfer">Transfer</string>
     <string name="details_dialog_confirm_archive">Archive</string>
@@ -245,7 +248,7 @@
     <!-- Roles & Permissions (Screen 4b) -->
     <string name="roles_title">Roles &amp; Permissions</string>
     <string name="roles_desc_organizer">Organizer manages governance, invites, collection rounds, profit splits, and project theming.</string>
-    <string name="roles_desc_partner">Partners have full day-to-day ledger access (deposits, expenses, sales, settlements) and chat.</string>
+    <string name="roles_desc_partner">Partners can add day-to-day money entries (money in, expenses, sales, settlements) and chat.</string>
     <string name="roles_desc_custom">Permissions assigned to the %1$s role in this venture.</string>
     <string name="roles_badge_allowed">Allowed</string>
     <string name="roles_badge_restricted">Restricted</string>
@@ -253,27 +256,27 @@
     <!-- Audit & Activity Log -->
     <string name="audit_title">Audit &amp; Activity Log</string>
     <string name="audit_empty_title">No activity recorded yet</string>
-    <string name="audit_empty_message">Changes to project settings, partners, and ledger entries are recorded here automatically.</string>
+    <string name="audit_empty_message">Changes to project settings, partners, and money entries are recorded here automatically.</string>
     <string name="audit_load_more">Load Older Events</string>
     <string name="audit_before_prefix">Before: %1$s</string>
     <string name="audit_after_prefix">After: %1$s</string>
 
     <!-- Project Dashboard Header & Tabs (Screens 5, 6, 8) -->
-    <string name="dashboard_header_subtitle">%1$d partners · %2$s · Details ▾</string>
-    <string name="dashboard_settings_desc">Partners &amp; Settings</string>
+    <string name="dashboard_header_subtitle">%1$d partners · %2$s</string>
+    <string name="dashboard_details_button">Details</string>
     <string name="dashboard_tab_feed">Feed</string>
     <string name="dashboard_tab_summary">Summary</string>
     <string name="dashboard_open_chat_cd">Open project chat</string>
-    <string name="dashboard_add_entry_cta">+ Add Ledger Entry</string>
+    <string name="dashboard_add_entry_cta">+ Record Money</string>
 
     <!-- Summary Hub (Screen 5) -->
-    <string name="summary_vault_label">PROJECT CASH VAULT</string>
-    <string name="summary_vault_deficit_badge">Deficit · Reconcile</string>
+    <string name="summary_vault_label">PROJECT CASH</string>
+    <string name="summary_vault_deficit_badge">Cash below zero</string>
     <string name="summary_revenue">Revenue</string>
     <string name="summary_expenses">Expenses</string>
-    <string name="summary_net_profit">Net Profit</string>
+    <string name="summary_net_profit">Profit / Loss</string>
     <string name="summary_action_collection_round">+ Collection Round</string>
-    <string name="summary_action_distribute_profit">Distribute Profit</string>
+    <string name="summary_action_distribute_profit">Share Profit</string>
     <string name="summary_capital_goal_progress">Capital Goal Progress</string>
     <string name="summary_raised_format">Raised: %1$s / %2$s</string>
     <string name="summary_ends_on">Ends %1$s</string>
@@ -285,7 +288,7 @@
     <string name="summary_close_round">Close Round</string>
     <string name="summary_round_closed_success">Collection round closed.</string>
     <string name="summary_round_created_success">Collection round started.</string>
-    <string name="summary_ahead_behind_title">Capital Ahead / Behind</string>
+    <string name="summary_ahead_behind_title">Who Has Put In More or Less</string>
     <string name="summary_record_settlement">Record Settlement</string>
     <string name="summary_ahead_badge">Ahead %1$s</string>
     <string name="summary_even_badge">Even %1$s</string>
@@ -294,7 +297,7 @@
     <string name="summary_profit_share_badge" formatted="false">%1$s%% profit share</string>
     <string name="summary_metric_capital">Capital:</string>
     <string name="summary_metric_profit_share">Profit Share:</string>
-    <string name="summary_metric_advances">Advances Owed:</string>
+    <string name="summary_metric_advances">Owed Back:</string>
     <string name="summary_metric_cash_held">Cash Held:</string>
     <string name="summary_held_banner_title">%1$d Held Submission(s)</string>
     <string name="summary_held_banner_subtitle">Entries submitted while offline or archived need Organizer review.</string>
@@ -312,7 +315,7 @@
     <string name="summary_held_reason_inactive">Submitted by inactive partner</string>
     <string name="summary_held_approve">Approve</string>
     <string name="summary_held_decline">Decline</string>
-    <string name="summary_held_approved_toast">Entry approved and posted to ledger.</string>
+    <string name="summary_held_approved_toast">Entry approved and added to the records.</string>
     <string name="summary_held_declined_toast">Submission declined.</string>
 
     <!-- Ledger Feed (Screen 6) -->
@@ -331,53 +334,62 @@
     <string name="feed_picker_time">Time Period</string>
     <string name="feed_picker_partner">Partner</string>
     <string name="feed_picker_type">Entry Type</string>
-    <string name="feed_subtotal_in">In: %1$s</string>
-    <string name="feed_subtotal_out">Out: %1$s</string>
+    <string name="feed_total_in_label">Money In</string>
+    <string name="feed_total_out_label">Money Out</string>
     <string name="feed_view_memo">Memo</string>
     <string name="feed_view_cards">Cards</string>
-    <string name="feed_memo_header_left">Register Memo</string>
+    <string name="feed_memo_header_left">Entries</string>
     <string name="feed_memo_header_right">Amount</string>
     <string name="feed_card_receipt_tag"> · Receipt photo</string>
-    <string name="feed_card_view_details">View Details →</string>
     <string name="feed_empty_title">No entries match this filter</string>
     <string name="feed_empty_desc">Try widening the date range or record a new transaction below.</string>
     <string name="feed_load_more">Load Older Entries</string>
     <string name="feed_pending_sync_banner">%1$d entry waiting to sync</string>
     <string name="feed_pending_sync_retry">Sync Now</string>
     <string name="feed_pending_sync_discard">Discard</string>
-    <string name="feed_voided_tag">Voided</string>
-    <string name="feed_custody_vault">Vault</string>
+    <string name="feed_voided_tag">Cancelled</string>
+    <string name="feed_custody_vault">Project Cash</string>
     <string name="feed_custody_pocket">Pocket</string>
     <string name="feed_custody_held">Held</string>
     <string name="feed_tag_handover">Handover</string>
     <string name="feed_tag_payback">Payback</string>
     <string name="feed_tag_settlement">Settlement</string>
     <string name="feed_tag_profit">Profit</string>
-    <string name="feed_tag_voided">Voided</string>
+    <string name="feed_tag_voided">Cancelled</string>
 
     <!-- Entry Detail (Screen 6b) -->
+    <string name="entry_detail_meaning_label">What happened</string>
+    <string name="wording_capital_deposit">%1$s added money to the project.</string>
+    <string name="wording_expense_project_cash">Paid from Project Cash.</string>
+    <string name="wording_expense_personal">%1$s paid this from their own pocket. The project owes them this money back.</string>
+    <string name="wording_expense_held">%1$s paid this using cash they are holding from sales.</string>
+    <string name="wording_income_project_cash">Money received and added to Project Cash.</string>
+    <string name="wording_income_held">%1$s received this money and is holding it until they hand it over.</string>
+    <string name="wording_handover">%1$s handed cash over to Project Cash.</string>
+    <string name="wording_advance_repayment">Project Cash paid %1$s back for money they spent earlier.</string>
+    <string name="wording_advance_to_capital">%1$s counted money they paid earlier as their share in the project.</string>
+    <string name="wording_capital_settlement">%1$s received cash directly from another partner to even out what each has put in.</string>
+    <string name="wording_profit_distribution">%1$s received their share of the profit from Project Cash.</string>
+    <string name="wording_reversal">This entry cancels an earlier one.</string>
     <string name="entry_detail_title">Entry Details</string>
     <string name="entry_detail_note_label">Note</string>
     <string name="entry_detail_receipt_label">Receipt Photo</string>
     <string name="entry_detail_tap_to_zoom">Tap to zoom</string>
-    <string name="entry_detail_immutable_notice">Edit creates a corrected entry and automatically voids this one—keeping your audit trail intact.</string>
-    <string name="entry_detail_void_title">Void / Reverse This Entry</string>
-    <string name="entry_detail_void_desc">Entries cannot be deleted. Reversing posts an opposite entry and marks this voided.</string>
+    <string name="entry_detail_immutable_notice">Editing replaces this entry with your corrected one. The old one stays visible, marked as cancelled.</string>
+    <string name="entry_detail_void_title">Cancel This Entry</string>
+    <string name="entry_detail_void_desc">Entries are never deleted. Cancelling keeps this one visible, marked as cancelled.</string>
     <string name="entry_detail_void_reason_label">Reason (required)</string>
     <string name="entry_detail_void_reason_placeholder">e.g. Duplicate entry or wrong amount</string>
-    <string name="entry_detail_void_confirm">Confirm Void</string>
+    <string name="entry_detail_void_confirm">Confirm Cancel</string>
     <string name="entry_detail_discuss_chat">Discuss in Chat</string>
-    <string name="entry_detail_void_button">Void / Reverse</string>
-    <string name="entry_detail_lines_title">Double-Entry Lines</string>
-    <string name="entry_detail_debit_label">Dr %1$s</string>
-    <string name="entry_detail_credit_label">Cr %1$s</string>
-    <string name="entry_detail_review_overdrawn">Vault balance dropped below 0 on this entry — review cash reconciliation.</string>
-    <string name="entry_detail_reverses_banner">Reversal entry · Reason: %1$s</string>
-    <string name="entry_detail_reversed_banner">Voided entry · Corrected in audit chain</string>
-    <string name="entry_detail_voided_success">Entry reversed cleanly.</string>
-    <string name="entry_detail_void_reason_error">Please enter a reason for reversing this entry.</string>
+    <string name="entry_detail_void_button">Cancel This Entry</string>
+    <string name="entry_detail_review_overdrawn">Project Cash went below zero after this entry.</string>
+    <string name="entry_detail_reverses_banner">Cancelled · Reason: %1$s</string>
+    <string name="entry_detail_reversed_banner">This entry was cancelled</string>
+    <string name="entry_detail_voided_success">Entry cancelled.</string>
+    <string name="entry_detail_void_reason_error">Please enter a reason for cancelling this entry.</string>
     <string name="entry_detail_not_found_title">Entry unavailable</string>
-    <string name="entry_detail_not_found_desc">Pull down to refresh or go back to the ledger feed.</string>
+    <string name="entry_detail_not_found_desc">Pull down to refresh or go back to the list.</string>
     <!-- Record Money / Add & Edit Entry (Screen 7) -->
     <string name="add_entry_title">Record Money</string>
     <string name="add_entry_edit_title">Edit Entry</string>
@@ -414,9 +426,9 @@
     <string name="add_entry_income_custody_title">I Am Holding It</string>
     <string name="add_entry_income_custody_sub">Will hand over later</string>
     <string name="add_entry_repay_cash_title">Cash from Project Pool</string>
-    <string name="add_entry_repay_cash_sub">Vault pays back my advance</string>
+    <string name="add_entry_repay_cash_sub">Project Cash pays me back</string>
     <string name="add_entry_repay_capital_title">Count as My Capital</string>
-    <string name="add_entry_repay_capital_sub">Convert advance into share capital</string>
+    <string name="add_entry_repay_capital_sub">Count it as my share in the project</string>
     <string name="add_entry_round_count_title">Count toward %1$s?</string>
     <string name="add_entry_round_due_sub">Due: %1$s</string>
     <string name="add_entry_yes_check">Yes ✓</string>
@@ -453,17 +465,17 @@
     <string name="add_entry_error_self_partner">Choose another partner, not yourself.</string>
     <string name="add_entry_queued_offline">Saved offline. Will sync automatically when online.</string>
     <string name="add_entry_held_notice">Submitted for Organizer approval (%1$s).</string>
-    <string name="add_entry_edited_notice">Corrected entry saved and old entry voided.</string>
+    <string name="add_entry_edited_notice">Changes saved. The old entry is marked cancelled.</string>
 
     <!-- Project Chat (Screen 8) -->
     <string name="chat_screen_title">Project Chat</string>
     <string name="chat_screen_subtitle">%1$d partners</string>
     <string name="chat_composer_placeholder">Message partners…</string>
     <string name="chat_send_button">Send</string>
-    <string name="chat_attach_entry_cd">Attach a ledger entry</string>
-    <string name="chat_attach_sheet_title">Link a Ledger Entry</string>
-    <string name="chat_attach_sheet_subtitle">Partners can tap the card in chat to inspect its audit trail.</string>
-    <string name="chat_attach_sheet_empty">No ledger entries yet in this venture.</string>
+    <string name="chat_attach_entry_cd">Attach a money entry</string>
+    <string name="chat_attach_sheet_title">Link a Money Entry</string>
+    <string name="chat_attach_sheet_subtitle">Partners can tap the card in chat to see its details.</string>
+    <string name="chat_attach_sheet_empty">No money entries yet in this venture.</string>
     <string name="chat_remove_attachment_cd">Remove attached entry</string>
     <string name="chat_status_sending">Sending…</string>
     <string name="chat_status_sent">Sent</string>
@@ -533,7 +545,7 @@
     <string name="settings_sign_out">Sign Out</string>
     <string name="settings_delete_account">Delete Account</string>
     <string name="settings_delete_title">Delete Your Account?</string>
-    <string name="settings_delete_body">Your personal profile will be anonymized and you will be signed out of this device. Historical ledger records remain intact for active ventures.</string>
+    <string name="settings_delete_body">Your personal profile will be anonymized and you will be signed out of this device. Past money records stay intact for active ventures.</string>
     <string name="settings_delete_confirm_hint">Type DELETE to confirm</string>
     <string name="settings_delete_confirm_word">DELETE</string>
     <string name="settings_delete_confirm_cta">Delete Permanently</string>

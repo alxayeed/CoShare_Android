@@ -44,6 +44,8 @@ fun <T> CoShareSegmentedControl(
 ) {
   val colors = CoShareTheme.colors
   val activeTextColor = if (useProjectAccent) colors.project.primaryText else colors.brandPrimary
+  val selectedFill = if (useProjectAccent) colors.project.primarySoft else colors.brandSoft
+  val selectedBorder = if (useProjectAccent) colors.project.primaryBorder else colors.brandPrimary.copy(alpha = 0.45f)
   val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
   val maxLabelChars = items.maxOfOrNull { it.label.length } ?: 6
   // Approximate single-line width needed per segment so items wrap cleanly instead of truncating on ultra-narrow/large font
@@ -68,6 +70,8 @@ fun <T> CoShareSegmentedControl(
               item = item,
               selected = item.key == selectedKey,
               activeTextColor = activeTextColor,
+              selectedFill = selectedFill,
+              selectedBorder = selectedBorder,
               onClick = { onSelect(item.key) },
               modifier = Modifier.weight(1f),
             )
@@ -84,6 +88,8 @@ fun <T> CoShareSegmentedControl(
               item = item,
               selected = item.key == selectedKey,
               activeTextColor = activeTextColor,
+              selectedFill = selectedFill,
+              selectedBorder = selectedBorder,
               onClick = { onSelect(item.key) },
             )
           }
@@ -98,6 +104,8 @@ private fun <T> SegmentChip(
   item: SegmentItem<T>,
   selected: Boolean,
   activeTextColor: Color,
+  selectedFill: Color,
+  selectedBorder: Color,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -111,8 +119,8 @@ private fun <T> SegmentChip(
         onClick = onClick,
       ),
     shape = itemShape,
-    color = if (selected) colors.card else Color.Transparent,
-    shadowElevation = if (selected) 1.dp else 0.dp,
+    color = if (selected) selectedFill else Color.Transparent,
+    border = if (selected) BorderStroke(1.dp, selectedBorder) else null,
   ) {
     Box(
       modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
@@ -121,7 +129,7 @@ private fun <T> SegmentChip(
       Text(
         text = item.label,
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
         color = if (selected) activeTextColor else colors.textMuted,
         textAlign = TextAlign.Center,
         maxLines = 1,

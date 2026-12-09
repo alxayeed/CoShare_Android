@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,8 +55,8 @@ import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.MoneyText
 import com.raindropstudio.coshare.core.ui.component.MoneyTone
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
-import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.core.ui.wording.EntryWording
 import com.raindropstudio.coshare.domain.model.CustodyType
 import com.raindropstudio.coshare.domain.model.JournalEntryLine
 import com.raindropstudio.coshare.domain.model.LedgerEntry
@@ -238,6 +236,25 @@ private fun EntryDetailContent(
       }
     }
 
+    // Plain-language meaning of the entry
+    CoShareCard(modifier = Modifier.fillMaxWidth()) {
+      Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        Text(
+          text = stringResource(R.string.entry_detail_meaning_label).uppercase(),
+          style = MaterialTheme.typography.labelSmall,
+          color = colors.textMuted,
+        )
+        Text(
+          text = EntryWording.meaning(entry).asString(),
+          style = MaterialTheme.typography.bodyLarge,
+          color = colors.textPrimary,
+        )
+      }
+    }
+
     if (entry.reviewFlag == "vault_overdrawn") {
       Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -361,28 +378,6 @@ private fun EntryDetailContent(
       }
     }
 
-    // Double-Entry Lines Card
-    if (detail.lines.isNotEmpty()) {
-      CoShareCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-          Text(
-            text = stringResource(R.string.entry_detail_lines_title).uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textMuted,
-          )
-          detail.lines.forEachIndexed { idx, line ->
-            DoubleEntryLineRow(line = line, currency = uiState.currency)
-            if (idx < detail.lines.lastIndex) {
-              CoShareDivider()
-            }
-          }
-        }
-      }
-    }
-
     // Inline Reversal Form or Immutable Notice
     if (uiState.showReverseForm) {
       Surface(
@@ -458,71 +453,6 @@ private fun EntryDetailContent(
       }
     }
   }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun DoubleEntryLineRow(
-  line: JournalEntryLine,
-  currency: String,
-) {
-  val colors = CoShareTheme.colors
-  val isDebit = line.debit > BigDecimal.ZERO
-  val displayAmount = if (isDebit) line.debit else line.credit
-  CoShareAdaptiveSpaceBetween(
-    verticalSpacing = 4.dp,
-    alignTrailingToEndWhenWrapped = true,
-    leading = {
-      Column {
-        FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-          verticalArrangement = Arrangement.spacedBy(2.dp),
-          itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = line.accountCode,
-            style = CoShareTextStyles.monoCode,
-            color = colors.project.primaryText,
-          )
-          Text(
-            text = line.accountName,
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }
-        if (!line.memberName.isNullOrBlank()) {
-          Text(
-            text = line.memberName,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textMuted,
-          )
-        }
-      }
-    },
-    trailing = {
-      Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = if (isDebit) {
-            stringResource(R.string.entry_detail_debit_label, "")
-          } else {
-            stringResource(R.string.entry_detail_credit_label, "")
-          }.trim(),
-          style = MaterialTheme.typography.labelSmall,
-          color = if (isDebit) colors.positive else colors.negative,
-        )
-        MoneyText(
-          amount = displayAmount,
-          currencyCode = currency,
-          style = MaterialTheme.typography.labelMedium,
-        )
-      }
-    },
-  )
 }
 
 @Composable

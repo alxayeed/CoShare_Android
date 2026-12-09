@@ -133,7 +133,7 @@ fun ProjectDashboardScreen(
         DashboardHeader(
           uiState = uiState,
           onBackClick = onBackClick,
-          onOpenSettings = { onAction(ProjectDashboardAction.OpenSettings) },
+          onOpenProjectDetails = { onAction(ProjectDashboardAction.OpenProjectDetails) },
           onSelectTab = { onAction(ProjectDashboardAction.SelectTab(it)) },
         )
       },
@@ -206,7 +206,7 @@ fun ProjectDashboardScreen(
 private fun DashboardHeader(
   uiState: ProjectDashboardUiState,
   onBackClick: () -> Unit,
-  onOpenSettings: () -> Unit,
+  onOpenProjectDetails: () -> Unit,
   onSelectTab: (DashboardTab) -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -247,7 +247,7 @@ private fun DashboardHeader(
           modifier = Modifier
             .weight(1f)
             .clip(RoundedCornerShape(10.dp))
-            .clickable(role = Role.Button, onClick = onOpenSettings)
+            .clickable(role = Role.Button, onClick = onOpenProjectDetails)
             .padding(vertical = 2.dp),
         ) {
           Row(
@@ -280,27 +280,36 @@ private fun DashboardHeader(
         }
       }
 
-      Box(
-        modifier = Modifier
-          .size(34.dp)
-          .clip(CircleShape)
-          .clickable(role = Role.Button, onClick = onOpenSettings),
-        contentAlignment = Alignment.Center,
+      Surface(
+        onClick = onOpenProjectDetails,
+        shape = RoundedCornerShape(50),
+        color = colors.surfaceSoft,
+        border = BorderStroke(1.dp, colors.surfaceBorder),
       ) {
-        Icon(
-          painter = painterResource(R.drawable.ic_settings),
-          contentDescription = stringResource(R.string.dashboard_settings_desc),
-          tint = colors.textMuted,
-          modifier = Modifier.size(18.dp),
-        )
-        if (uiState.isOrganizer || uiState.pendingHeldSubmissions.isNotEmpty()) {
-          Box(
-            modifier = Modifier
-              .align(Alignment.TopEnd)
-              .offset(x = (-4).dp, y = 4.dp)
-              .size(8.dp)
-              .clip(CircleShape)
-              .background(colors.negative),
+        Row(
+          modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text = stringResource(R.string.dashboard_details_button),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.project.primaryText,
+          )
+          if (uiState.pendingHeldSubmissions.isNotEmpty()) {
+            Box(
+              modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(colors.negative),
+            )
+          }
+          Icon(
+            painter = painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = colors.project.primaryText,
+            modifier = Modifier.size(14.dp),
           )
         }
       }
@@ -1462,7 +1471,6 @@ private fun PendingOutboxSection(
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FeedSubtotalRow(
   totalIn: BigDecimal,
@@ -1474,73 +1482,75 @@ private fun FeedSubtotalRow(
   val colors = CoShareTheme.colors
   CoShareCard(
     modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(14.dp),
+    shape = RoundedCornerShape(16.dp),
   ) {
-    CoShareAdaptiveSpaceBetween(
-      modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-      verticalSpacing = 8.dp,
-      leading = {
-        FlowRow(
-          horizontalArrangement = Arrangement.spacedBy(12.dp),
-          verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-          Text(
-            text = stringResource(R.string.feed_subtotal_in, MoneyFormatter.format(totalIn, currency)),
-            style = MaterialTheme.typography.labelMedium.tabular(),
-            color = colors.project.primaryText,
-          )
-          Text(
-            text = stringResource(R.string.feed_subtotal_out, MoneyFormatter.format(totalOut, currency)),
-            style = MaterialTheme.typography.labelMedium.tabular(),
-            color = colors.negative,
-          )
-        }
-      },
-      trailing = {
-        Surface(
-          shape = RoundedCornerShape(10.dp),
-          color = colors.surfaceSoft,
-          border = BorderStroke(1.dp, colors.surfaceBorder),
-        ) {
-          Row(modifier = Modifier.padding(2.dp)) {
-            val isMemo = viewMode == FeedViewMode.MEMO
-            ViewModeChip(
-              label = stringResource(R.string.feed_view_memo),
-              selected = isMemo,
-              onClick = { onSelectViewMode(FeedViewMode.MEMO) },
-            )
-            ViewModeChip(
-              label = stringResource(R.string.feed_view_cards),
-              selected = !isMemo,
-              onClick = { onSelectViewMode(FeedViewMode.CARDS) },
-            )
-          }
-        }
-      },
-    )
+    Column(
+      modifier = Modifier.padding(12.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        FeedTotalPill(
+          label = stringResource(R.string.feed_total_in_label),
+          amount = MoneyFormatter.format(totalIn, currency),
+          valueColor = colors.project.primaryText,
+          modifier = Modifier.weight(1f),
+        )
+        FeedTotalPill(
+          label = stringResource(R.string.feed_total_out_label),
+          amount = MoneyFormatter.format(totalOut, currency),
+          valueColor = colors.negative,
+          modifier = Modifier.weight(1f),
+        )
+      }
+      CoShareSegmentedControl(
+        items = listOf(
+          SegmentItem(FeedViewMode.MEMO, stringResource(R.string.feed_view_memo)),
+          SegmentItem(FeedViewMode.CARDS, stringResource(R.string.feed_view_cards)),
+        ),
+        selectedKey = viewMode,
+        onSelect = onSelectViewMode,
+        useProjectAccent = true,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
   }
 }
 
 @Composable
-private fun ViewModeChip(
+private fun FeedTotalPill(
   label: String,
-  selected: Boolean,
-  onClick: () -> Unit,
+  amount: String,
+  valueColor: Color,
+  modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
   Surface(
-    onClick = onClick,
-    shape = RoundedCornerShape(8.dp),
-    color = if (selected) colors.card else Color.Transparent,
-    shadowElevation = if (selected) 1.dp else 0.dp,
+    modifier = modifier,
+    shape = RoundedCornerShape(12.dp),
+    color = colors.surfaceSoft,
+    border = BorderStroke(1.dp, colors.surfaceBorder),
   ) {
-    Text(
-      text = label,
-      style = MaterialTheme.typography.labelMedium,
-      fontWeight = FontWeight.SemiBold,
-      color = if (selected) colors.textPrimary else colors.textMuted,
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-    )
+    Column(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+      verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.textSubtle,
+      )
+      Text(
+        text = amount,
+        style = MaterialTheme.typography.titleSmall.tabular(),
+        fontWeight = FontWeight.Bold,
+        color = valueColor,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
   }
 }
 
@@ -1649,76 +1659,63 @@ private fun FeedEntryDetailCard(
   val colors = CoShareTheme.colors
   val struck = entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL
   val presentation = entryDisplayMeta(entry)
+  val subtitle = buildString {
+    append(entry.occurredOn.format(ENTRY_DATE_FORMATTER))
+    append(" · ")
+    append(entry.createdByName)
+    if (!entry.photoKey.isNullOrBlank()) append(stringResource(R.string.feed_card_receipt_tag))
+  }
   CoShareCard(
     onClick = onClick,
     modifier = Modifier
       .fillMaxWidth()
       .alpha(if (struck) 0.65f else 1f),
   ) {
-    Column(
-      modifier = Modifier.padding(14.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+    Row(
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      verticalAlignment = Alignment.CenterVertically,
     ) {
-      CoShareAdaptiveSpaceBetween(
-        verticalAlignment = Alignment.Top,
-        verticalSpacing = 6.dp,
-        alignTrailingToEndWhenWrapped = true,
-        leading = {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            DirectionIconBadge(entry = entry)
-            Column {
-              Text(
-                text = entry.description,
-                style = MaterialTheme.typography.titleSmall.copy(
-                  textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
-                ),
-                color = colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-              )
-              Text(
-                text = "${entry.createdByName} · ${presentation.tagLabel}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
-          }
-        },
-        trailing = {
-          MoneyText(
-            amount = presentation.signedAmount,
-            currencyCode = currency,
-            includeSign = presentation.includeSign,
-            tone = presentation.tone,
-            style = MaterialTheme.typography.titleSmall,
-          )
-        },
-      )
-      CoShareDivider()
-      CoShareAdaptiveSpaceBetween(
-        verticalSpacing = 4.dp,
-        leading = {
-          val dateText = entry.occurredOn.format(ENTRY_DATE_FORMATTER) +
-            if (!entry.photoKey.isNullOrBlank()) stringResource(R.string.feed_card_receipt_tag) else ""
-          Text(
-            text = dateText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSubtle,
-          )
-        },
-        trailing = {
-          Text(
-            text = stringResource(R.string.feed_card_view_details),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.project.primaryText,
-          )
-        },
-      )
+      DirectionIconBadge(entry = entry)
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
+        Text(
+          text = entry.description,
+          style = MaterialTheme.typography.titleSmall.copy(
+            textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
+          ),
+          color = colors.textPrimary,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = subtitle,
+          style = MaterialTheme.typography.bodyMedium,
+          color = colors.textMuted,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+      Column(
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
+        MoneyText(
+          amount = presentation.signedAmount,
+          currencyCode = currency,
+          includeSign = presentation.includeSign,
+          tone = presentation.tone,
+          style = MaterialTheme.typography.titleSmall,
+        )
+        Text(
+          text = presentation.tagLabel,
+          style = MaterialTheme.typography.labelSmall,
+          color = colors.textSubtle,
+          maxLines = 1,
+        )
+      }
     }
   }
 }
