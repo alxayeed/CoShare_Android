@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -93,7 +94,7 @@ fun AddEditEntryScreen(
   CoShareTheme(accentHex = uiState.colorHex) {
     val colors = CoShareTheme.colors
     Scaffold(
-      modifier = modifier.fillMaxSize(),
+      modifier = modifier.fillMaxSize().imePadding(),
       containerColor = colors.canvas,
       topBar = {
         CoShareTopAppBar(

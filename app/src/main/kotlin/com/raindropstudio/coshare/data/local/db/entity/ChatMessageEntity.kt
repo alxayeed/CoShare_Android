@@ -41,4 +41,8 @@ data class ChatMessageEntity(
   val isPendingLocal: Boolean = false,
   @ColumnInfo(name = "is_failed_local")
   val isFailedLocal: Boolean = false,
+  @ColumnInfo(name = "photo_key")
+  val photoKey: String? = null,
+  @ColumnInfo(name = "local_photo_path")
+  val localPhotoPath: String? = null,
 )

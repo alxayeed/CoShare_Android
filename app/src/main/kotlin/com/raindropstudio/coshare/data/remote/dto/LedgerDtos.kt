@@ -64,6 +64,12 @@ data class CapitalCallMemberDueDto(
   val paid: String = "0",
   @Serializable(with = DecimalStringSerializer::class)
   val remaining: String = "0",
+  @Serializable(with = DecimalStringSerializer::class)
+  @SerialName("carried_in") val carriedIn: String = "0",
+  @Serializable(with = DecimalStringSerializer::class)
+  @SerialName("to_pay_now") val toPayNow: String? = null,
+  @Serializable(with = DecimalStringSerializer::class)
+  val extra: String = "0",
 )
 
 @Serializable

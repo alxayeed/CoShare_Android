@@ -76,6 +76,7 @@ class ChatViewModelTest {
       actorUserId: String,
       actorName: String,
       referencedEntry: ReferencedEntrySummary?,
+      photoPath: String?,
     ): AppResult<ChatMessage> {
       sentContent = content
       sentReferencedEntryId = referencedEntryId

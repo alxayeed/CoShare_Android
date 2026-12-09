@@ -282,6 +282,16 @@
     <string name="summary_ends_on">Ends %1$s</string>
     <string name="summary_percent_format" formatted="false">%1$s%%</string>
     <string name="summary_round_label">Collection Round</string>
+    <string name="summary_round_tap_details">Tap for details</string>
+    <string name="round_details_each">%1$s from each partner</string>
+    <string name="round_details_due_on">due %1$s</string>
+    <string name="round_details_paid">Paid ✓</string>
+    <string name="round_details_to_pay">%1$s to pay</string>
+    <string name="round_details_this_round">This round %1$s</string>
+    <string name="round_details_carried">%1$s from earlier rounds</string>
+    <string name="round_details_paid_so_far">paid %1$s so far</string>
+    <string name="round_details_extra">%1$s extra, counts toward the next round</string>
+    <string name="round_details_got_back">Got extra back from a partner</string>
     <string name="summary_pay_due">Pay Due</string>
     <string name="summary_collected_format">Collected: %1$s / %2$s</string>
     <string name="summary_your_due_format">Your due: %1$s</string>
@@ -290,9 +300,6 @@
     <string name="summary_round_created_success">Collection round started.</string>
     <string name="summary_ahead_behind_title">Who Has Put In What</string>
     <string name="summary_record_settlement">Record Settlement</string>
-    <string name="summary_ahead_badge">%1$s more than average</string>
-    <string name="summary_even_badge">Right on average</string>
-    <string name="summary_behind_badge">%1$s less than average</string>
     <string name="summary_your_net_position">Your Net Position</string>
     <string name="summary_profit_share_badge" formatted="false">%1$s%% profit share</string>
     <string name="summary_metric_capital">Capital:</string>
@@ -472,11 +479,14 @@
     <string name="chat_screen_subtitle">%1$d partners</string>
     <string name="chat_composer_placeholder">Message partners…</string>
     <string name="chat_send_button">Send</string>
-    <string name="chat_attach_entry_cd">Attach a money entry</string>
-    <string name="chat_attach_sheet_title">Link a Money Entry</string>
-    <string name="chat_attach_sheet_subtitle">Partners can tap the card in chat to see its details.</string>
-    <string name="chat_attach_sheet_empty">No money entries yet in this venture.</string>
-    <string name="chat_remove_attachment_cd">Remove attached entry</string>
+    <string name="chat_attach_entry_cd">Attach a photo</string>
+    <string name="chat_attach_sheet_title">Add a Photo</string>
+    <string name="chat_attach_camera">Take a Photo</string>
+    <string name="chat_attach_camera_sub">Use the camera</string>
+    <string name="chat_attach_gallery">Choose from Gallery</string>
+    <string name="chat_attach_gallery_sub">Pick an existing photo</string>
+    <string name="chat_photo_cd">Photo in chat</string>
+    <string name="chat_remove_attachment_cd">Remove attachment</string>
     <string name="chat_status_sending">Sending…</string>
     <string name="chat_status_sent">Sent</string>
     <string name="chat_status_delivered">Delivered</string>

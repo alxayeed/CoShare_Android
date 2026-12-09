@@ -1,5 +1,6 @@
 package com.raindropstudio.coshare.feature.ledger.entry
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.raindropstudio.coshare.R
@@ -53,6 +54,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
   private val validateEntryInputUseCase: ValidateEntryInputUseCase,
   private val previewCapitalSettlementUseCase: PreviewCapitalSettlementUseCase,
   private val receiptFileStorage: ReceiptFileStorage,
+  private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
   @AssistedFactory
@@ -83,8 +85,25 @@ class AddEditEntryViewModel @AssistedInject constructor(
     observeProjectMetadata()
     if (entryId != null) {
       loadExistingEntry(entryId)
+    } else {
+      restoreDraft()
     }
     refreshMetadataIfNeeded()
+  }
+
+  /** Keeps a half-typed new entry across process death; edits load from the server instead. */
+  private fun restoreDraft() {
+    val amount = savedStateHandle.get<String>(KEY_DRAFT_AMOUNT).orEmpty()
+    val description = savedStateHandle.get<String>(KEY_DRAFT_DESCRIPTION).orEmpty()
+    if (amount.isNotEmpty() || description.isNotEmpty()) {
+      _uiState.update { it.copy(amountInput = amount, descriptionInput = description) }
+    }
+    viewModelScope.launch {
+      _uiState.collect { state ->
+        savedStateHandle[KEY_DRAFT_AMOUNT] = state.amountInput
+        savedStateHandle[KEY_DRAFT_DESCRIPTION] = state.descriptionInput
+      }
+    }
   }
 
   fun onAction(action: AddEditEntryAction) {
@@ -490,3 +509,6 @@ class AddEditEntryViewModel @AssistedInject constructor(
     return sb.toString()
   }
 }
+
+private const val KEY_DRAFT_AMOUNT = "draft_amount"
+private const val KEY_DRAFT_DESCRIPTION = "draft_description"

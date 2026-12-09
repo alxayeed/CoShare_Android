@@ -48,6 +48,8 @@ data class ChatMessage(
   val readBy: List<ChatReader> = emptyList(),
   val deliveredTo: List<ChatReader> = emptyList(),
   val recipientCount: Int = 0,
+  val photoKey: String? = null,
+  val localPhotoPath: String? = null,
   val createdAt: Instant,
   val isPendingLocal: Boolean = false,
   val isFailedLocal: Boolean = false,

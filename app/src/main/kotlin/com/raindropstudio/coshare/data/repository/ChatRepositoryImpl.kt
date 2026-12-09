@@ -1,5 +1,6 @@
 package com.raindropstudio.coshare.data.repository
 
+import com.raindropstudio.coshare.core.media.ReceiptFileStorage
 import com.raindropstudio.coshare.data.local.db.dao.ChatDao
 import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
 import com.raindropstudio.coshare.data.mapper.toDomain
@@ -31,6 +32,7 @@ class ChatRepositoryImpl @Inject constructor(
   private val chatDao: ChatDao,
   private val remoteDataSource: ChatRemoteDataSource,
   private val realtimeSource: ChatRealtimeSource,
+  private val receiptFileStorage: ReceiptFileStorage,
   private val json: Json,
 ) : ChatRepository {
 
@@ -78,6 +80,7 @@ class ChatRepositoryImpl @Inject constructor(
     actorUserId: String,
     actorName: String,
     referencedEntry: ReferencedEntrySummary?,
+    photoPath: String?,
   ): AppResult<ChatMessage> {
     val trimmed = content.trim()
     val localId = "local:${UUID.randomUUID()}"
@@ -96,6 +99,7 @@ class ChatRepositoryImpl @Inject constructor(
       createdAtIso = Instant.now().toString(),
       isPendingLocal = true,
       isFailedLocal = false,
+      localPhotoPath = photoPath,
     )
     chatDao.upsertMessage(optimistic)
 
@@ -121,11 +125,25 @@ class ChatRepositoryImpl @Inject constructor(
     localEntity: ChatMessageEntity,
   ): AppResult<ChatMessage> {
     val result = safeCall(json) {
+      val photoKey = when {
+        !localEntity.photoKey.isNullOrBlank() -> localEntity.photoKey
+        !localEntity.localPhotoPath.isNullOrBlank() -> {
+          val bytes = receiptFileStorage.readPhotoBytes(localEntity.localPhotoPath)
+            ?: throw IllegalStateException("Photo file not found")
+          remoteDataSource.uploadPhoto(
+            projectId = projectId,
+            objectKey = "chat/${UUID.randomUUID()}.jpg",
+            bytes = bytes,
+          )
+        }
+        else -> null
+      }
       val serverDto = remoteDataSource.sendMessage(
         projectId = projectId,
         request = SendChatMessageRequest(
           content = localEntity.content,
           referencedEntryId = localEntity.referencedEntryId,
+          photoKey = photoKey,
         ),
       )
       val enrichedEntity = serverDto.copy(
@@ -133,6 +151,7 @@ class ChatRepositoryImpl @Inject constructor(
           ?: localEntity.senderName,
       ).toEntity(json).copy(
         referencedEntryJson = localEntity.referencedEntryJson,
+        localPhotoPath = localEntity.localPhotoPath,
       )
       chatDao.promoteLocalMessage(localId = localEntity.id, serverMessage = enrichedEntity)
       enrichedEntity.toDomain(json)

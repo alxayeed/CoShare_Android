@@ -80,7 +80,6 @@ class ChatViewModel @AssistedInject constructor(
     observeStreams()
     observeRealtime()
     refresh(isManual = false)
-    preloadAttachmentOptionsIfNeeded()
     resolveInitialReferencedEntry(initialReferencedEntryId)
   }
 
@@ -106,6 +105,20 @@ class ChatViewModel @AssistedInject constructor(
       }
       is ChatAction.SelectAttachment -> {
         _uiState.update { it.copy(selectedAttachment = action.entry, showAttachSheet = false) }
+      }
+      ChatAction.AttachFromCamera -> {
+        _uiState.update { it.copy(showAttachSheet = false) }
+        _events.tryEmit(ChatEvent.LaunchCamera)
+      }
+      ChatAction.AttachFromGallery -> {
+        _uiState.update { it.copy(showAttachSheet = false) }
+        _events.tryEmit(ChatEvent.LaunchGallery)
+      }
+      is ChatAction.PhotoAttached -> {
+        _uiState.update { it.copy(pendingPhotoPath = action.filePath) }
+      }
+      ChatAction.RemovePendingPhoto -> {
+        _uiState.update { it.copy(pendingPhotoPath = null) }
       }
       is ChatAction.ClickEntry -> {
         _events.tryEmit(ChatEvent.NavigateToEntryDetail(projectId = projectId, entryId = action.entryId))
@@ -193,8 +206,26 @@ class ChatViewModel @AssistedInject constructor(
           )
         }
         markLatestMessageReadIfNeeded()
+        resolvePhotoUrls(snap.messages)
       }
     }
+  }
+
+  private val requestedPhotoKeys = mutableSetOf<String>()
+
+  private fun resolvePhotoUrls(messages: List<ChatMessage>) {
+    messages.mapNotNull { it.photoKey }
+      .filter { it !in requestedPhotoKeys }
+      .forEach { key ->
+        requestedPhotoKeys += key
+        viewModelScope.launch {
+          when (val signed = projectRepository.getSignedPhotoUrl(projectId, key)) {
+            is AppResult.Success ->
+              _uiState.update { it.copy(photoUrls = it.photoUrls + (key to signed.data)) }
+            is AppResult.Error -> requestedPhotoKeys -= key
+          }
+        }
+      }
   }
 
   private fun observeRealtime() {
@@ -249,19 +280,6 @@ class ChatViewModel @AssistedInject constructor(
     }
   }
 
-  private fun preloadAttachmentOptionsIfNeeded() {
-    viewModelScope.launch {
-      if (latestCachedEntries.isEmpty()) {
-        ledgerRepository.getProjectEntries(
-          projectId = projectId,
-          filter = LedgerFeedFilter(),
-          limit = 25,
-          offset = 0,
-        )
-      }
-    }
-  }
-
   private fun resolveInitialReferencedEntry(entryId: String?) {
     if (entryId.isNullOrBlank() || appliedInitialEntryId == entryId) return
     val cached = latestCachedEntries.firstOrNull { it.id == entryId }
@@ -287,7 +305,8 @@ class ChatViewModel @AssistedInject constructor(
     val state = _uiState.value
     if (!state.canSend) return
     val text = state.composerText.trim()
-    if (text.isEmpty()) return
+    val photoPath = state.pendingPhotoPath
+    if (text.isEmpty() && photoPath == null) return
 
     val attachment = state.selectedAttachment
     val matchedEntry = attachment?.let { att ->
@@ -302,7 +321,7 @@ class ChatViewModel @AssistedInject constructor(
       )
     }
 
-    _uiState.update { it.copy(composerText = "", selectedAttachment = null) }
+    _uiState.update { it.copy(composerText = "", selectedAttachment = null, pendingPhotoPath = null) }
 
     viewModelScope.launch {
       val result = chatRepository.sendMessage(
@@ -312,6 +331,7 @@ class ChatViewModel @AssistedInject constructor(
         actorUserId = currentUserId,
         actorName = currentUserName,
         referencedEntry = refSummary,
+        photoPath = photoPath,
       )
       if (result is AppResult.Error) {
         _events.tryEmit(
@@ -421,6 +441,8 @@ class ChatViewModel @AssistedInject constructor(
           deliveryStatus = msg.deliveryStatus,
           seenByNames = seenNames,
           referencedEntry = refUi,
+          photoKey = msg.photoKey,
+          localPhotoPath = msg.localPhotoPath,
         )
       }
     }

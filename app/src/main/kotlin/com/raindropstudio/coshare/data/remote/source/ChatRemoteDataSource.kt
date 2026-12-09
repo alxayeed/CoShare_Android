@@ -5,7 +5,10 @@ import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
 import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
+import com.raindropstudio.coshare.data.remote.dto.PresignUploadRequest
+import com.raindropstudio.coshare.data.remote.dto.PresignUploadResponseDto
 import io.ktor.client.request.parameter
+import io.ktor.http.ContentType
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,6 +33,9 @@ interface ChatRemoteDataSource {
     projectId: String,
     request: MarkMessagesDeliveredRequest,
   )
+
+  /** Uploads a compressed chat photo and returns its storage key. */
+  suspend fun uploadPhoto(projectId: String, objectKey: String, bytes: ByteArray): String
 }
 
 @Singleton
@@ -64,6 +70,15 @@ class CoShareChatRemoteDataSource @Inject constructor(
       path = "/v1/projects/$projectId/messages/read",
       body = request,
     )
+  }
+
+  override suspend fun uploadPhoto(projectId: String, objectKey: String, bytes: ByteArray): String {
+    val presign: PresignUploadResponseDto = apiClient.post(
+      "/v1/uploads/presign",
+      PresignUploadRequest(projectId = projectId, objectKey = objectKey),
+    )
+    apiClient.putBinary(signedUrl = presign.uploadUrl, bytes = bytes, contentType = ContentType.Image.JPEG)
+    return presign.objectKey
   }
 
   override suspend fun markMessagesDelivered(

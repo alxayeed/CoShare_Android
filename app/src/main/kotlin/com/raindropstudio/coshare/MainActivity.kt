@@ -1,7 +1,14 @@
 package com.raindropstudio.coshare
 
 import android.content.Intent
+import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.content.pm.PackageManager
+import android.Manifest
 import android.os.Bundle
+import android.view.WindowManager
+import android.os.Build
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
@@ -107,14 +114,27 @@ class MainActivity : FragmentActivity() {
   private var biometricErrorMessage by mutableStateOf<String?>(null)
   private var isAppReady by mutableStateOf(false)
 
+  override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    outState.putString(STATE_BACK_STACK, navigator.encodeBackStack())
+  }
+
   @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
   override fun onCreate(savedInstanceState: Bundle?) {
     val splashScreen = installSplashScreen()
     super.onCreate(savedInstanceState)
     splashScreen.setKeepOnScreenCondition { !isAppReady }
     enableEdgeToEdge()
+    // Compose's imePadding is the single source of keyboard insets on API 30+. Letting the
+    // system also resize the window double-counts the keyboard and squeezes screens.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+    }
     pendingDeepLink = NotificationDeepLinkParser.parseIntent(intent)
     notificationHelper.ensureChannel()
+    if (savedInstanceState != null && pendingDeepLink == null) {
+      navigator.restoreBackStack(savedInstanceState.getString(STATE_BACK_STACK))
+    }
 
     setContent {
       val prefsOrNull by preferencesRepository.preferences.collectAsStateWithLifecycle(
@@ -124,6 +144,25 @@ class MainActivity : FragmentActivity() {
       val authState by authRepository.authState.collectAsStateWithLifecycle()
       val windowSizeClass = calculateWindowSizeClass(this)
       val coroutineScope = rememberCoroutineScope()
+
+      // Android 13+ needs a runtime grant before any push notification can appear. Ask once,
+      // right after sign-in, so chat and ledger alerts actually reach the user.
+      val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+      ) { }
+      LaunchedEffect(authState) {
+        if (authState is AuthState.Authenticated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          val prefsStore = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+          val granted = ContextCompat.checkSelfPermission(
+            this@MainActivity,
+            Manifest.permission.POST_NOTIFICATIONS,
+          ) == PackageManager.PERMISSION_GRANTED
+          if (!granted && !prefsStore.getBoolean(KEY_ASKED_NOTIFICATIONS, false)) {
+            prefsStore.edit().putBoolean(KEY_ASKED_NOTIFICATIONS, true).apply()
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+          }
+        }
+      }
 
       val promptTitle = stringResource(R.string.app_lock_title)
       val promptSubtitle = stringResource(R.string.app_lock_subtitle)
@@ -293,6 +332,10 @@ class MainActivity : FragmentActivity() {
     }
   }
 }
+
+private const val STATE_BACK_STACK = "coshare_back_stack"
+private const val PREFS_NAME = "coshare_runtime_prefs"
+private const val KEY_ASKED_NOTIFICATIONS = "asked_notification_permission"
 
 @Composable
 private fun BiometricLockOverlay(

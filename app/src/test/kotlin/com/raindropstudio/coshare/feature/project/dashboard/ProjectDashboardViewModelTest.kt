@@ -45,6 +45,7 @@ private object FakeChatRepo : ChatRepository {
     actorUserId: String,
     actorName: String,
     referencedEntry: ReferencedEntrySummary?,
+    photoPath: String?,
   ): AppResult<ChatMessage> = AppResult.Error(AppError.NotFound())
   override suspend fun retryFailedMessage(projectId: String, localMessageId: String): AppResult<ChatMessage> =
     AppResult.Error(AppError.NotFound())

@@ -18,7 +18,7 @@ enum class FeedViewStyle {
 }
 
 data class UserPreferences(
-  val themePreference: ThemePreference = ThemePreference.LIGHT,
+  val themePreference: ThemePreference = ThemePreference.SYSTEM,
   val fontSizeScale: FontSizeScale = FontSizeScale.MEDIUM,
   val pushNotificationsEnabled: Boolean = true,
   val biometricLockEnabled: Boolean = false,

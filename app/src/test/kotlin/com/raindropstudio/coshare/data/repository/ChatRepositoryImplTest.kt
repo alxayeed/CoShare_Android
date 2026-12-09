@@ -1,5 +1,7 @@
 package com.raindropstudio.coshare.data.repository
 
+import com.raindropstudio.coshare.core.media.ReceiptFileStorage
+import com.raindropstudio.coshare.core.media.StoredReceiptPhoto
 import com.raindropstudio.coshare.data.local.db.dao.ChatDao
 import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
 import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
@@ -76,6 +78,7 @@ class ChatRepositoryImplTest {
     var lastSendRequest: SendChatMessageRequest? = null
     var lastReadRequest: MarkMessagesReadRequest? = null
     val deliveredRequests = mutableListOf<MarkMessagesDeliveredRequest>()
+    val uploadedKeys = mutableListOf<String>()
 
     override suspend fun getMessages(
       projectId: String,
@@ -113,6 +116,18 @@ class ChatRepositoryImplTest {
     ) {
       deliveredRequests += request
     }
+
+    override suspend fun uploadPhoto(projectId: String, objectKey: String, bytes: ByteArray): String {
+      uploadedKeys += objectKey
+      return objectKey
+    }
+  }
+
+  private val fakeStorage = object : ReceiptFileStorage {
+    override fun createCameraCaptureFile(): java.io.File = java.io.File("capture.jpg")
+    override suspend fun persistCompressedFromUri(uri: android.net.Uri): StoredReceiptPhoto? = null
+    override suspend fun readPhotoBytes(filePath: String): ByteArray? = byteArrayOf(1, 2, 3)
+    override suspend fun deleteIfExists(filePath: String?) = Unit
   }
 
   private val fakeRealtime = object : ChatRealtimeSource {
@@ -123,7 +138,7 @@ class ChatRepositoryImplTest {
   fun sendMessage_promotesOptimisticMessageOnSuccessAndMarksFailedOnNetworkError() = runTest {
     val dao = FakeChatDao()
     val remote = FakeChatRemoteDataSource()
-    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, json)
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
 
     val ref = ReferencedEntrySummary("e-1", LedgerEntryType.EXPENSE, "Urea", BigDecimal("1200.00"))
     val ok = repo.sendMessage(
@@ -196,7 +211,7 @@ class ChatRepositoryImplTest {
         ),
       )
     }
-    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, json)
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
 
     assertTrue(repo.refreshMessages("p-1", afterMessageId = null) is AppResult.Success)
     assertEquals(1, repo.observeMessages("p-1").first().size)
@@ -228,7 +243,7 @@ class ChatRepositoryImplTest {
         ChatMessageDto("msg-2", "p-1", "u-2", content = "B", createdAt = "2026-12-06T10:05:00Z"),
       )
     }
-    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, json)
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
 
     repo.refreshMessages("p-1")
     repo.refreshMessages("p-1")
@@ -239,5 +254,25 @@ class ChatRepositoryImplTest {
     )
     repo.refreshMessages("p-1")
     assertEquals(listOf("msg-2", "msg-3"), remote.deliveredRequests.map { it.lastDeliveredMessageId })
+  }
+
+  @Test
+  fun sendMessage_withPhoto_uploadsThenSendsPhotoKey() = runTest {
+    val dao = FakeChatDao()
+    val remote = FakeChatRemoteDataSource()
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
+
+    val result = repo.sendMessage(
+      projectId = "p-1",
+      content = "",
+      actorUserId = "u-1",
+      actorName = "Tanvir Rahman",
+      photoPath = "/tmp/photo.jpg",
+    )
+
+    assertTrue(result is AppResult.Success)
+    assertEquals(1, remote.uploadedKeys.size)
+    assertTrue(remote.uploadedKeys.single().startsWith("chat/"))
+    assertEquals(remote.uploadedKeys.single(), remote.lastSendRequest?.photoKey)
   }
 }

@@ -42,6 +42,8 @@ sealed interface ChatTimelineItem {
     val deliveryStatus: ChatDeliveryStatus,
     val seenByNames: String?,
     val referencedEntry: ChatReferencedEntryUi?,
+    val photoKey: String? = null,
+    val localPhotoPath: String? = null,
   ) : ChatTimelineItem
 }
 
@@ -56,6 +58,8 @@ data class ChatTabUiState(
   val selectedAttachment: ChatReferencedEntryUi? = null,
   val recentEntries: List<ChatReferencedEntryUi> = emptyList(),
   val showAttachSheet: Boolean = false,
+  val pendingPhotoPath: String? = null,
+  val photoUrls: Map<String, String> = emptyMap(),
   val canSend: Boolean = true,
   val isLoading: Boolean = true,
   val isRefreshing: Boolean = false,
@@ -71,9 +75,15 @@ sealed interface ChatAction {
   data class OpenAttachSheet(val show: Boolean) : ChatAction
   data class SelectAttachment(val entry: ChatReferencedEntryUi?) : ChatAction
   data class ClickEntry(val entryId: String) : ChatAction
+  data object AttachFromCamera : ChatAction
+  data object AttachFromGallery : ChatAction
+  data class PhotoAttached(val filePath: String) : ChatAction
+  data object RemovePendingPhoto : ChatAction
 }
 
 sealed interface ChatEvent {
   data class ShowMessage(val message: UiText) : ChatEvent
   data class NavigateToEntryDetail(val projectId: String, val entryId: String) : ChatEvent
+  data object LaunchCamera : ChatEvent
+  data object LaunchGallery : ChatEvent
 }

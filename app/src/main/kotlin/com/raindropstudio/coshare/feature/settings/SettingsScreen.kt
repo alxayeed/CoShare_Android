@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -82,7 +83,8 @@ fun SettingsScreen(
   Column(
     modifier = modifier
       .fillMaxSize()
-      .background(colors.canvas),
+      .background(colors.canvas)
+      .imePadding(),
   ) {
     CoShareTopAppBar(
       title = stringResource(

@@ -23,6 +23,7 @@ interface ChatRepository {
     actorUserId: String,
     actorName: String,
     referencedEntry: ReferencedEntrySummary? = null,
+    photoPath: String? = null,
   ): AppResult<ChatMessage>
 
   suspend fun retryFailedMessage(

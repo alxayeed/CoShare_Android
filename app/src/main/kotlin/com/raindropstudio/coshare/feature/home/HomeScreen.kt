@@ -774,9 +774,9 @@ private fun JoinViaCodeSheet(
       Column(
         modifier = Modifier
           .fillMaxWidth()
-          .verticalScroll(rememberScrollState())
           .navigationBarsPadding()
           .imePadding()
+          .verticalScroll(rememberScrollState())
           .padding(horizontal = 20.dp)
           .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

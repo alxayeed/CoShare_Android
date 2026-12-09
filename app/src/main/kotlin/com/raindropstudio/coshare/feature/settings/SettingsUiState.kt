@@ -39,7 +39,7 @@ data class SettingsUiState(
   val fullNameError: UiText? = null,
   val showCountryPicker: Boolean = false,
   val isSavingProfile: Boolean = false,
-  val themePreference: ThemePreference = ThemePreference.LIGHT,
+  val themePreference: ThemePreference = ThemePreference.SYSTEM,
   val fontSizeScale: FontSizeScale = FontSizeScale.MEDIUM,
   val pushNotificationsEnabled: Boolean = true,
   val biometricLockEnabled: Boolean = false,

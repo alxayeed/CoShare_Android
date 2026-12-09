@@ -41,4 +41,27 @@ class NavigatorTest {
       navigator.backStack.toList(),
     )
   }
+
+  @Test
+  fun backStack_roundTripsThroughSavedState() {
+    val navigator = Navigator(HomeKey)
+    navigator.navigate(ProjectDashboardKey("proj-1", initialTab = "summary"))
+    navigator.navigate(ProjectChatKey("proj-1"))
+    val encoded = navigator.encodeBackStack()
+
+    val restored = Navigator(AuthKey)
+    restored.restoreBackStack(encoded)
+
+    assertEquals(
+      listOf(HomeKey, ProjectDashboardKey("proj-1", initialTab = "summary"), ProjectChatKey("proj-1")),
+      restored.backStack.toList(),
+    )
+  }
+
+  @Test
+  fun restoreBackStack_ignoresGarbage() {
+    val navigator = Navigator(HomeKey)
+    navigator.restoreBackStack("not json")
+    assertEquals(listOf<Any>(HomeKey), navigator.backStack.toList())
+  }
 }

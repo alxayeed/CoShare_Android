@@ -183,6 +183,12 @@ class ProjectDashboardViewModel @AssistedInject constructor(
           )
         }
       }
+      is ProjectDashboardAction.OpenRoundDetails -> {
+        _uiState.update { it.copy(roundDetailsId = action.callId) }
+      }
+      ProjectDashboardAction.DismissRoundDetails -> {
+        _uiState.update { it.copy(roundDetailsId = null) }
+      }
       ProjectDashboardAction.DismissCreateRoundSheet -> {
         _uiState.update { it.copy(showCreateRoundSheet = false) }
       }
@@ -325,7 +331,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         } else {
           0f
         }
-        val myRemaining = call.members.firstOrNull { it.userId == userId }?.remaining ?: BigDecimal.ZERO
+        val myRemaining = call.members.firstOrNull { it.userId == userId }?.toPayNow ?: BigDecimal.ZERO
         CapitalCallDisplay(
           call = call,
           roundIndex = chronologicalRoundNumber,

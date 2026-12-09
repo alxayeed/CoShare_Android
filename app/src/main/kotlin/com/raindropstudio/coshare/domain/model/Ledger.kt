@@ -127,6 +127,12 @@ data class CapitalCallMemberDue(
   val due: BigDecimal,
   val paid: BigDecimal,
   val remaining: BigDecimal,
+  /** Still owed from earlier rounds (paid oldest-first). */
+  val carriedIn: BigDecimal = BigDecimal.ZERO,
+  /** What this partner should pay now: this round's remaining plus anything carried in. */
+  val toPayNow: BigDecimal = remaining,
+  /** Credit left after all rounds are covered; applied automatically to the next round. */
+  val extra: BigDecimal = BigDecimal.ZERO,
 )
 
 data class CapitalCall(

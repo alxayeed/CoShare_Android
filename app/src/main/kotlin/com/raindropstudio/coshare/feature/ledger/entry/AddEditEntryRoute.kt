@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -69,8 +70,8 @@ fun AddEditEntryRoute(
     ).receiptFileStorage()
   }
 
-  var pendingCameraFile by remember { mutableStateOf<File?>(null) }
-  var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+  // Kept as a path so it survives rotation while the camera app is open.
+  var pendingCameraPath by rememberSaveable { mutableStateOf<String?>(null) }
 
   val galleryLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.PickVisualMedia(),
@@ -96,10 +97,11 @@ fun AddEditEntryRoute(
   val cameraLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.TakePicture(),
   ) { success ->
-    val captureUri = pendingCameraUri
-    val captureFile = pendingCameraFile
-    pendingCameraUri = null
-    pendingCameraFile = null
+    val captureFile = pendingCameraPath?.let(::File)
+    val captureUri = captureFile?.let {
+      FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it)
+    }
+    pendingCameraPath = null
     if (success && captureUri != null) {
       coroutineScope.launch {
         val stored = receiptStorage.persistCompressedFromUri(captureUri)
@@ -128,8 +130,7 @@ fun AddEditEntryRoute(
       "${context.packageName}.fileprovider",
       file,
     )
-    pendingCameraFile = file
-    pendingCameraUri = uri
+    pendingCameraPath = file.absolutePath
     cameraLauncher.launch(uri)
   }
 

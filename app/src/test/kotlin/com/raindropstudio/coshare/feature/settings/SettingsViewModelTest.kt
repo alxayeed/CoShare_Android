@@ -81,7 +81,7 @@ class SettingsViewModelTest {
     assertEquals(2, state.projectsCount)
     assertEquals("+880", state.phoneCountryCode)
     assertEquals("1711-000000", state.phone)
-    assertEquals(ThemePreference.LIGHT, state.themePreference)
+    assertEquals(ThemePreference.SYSTEM, state.themePreference)
   }
 
   @Test

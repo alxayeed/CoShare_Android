@@ -90,6 +90,7 @@ data class ProjectDashboardUiState(
   val feedHasMore: Boolean = false,
   val partnerFilterOptions: List<PartnerFilterItem> = emptyList(),
   val showCreateRoundSheet: Boolean = false,
+  val roundDetailsId: String? = null,
   val roundTitleInput: String = "",
   val roundAmountInput: String = "",
   val roundDueOn: LocalDate? = null,
@@ -120,6 +121,8 @@ sealed interface ProjectDashboardAction {
   data class RetryOutboxEntry(val idempotencyKey: String) : ProjectDashboardAction
   data class DiscardOutboxEntry(val idempotencyKey: String) : ProjectDashboardAction
   data object OpenCreateRoundSheet : ProjectDashboardAction
+  data class OpenRoundDetails(val callId: String) : ProjectDashboardAction
+  data object DismissRoundDetails : ProjectDashboardAction
   data object DismissCreateRoundSheet : ProjectDashboardAction
   data class UpdateRoundTitle(val title: String) : ProjectDashboardAction
   data class UpdateRoundAmount(val amount: String) : ProjectDashboardAction

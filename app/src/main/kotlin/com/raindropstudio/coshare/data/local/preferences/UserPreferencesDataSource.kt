@@ -25,7 +25,7 @@ class UserPreferencesDataSource @Inject constructor(
       val completedUsers = prefs[KEY_COMPLETED_ONBOARDING_USERS] ?: emptySet()
       val hasCompleted = prefs[KEY_HAS_COMPLETED_ONBOARDING] ?: completedUsers.isNotEmpty()
       UserPreferences(
-        themePreference = enumValueOrDefault(prefs[KEY_THEME], ThemePreference.LIGHT),
+        themePreference = enumValueOrDefault(prefs[KEY_THEME], ThemePreference.SYSTEM),
         fontSizeScale = enumValueOrDefault(prefs[KEY_FONT_SIZE], FontSizeScale.MEDIUM),
         pushNotificationsEnabled = prefs[KEY_PUSH_ENABLED] ?: true,
         biometricLockEnabled = prefs[KEY_BIOMETRIC_ENABLED] ?: false,

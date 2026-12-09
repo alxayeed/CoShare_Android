@@ -35,6 +35,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import com.raindropstudio.coshare.core.ui.component.PickerOption
+import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
+import androidx.compose.ui.layout.ContentScale
+import java.io.File
+import coil3.compose.AsyncImage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -150,6 +155,8 @@ fun ChatTabScreen(
                     is ChatTimelineItem.MessageItem -> {
                       BubbleMessageRow(
                         item = item,
+                        photoModel = item.localPhotoPath?.let(::File)
+                          ?: item.photoKey?.let { uiState.photoUrls[it] },
                         onEntryClick = { onAction(ChatAction.ClickEntry(it)) },
                         onRetryClick = { onAction(ChatAction.RetryFailedMessage(item.id)) },
                       )
@@ -169,12 +176,51 @@ fun ChatTabScreen(
     }
 
     if (uiState.showAttachSheet) {
-      AttachEntryBottomSheet(
-        entries = uiState.recentEntries,
-        selectedEntryId = uiState.selectedAttachment?.id,
-        onSelect = { onAction(ChatAction.SelectAttachment(it)) },
+      CoShareBottomSheetPicker(
+        title = stringResource(R.string.chat_attach_sheet_title),
+        options = listOf(
+          PickerOption(
+            key = "camera",
+            title = stringResource(R.string.chat_attach_camera),
+            subtitle = stringResource(R.string.chat_attach_camera_sub),
+            badgeText = "📷",
+          ),
+          PickerOption(
+            key = "gallery",
+            title = stringResource(R.string.chat_attach_gallery),
+            subtitle = stringResource(R.string.chat_attach_gallery_sub),
+            badgeText = "🖼",
+          ),
+        ),
+        selectedKey = "",
+        onSelect = { key ->
+          onAction(if (key == "camera") ChatAction.AttachFromCamera else ChatAction.AttachFromGallery)
+        },
         onDismiss = { onAction(ChatAction.OpenAttachSheet(show = false)) },
       )
+    }
+  }
+}
+
+@Composable
+private fun ChatPhoto(model: Any?) {
+  val colors = CoShareTheme.colors
+  Box(
+    modifier = Modifier
+      .fillMaxWidth()
+      .height(180.dp)
+      .clip(RoundedCornerShape(12.dp))
+      .background(colors.surfaceSoft),
+  ) {
+    if (model != null) {
+      AsyncImage(
+        model = model,
+        contentDescription = stringResource(R.string.chat_photo_cd),
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+      )
+    } else {
+      ShimmerBox(modifier = Modifier.fillMaxSize())
     }
   }
 }
@@ -261,6 +307,7 @@ private fun LedgerEventPillItem(
 @Composable
 private fun BubbleMessageRow(
   item: ChatTimelineItem.MessageItem,
+  photoModel: Any?,
   onEntryClick: (String) -> Unit,
   onRetryClick: () -> Unit,
 ) {
@@ -293,11 +340,16 @@ private fun BubbleMessageRow(
           .padding(horizontal = 14.dp, vertical = 10.dp),
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Text(
-            text = item.content,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White,
-          )
+          if (item.photoKey != null || item.localPhotoPath != null) {
+            ChatPhoto(model = photoModel)
+          }
+          if (item.content.isNotBlank()) {
+            Text(
+              text = item.content,
+              style = MaterialTheme.typography.bodyMedium,
+              color = Color.White,
+            )
+          }
           item.referencedEntry?.let { entry ->
             ReferencedEntryCard(
               entry = entry,
@@ -362,11 +414,16 @@ private fun BubbleMessageRow(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            Text(
-              text = item.content,
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.textPrimary,
-            )
+            if (item.photoKey != null || item.localPhotoPath != null) {
+              ChatPhoto(model = photoModel)
+            }
+            if (item.content.isNotBlank()) {
+              Text(
+                text = item.content,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textPrimary,
+              )
+            }
             item.referencedEntry?.let { entry ->
               ReferencedEntryCard(
                 entry = entry,
@@ -586,6 +643,40 @@ private fun ChatComposerBar(
         }
       }
 
+      if (uiState.pendingPhotoPath != null) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Box(
+            modifier = Modifier
+              .size(56.dp)
+              .clip(RoundedCornerShape(10.dp))
+              .background(colors.surfaceSoft),
+          ) {
+            AsyncImage(
+              model = File(uiState.pendingPhotoPath),
+              contentDescription = stringResource(R.string.chat_photo_cd),
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize(),
+            )
+          }
+          Spacer(modifier = Modifier.width(8.dp))
+          Icon(
+            painter = painterResource(R.drawable.ic_close_small),
+            contentDescription = stringResource(R.string.chat_remove_attachment_cd),
+            tint = colors.textMuted,
+            modifier = Modifier
+              .size(24.dp)
+              .clip(CircleShape)
+              .clickable(role = Role.Button) { onAction(ChatAction.RemovePendingPhoto) }
+              .padding(3.dp),
+          )
+        }
+      }
+
       Row(
         modifier = Modifier
           .fillMaxWidth()
@@ -604,7 +695,7 @@ private fun ChatComposerBar(
             Icon(
               painter = painterResource(R.drawable.ic_paperclip),
               contentDescription = stringResource(R.string.chat_attach_entry_cd),
-              tint = if (uiState.selectedAttachment != null) colors.project.primaryText else colors.textMuted,
+              tint = if (uiState.pendingPhotoPath != null) colors.project.primaryText else colors.textMuted,
               modifier = Modifier.size(18.dp),
             )
           }
@@ -644,130 +735,27 @@ private fun ChatComposerBar(
           }
         }
 
-        val canSubmit = uiState.composerText.isNotBlank()
+        val canSubmit = uiState.composerText.isNotBlank() || uiState.pendingPhotoPath != null
         Box(
           modifier = Modifier
-            .defaultMinSize(minHeight = 40.dp)
+            .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(
               if (canSubmit) colors.project.buttonGradient else SolidColor(colors.surfaceSoft),
             )
             .clickable(enabled = canSubmit, role = Role.Button) {
               onAction(ChatAction.SendMessage)
-            }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            },
           contentAlignment = Alignment.Center,
         ) {
-          Text(
-            text = stringResource(R.string.chat_send_button),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = if (canSubmit) Color.White else colors.textSubtle,
-            maxLines = 1,
+          Icon(
+            painter = painterResource(R.drawable.ic_send),
+            contentDescription = stringResource(R.string.chat_send_button),
+            tint = if (canSubmit) Color.White else colors.textSubtle,
+            modifier = Modifier.size(20.dp),
           )
         }
       }
-        }
-      }
-    }
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AttachEntryBottomSheet(
-  entries: List<ChatReferencedEntryUi>,
-  selectedEntryId: String?,
-  onSelect: (ChatReferencedEntryUi) -> Unit,
-  onDismiss: () -> Unit,
-) {
-  val colors = CoShareTheme.colors
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    containerColor = colors.card,
-  ) {
-    CoShareInheritFontScale {
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .navigationBarsPadding()
-          .padding(horizontal = 16.dp)
-          .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-      ) {
-        Text(
-          text = stringResource(R.string.chat_attach_sheet_title),
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Bold,
-          color = colors.textPrimary,
-        )
-        Text(
-          text = stringResource(R.string.chat_attach_sheet_subtitle),
-          style = MaterialTheme.typography.bodySmall,
-          color = colors.textMuted,
-        )
-
-        if (entries.isEmpty()) {
-          Text(
-            text = stringResource(R.string.chat_attach_sheet_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textMuted,
-            modifier = Modifier.padding(vertical = 20.dp),
-          )
-        } else {
-          LazyColumn(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(280.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            items(entries, key = { it.id }) { entry ->
-              val isSelected = entry.id == selectedEntryId
-              Surface(
-                onClick = { onSelect(entry) },
-                shape = RoundedCornerShape(14.dp),
-                color = if (isSelected) colors.project.primarySoft else colors.surfaceSoft,
-                border = BorderStroke(
-                  width = 1.dp,
-                  color = if (isSelected) colors.project.primaryBorder else colors.surfaceBorder,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-              ) {
-                Row(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  verticalAlignment = Alignment.CenterVertically,
-                ) {
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                      text = entry.title,
-                      style = MaterialTheme.typography.bodyMedium,
-                      fontWeight = FontWeight.SemiBold,
-                      color = colors.textPrimary,
-                      maxLines = 2,
-                      overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                      text = entry.subtitle,
-                      style = MaterialTheme.typography.labelSmall,
-                      color = colors.textMuted,
-                      maxLines = 2,
-                      overflow = TextOverflow.Ellipsis,
-                    )
-                  }
-                  Spacer(modifier = Modifier.width(8.dp))
-                  Text(
-                    text = entry.amountText,
-                    style = MaterialTheme.typography.labelMedium.tabular(),
-                    fontWeight = FontWeight.Bold,
-                    color = if (entry.isPositive) colors.positive else colors.negative,
-                  )
-                }
-              }
-            }
-          }
         }
       }
     }
