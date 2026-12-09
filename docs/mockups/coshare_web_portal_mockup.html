@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoShare — Web Portal UI/UX Mockup</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar { scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .card-light {
+      background: #FFFFFF;
+      box-shadow: 0 2px 12px -2px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.055);
+    }
+    .card-dark {
+      background: #1A2030;
+      box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+    .scheme-transition {
+      transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+    }
+  </style>
+</head>
+<body class="antialiased m-0 p-0">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <script>
+    const PRESET_COLORS = [
+      { id: 'cyan',    name: 'Deep Cyan',    hex: '#0891B2' },
+      { id: 'indigo',  name: 'Royal Indigo', hex: '#4F46E5' },
+      { id: 'violet',  name: 'Plum Violet',  hex: '#7C3AED' },
+      { id: 'berry',   name: 'Berry Rose',   hex: '#DB2777' },
+      { id: 'coral',   name: 'Terracotta',   hex: '#EA580C' },
+      { id: 'amber',   name: 'Warm Gold',    hex: '#D97706' }
+    ];
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+    function shadeHex(hex, factor) {
+      const { r, g, b } = hexToRgb(hex);
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+      return `#${[clamp(r*factor), clamp(g*factor), clamp(b*factor)].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+    }
+    function mixWithWhite(hex, ratio) {
+      const { r, g, b } = hexToRgb(hex);
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+      return `#${[clamp(r+(255-r)*ratio), clamp(g+(255-g)*ratio), clamp(b+(255-b)*ratio)].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+    }
+    function buildScheme(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const darkBase = shadeHex(hex, 0.62);
+      const lightShift = mixWithWhite(hex, 0.18);
+      return {
+        primary: hex,
+        soft: `rgba(${r}, ${g}, ${b}, 0.10)`,
+        softDark: `rgba(${r}, ${g}, ${b}, 0.22)`,
+        textLight: shadeHex(hex, 0.72),
+        textDark: mixWithWhite(hex, 0.45),
+        gradient: `linear-gradient(135deg, ${darkBase} 0%, ${hex} 55%, ${lightShift} 100%)`,
+        btnGradient: `linear-gradient(135deg, ${hex} 0%, ${lightShift} 100%)`
+      };
+    }
+
+    let state = {
+      dark: false,
+      role: 'organizer', // 'organizer' | 'partner'
+      projectId: 'bogra',
+      page: 'projects', // 'projects' | 'summary' | 'ledger' | 'details' | 'create_project' | 'roles' | 'audit' | 'profile'
+      drawer: null, // null | 'entry_detail' | 'add_entry' | 'new_role' | 'create_project' | 'invite_preview'
+      chatOpen: false,
+      selectedEntryIdx: 0,
+      feedTime: 'month',
+      feedPerson: 'all',
+      feedType: 'all',
+      feedView: 'memo',
+      chatVariant: 'blended',
+      fontSize: 'md',
+      pushEnabled: true,
+      editingProfile: false,
+      profileName: '',
+      profileCountryCode: '+880',
+      profilePhone: '1711-000000',
+      profileBio: 'Agro & seasonal commodity partner',
+      selectedRbacRole: 'organizer',
+      customRoles: [
+        {
+          id: 'treasurer',
+          name: 'Treasurer',
+          desc: 'Custom role (Web RBAC) — manages rounds & vault payouts',
+          perms: ['entry:create:vault', 'entry:create:personal', 'entry:reverse:own', 'capital_call:manage', 'entry:distribute', 'chat:send', 'audit:view']
+        }
+      ],
+      newRoleName: 'Field Supervisor',
+      newRolePerms: ['entry:create:personal', 'chat:send', 'audit:view'],
+      entryType: 'expense',
+      funding: 'personal',
+      entryAmount: '2500',
+      entryNote: 'Bought 4 bags of urea fertilizer',
+      entryHasPhoto: false,
+      chatEmojiOpen: false,
+      chatDraft: '',
+      projectFormMode: 'create',
+      projectForm: {
+        name: '',
+        desc: '',
+        type: 'Shared Business',
+        currency: 'BDT (৳)',
+        splitRule: 'Pro-rata by Capital',
+        target: '',
+        end: '',
+        color: '#0891B2'
+      }
+    };
+
+    const PROJECTS = [
+      {
+        id: 'bogra', name: 'Bogra Agro Batch 01', color: '#0891B2', partners: 4, role: 'Organizer',
+        vault: '৳ 48,500', revenue: '৳ 32,000', expenses: '৳ 18,500', profit: '+৳ 13,500',
+        netShare: '৳ 26,400', target: '৳ 1,00,000', raised: '৳ 78,500', pct: 78.5, end: '30 Apr 2027',
+        inviteCode: 'BGR-2026-X9',
+        roundName: 'Feed & Fertilizer Call', roundCollected: '৳ 13,000 / 20,000', roundPct: 65, roundDue: '৳ 3,500',
+        desc: 'Seasonal fish & paddy venture with 4 partners. Capital pooled equally with collection rounds for feed and fuel.',
+        roster: [
+          { ini: 'TR', name: 'Tanvir Rahman', email: 'tanvir@gmail.com', role: 'Organizer', joined: '12 Nov 2026', cap: '৳ 21,500', pct: '27.5%', prof: '৳ 3,712', owed: '৳ 1,200', held: '৳ 0', net: '৳ 26,412', gap: 'Ahead +৳ 1,500', gapCls: 'text-sky-600 bg-sky-500/12', col: '#0891B2' },
+          { ini: 'RU', name: 'Rahim Uddin',   email: 'rahim@gmail.com',  role: 'Partner',   joined: '12 Nov 2026', cap: '৳ 20,000', pct: '25.5%', prof: '৳ 3,442', owed: '৳ 1,900', held: '৳ 0', net: '৳ 25,342', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#4F46E5' },
+          { ini: 'KM', name: 'Karim Mia',     email: 'karim@gmail.com',  role: 'Partner',   joined: '13 Nov 2026', cap: '৳ 18,500', pct: '23.5%', prof: '৳ 3,173', owed: '৳ 0',     held: '৳ 4,000', net: '৳ 17,673', gap: 'Behind -৳ 1,500', gapCls: 'text-amber-600 bg-amber-500/12', col: '#D97706' },
+          { ini: 'SH', name: 'Sajidul Haque', email: 'sajid@gmail.com',  role: 'Partner',   joined: '14 Nov 2026', cap: '৳ 18,500', pct: '23.5%', prof: '৳ 3,173', owed: '৳ 0',     held: '৳ 0', net: '৳ 21,673', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0D9488' }
+        ],
+        ledger: [
+          { id: 'JE-108', date: '05 Dec 2026', time: 'month', title: 'Put Money In · Round #2', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'deposit', amtNum: 4000, amt: '+৳ 4,000', tone: 'scheme', photo: true, voided: false, note: 'Paid Round #2 contribution into shared vault.' },
+          { id: 'JE-107', date: '04 Dec 2026', time: 'month', title: 'Urea Fertilizer (4 bags)', who: 'Rahim Uddin', tag: 'My Own Pocket', type: 'expense', amtNum: -1200, amt: '-৳ 1,200', tone: 'neg', photo: true, voided: false, note: 'Bought 4 bags of urea from Bogra Bazar agro store.' },
+          { id: 'JE-106', date: '04 Dec 2026', time: 'month', title: 'Harvest Batch A Sale', who: 'Karim Mia', tag: 'Held by Partner', type: 'income', amtNum: 12000, amt: '+৳ 12,000', tone: 'pos', photo: false, voided: false, note: 'Sold 60 kg rohu fish; holding cash until Friday handover.' },
+          { id: 'JE-105', date: '03 Dec 2026', time: 'month', title: 'Fish Feed (200 kg)', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', amtNum: -6400, amt: '-৳ 6,400', tone: 'neg', photo: true, voided: false, note: 'Monthly feed delivery from supplier.' }
+        ]
+      },
+      {
+        id: 'dhaka', name: 'Dhaka Cold Storage', color: '#4F46E5', partners: 6, role: 'Partner',
+        vault: '৳ 1,12,000', revenue: '৳ 84,000', expenses: '৳ 38,000', profit: '+৳ 46,000',
+        netShare: '৳ 31,000', target: '৳ 2,00,000', raised: '৳ 1,50,000', pct: 75.0, end: '15 Aug 2027',
+        inviteCode: 'DHK-2026-C4',
+        roundName: 'Compressor Maintenance Call', roundCollected: '৳ 24,000 / 30,000', roundPct: 80, roundDue: '৳ 1,000',
+        desc: 'Shared cold-storage unit in Savar for seasonal produce preservation and wholesale distribution.',
+        roster: [
+          { ini: 'AR', name: 'Ariful Islam',   email: 'ariful@gmail.com', role: 'Organizer', joined: '01 Oct 2026', cap: '৳ 60,000', pct: '40.0%', prof: '৳ 18,400', owed: '৳ 0', held: '৳ 0', net: '৳ 78,400', gap: 'Ahead +৳ 10,000', gapCls: 'text-sky-600 bg-sky-500/12', col: '#4F46E5' },
+          { ini: 'TR', name: 'Tanvir Rahman',  email: 'tanvir@gmail.com', role: 'Partner',   joined: '02 Oct 2026', cap: '৳ 50,000', pct: '33.3%', prof: '৳ 15,318', owed: '৳ 2,000', held: '৳ 0', net: '৳ 67,318', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0891B2' },
+          { ini: 'MH', name: 'Mahmudul Hasan', email: 'mahmud@gmail.com', role: 'Partner',   joined: '03 Oct 2026', cap: '৳ 40,000', pct: '26.7%', prof: '৳ 12,282', owed: '৳ 0', held: '৳ 5,000', net: '৳ 47,282', gap: 'Behind -৳ 10,000', gapCls: 'text-amber-600 bg-amber-500/12', col: '#DB2777' }
+        ],
+        ledger: [
+          { id: 'JE-214', date: '05 Dec 2026', time: 'month', title: 'Chamber B Rent Income', who: 'Ariful Islam', tag: 'Project Cash', type: 'income', amtNum: 42000, amt: '+৳ 42,000', tone: 'pos', photo: true, voided: false, note: 'Monthly cold storage rent from Savar traders.' },
+          { id: 'JE-212', date: '02 Dec 2026', time: 'month', title: 'Electricity Bill (DESCO)', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', amtNum: -18500, amt: '-৳ 18,500', tone: 'neg', photo: true, voided: false, note: 'November industrial power bill.' },
+          { id: 'JE-210', date: '29 Nov 2026', time: 'all', title: 'Coolant Refill', who: 'Mahmudul Hasan', tag: 'My Own Pocket', type: 'expense', amtNum: -4500, amt: '-৳ 4,500', tone: 'neg', photo: false, voided: false, note: 'Emergency coolant top-up.' }
+        ]
+      },
+      {
+        id: 'mango', name: 'Mango Season 2026', color: '#D97706', partners: 3, role: 'Organizer',
+        vault: '৳ 32,000', revenue: '৳ 18,000', expenses: '৳ 9,500', profit: '+৳ 8,500',
+        netShare: '৳ 12,000', target: '৳ 60,000', raised: '৳ 36,000', pct: 60.0, end: '30 Jun 2027',
+        inviteCode: 'MNG-2026-R2',
+        roundName: 'Orchard Spray & Care Call', roundCollected: '৳ 9,000 / 15,000', roundPct: 60, roundDue: '৳ 2,000',
+        desc: 'Rajshahi orchard lease & seasonal mango trading batch with 3 partners.',
+        roster: [
+          { ini: 'TR', name: 'Tanvir Rahman', email: 'tanvir@gmail.com', role: 'Organizer', joined: '20 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,833', owed: '৳ 0', held: '৳ 0', net: '৳ 14,833', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#D97706' },
+          { ini: 'FA', name: 'Farhan Ahmed',  email: 'farhan@gmail.com', role: 'Partner',   joined: '21 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,833', owed: '৳ 500', held: '৳ 0', net: '৳ 15,333', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#7C3AED' },
+          { ini: 'KM', name: 'Karim Mia',     email: 'karim@gmail.com',  role: 'Partner',   joined: '22 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,834', owed: '৳ 0', held: '৳ 0', net: '৳ 14,834', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0891B2' }
+        ],
+        ledger: [
+          { id: 'JE-305', date: '04 Dec 2026', time: 'month', title: 'Orchard Advance Lease', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', amtNum: -9500, amt: '-৳ 9,500', tone: 'neg', photo: true, voided: false, note: 'First installment for 40 mango trees in Chapainawabganj.' },
+          { id: 'JE-302', date: '25 Nov 2026', time: 'all', title: 'Partner Pool Deposit', who: 'Farhan Ahmed', tag: 'Project Cash', type: 'deposit', amtNum: 12000, amt: '+৳ 12,000', tone: 'scheme', photo: false, voided: false, note: 'Initial mango batch share.' }
+        ]
+      }
+    ];
+
+    const ALL_PERMS = [
+      { key: 'entry:create:vault',    label: 'Post Project Cash Entries' },
+      { key: 'entry:create:personal', label: 'Post Pocket & Held Cash Entries' },
+      { key: 'entry:reverse:own',     label: 'Edit / Void Own Entries' },
+      { key: 'chat:send',             label: 'Project Chat' },
+      { key: 'audit:view',            label: 'View Audit Log' },
+      { key: 'member:invite',         label: 'Invite & Approve Partners' },
+      { key: 'capital_call:manage',   label: 'Create / Close Collection Rounds' },
+      { key: 'entry:distribute',      label: 'Share Profit from Vault' },
+      { key: 'entry:reverse:any',     label: 'Edit / Void Any Partner’s Entry' },
+      { key: 'role:manage',           label: 'Create & Edit Custom Roles' },
+      { key: 'project:update',        label: 'Edit Project Details & Archive' }
+    ];
+
+    const LEDGER_ROWS = [
+      { id: 'JE-108', date: '05 Dec 2026', time: 'month', title: 'Put Money In · Round #2', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'deposit', amtNum: 4000, amt: '+৳ 4,000', tone: 'scheme', photo: true, voided: false, note: 'Paid Round #2 contribution into shared vault.' },
+      { id: 'JE-107', date: '04 Dec 2026', time: 'month', title: 'Urea Fertilizer (4 bags)', who: 'Rahim Uddin', tag: 'My Own Pocket', type: 'expense', amtNum: -1200, amt: '-৳ 1,200', tone: 'neg', photo: true, voided: false, note: 'Bought 4 bags of urea from Bogra Bazar agro store.' },
+      { id: 'JE-106', date: '04 Dec 2026', time: 'month', title: 'Harvest Batch A Sale', who: 'Karim Mia', tag: 'Held by Partner', type: 'income', amtNum: 12000, amt: '+৳ 12,000', tone: 'pos', photo: false, voided: false, note: 'Sold 60 kg rohu fish; holding cash until Friday handover.' },
+      { id: 'JE-105', date: '03 Dec 2026', time: 'month', title: 'Fish Feed (200 kg)', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', amtNum: -6400, amt: '-৳ 6,400', tone: 'neg', photo: true, voided: false, note: 'Monthly feed delivery from supplier.' },
+      { id: 'JE-104', date: '02 Dec 2026', time: 'month', title: 'Gave Cash to Pool', who: 'Karim Mia', tag: 'Handover', type: 'settlement', amtNum: 0, amt: '৳ 8,000', tone: 'muted', photo: false, voided: false, note: 'Handed over prior week sales cash to vault.' },
+      { id: 'JE-103', date: '01 Dec 2026', time: 'month', title: 'Diesel Fuel (Duplicate)', who: 'Rahim Uddin', tag: 'Voided', type: 'expense', amtNum: 0, amt: '-৳ 800', tone: 'void', photo: false, voided: true, note: 'Reversed: duplicate entry.' },
+      { id: 'JE-102', date: '28 Nov 2026', time: 'all', title: 'Initial Capital Pool', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'deposit', amtNum: 15000, amt: '+৳ 15,000', tone: 'scheme', photo: false, voided: false, note: 'Opening capital deposit.' }
+    ];
+
+    function logoSvg(cls = 'w-5 h-5') {
+      return `
+        <svg class="${cls}" viewBox="0 0 32 32" fill="none">
+          <path d="M7.5 14L13.5 9.5L17.5 12L24 6.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 6.2H24.3V10.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5.5 19.5L10 17.5L14.2 21C15.2 21.8 16.8 21.8 17.8 21L22 17.5L26.5 19.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.5 22.5L13.5 25.5C15 26.5 17 26.5 18.5 25.5L22.5 22.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
+    function th() {
+      const d = state.dark;
+      return {
+        bg: d ? 'bg-[#121622] text-slate-200' : 'bg-[#F6F7FB] text-slate-900',
+        sidebar: d ? 'bg-[#151A28] border-white/[0.06]' : 'bg-white border-slate-200/80',
+        header: d ? 'bg-[#171C2B]/92 backdrop-blur-md border-white/[0.06]' : 'bg-white/90 backdrop-blur-md border-slate-200/70',
+        card: d ? 'card-dark' : 'card-light',
+        surfaceSoft: d ? 'bg-[#22293C] border-white/[0.06]' : 'bg-slate-100/80 border-slate-200/70',
+        divider: d ? 'border-white/[0.06]' : 'border-slate-100',
+        divide: d ? 'divide-white/[0.06]' : 'divide-slate-100',
+        muted: d ? 'text-slate-400' : 'text-slate-500',
+        subtle: d ? 'text-slate-500' : 'text-slate-400',
+        input: d ? 'bg-[#1E2536] border-white/[0.08] text-slate-200' : 'bg-white border-slate-200 text-slate-900',
+        pillBtn: d ? 'bg-[#1E2536] border-white/[0.08] text-slate-200 hover:bg-[#252D42]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50',
+        hover: d ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50',
+        brandGrad: 'linear-gradient(135deg, #7C3AED 0%, #A855F7 100%)',
+        primaryBtn: 'bg-gradient-to-r from-violet-600 to-purple-500 text-white hover:opacity-95 shadow-xs'
+      };
+    }
+
+    function curProj() { return PROJECTS.find(p => p.id === state.projectId) || PROJECTS[0]; }
+    function curScheme() { return buildScheme(curProj().color); }
+
+    function openCreateProject() {
+      state.projectFormMode = 'create';
+      state.projectForm = {
+        name: '',
+        desc: '',
+        type: 'Shared Business',
+        currency: 'BDT (৳)',
+        splitRule: 'Pro-rata by Capital',
+        target: '',
+        end: '',
+        color: '#0891B2'
+      };
+      state.page = 'create_project';
+      render();
+    }
+
+    function openEditProject() {
+      const p = curProj();
+      state.projectFormMode = 'edit';
+      state.projectForm = {
+        name: p.name || '',
+        desc: p.desc || '',
+        type: 'Shared Business',
+        currency: 'BDT (৳)',
+        splitRule: 'Pro-rata by Capital',
+        target: p.target || '',
+        end: p.end || '',
+        color: p.color || '#0891B2'
+      };
+      state.page = 'create_project';
+      render();
+    }
+
+    function saveProjectForm() {
+      const f = state.projectForm;
+      if (state.projectFormMode === 'edit') {
+        const p = curProj();
+        if (f.name.trim()) p.name = f.name.trim();
+        p.desc = f.desc.trim();
+        p.target = f.target.trim() || 'Not set';
+        p.end = f.end.trim() || 'Ongoing';
+        p.color = f.color || p.color;
+        state.page = 'details';
+        render();
+        return;
+      }
+
+      const cleanName = f.name.trim() || 'Untitled Project';
+      const newId = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.floor(100 + Math.random() * 900);
+      const codePrefix = cleanName.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'PRJ';
+      const organizerName = state.profileName || 'Tanvir Rahman';
+      const ini = organizerName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'TR';
+
+      PROJECTS.unshift({
+        id: newId,
+        name: cleanName,
+        color: f.color || '#0891B2',
+        partners: 1,
+        role: 'Organizer',
+        vault: '৳ 0',
+        revenue: '৳ 0',
+        expenses: '৳ 0',
+        profit: '৳ 0',
+        netShare: '৳ 0',
+        target: f.target.trim() || 'Not set',
+        raised: '৳ 0',
+        pct: 0,
+        end: f.end.trim() || 'Ongoing',
+        inviteCode: `${codePrefix}-2026-N1`,
+        roundName: 'Initial Capital Pool',
+        roundCollected: '৳ 0 / 0',
+        roundPct: 0,
+        roundDue: '৳ 0',
+        desc: f.desc.trim() || 'New shared business project.',
+        roster: [
+          { ini, name: organizerName, email: 'tanvir@gmail.com', role: 'Organizer', joined: '06 Dec 2026', cap: '৳ 0', pct: '100%', prof: '৳ 0', owed: '৳ 0', held: '৳ 0', net: '৳ 0', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: f.color || '#0891B2' }
+        ],
+        ledger: []
+      });
+      state.projectId = newId;
+      state.page = 'details';
+      render();
+    }
+    function sSoft(s) { return state.dark ? s.softDark : s.soft; }
+    function sText(s) { return state.dark ? s.textDark : s.textLight; }
+
+    function renderAllProjects(c) {
+      const isOrg = state.role === 'organizer';
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-xl font-bold tracking-tight">All Projects</h3>
+              <p class="text-xs ${c.muted}">Manage your shared businesses, review pending invites, or start a new project.</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button class="px-4 py-2.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Join via Code</button>
+              <button onclick="openCreateProject();" class="px-4 py-2.5 rounded-xl ${c.primaryBtn} text-xs font-semibold">+ New Project</button>
+            </div>
+          </div>
+
+          <!-- Attention-Needed Pending Invite Banner (Above Total Net Position) -->
+          <div onclick="state.drawer='invite_preview'; render();" class="cursor-pointer rounded-2xl p-4 border-2 border-violet-500/45 ${state.dark ? 'bg-violet-950/30' : 'bg-violet-50/80'} flex flex-wrap items-center justify-between gap-4 transition hover:shadow-md">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-600 animate-pulse shrink-0"></span>
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-violet-600">Action Needed · In-App Project Invite</span>
+                <p class="text-sm font-bold mt-0.5">Gazipur Dairy Pool <span class="font-normal ${c.muted}">· Invited by Rahim Uddin · 5 partners · BDT</span></p>
+              </div>
+            </div>
+            <button class="px-4 py-2 rounded-xl ${c.primaryBtn} text-xs font-semibold shrink-0">Review Invite</button>
+          </div>
+
+          <!-- Portfolio Net Position Strip -->
+          <div class="${c.card} rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p class="text-xs ${c.muted} font-semibold uppercase tracking-wider">Total Net Position Across Projects</p>
+              <p class="text-2xl font-bold tabular-nums tracking-tight mt-1">${isOrg ? '৳ 69,400' : '৳ 54,500'}</p>
+            </div>
+            <div class="flex items-center gap-6 text-xs">
+              <div><p class="${c.muted}">Active Projects</p><p class="text-sm font-bold mt-0.5">${PROJECTS.length}</p></div>
+              <div><p class="${c.muted}">Overall Return</p><p class="text-sm font-bold text-sky-500 mt-0.5">+14.2%</p></div>
+            </div>
+          </div>
+
+          <!-- Full-Screen Project Cards Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            ${PROJECTS.map(pr => {
+              const ps = buildScheme(pr.color);
+              return `
+                <div onclick="state.projectId='${pr.id}'; state.page='summary'; render();" class="cursor-pointer ${c.card} rounded-2xl overflow-hidden flex flex-col justify-between transition hover:scale-[1.01] hover:shadow-md">
+                  <div>
+                    <div class="h-24 p-4 text-white flex flex-col justify-between" style="background:${ps.gradient}">
+                      <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20">${pr.role}</span>
+                        <span class="font-mono text-xs text-white/80">${pr.inviteCode}</span>
+                      </div>
+                      <h4 class="text-base font-bold truncate">${pr.name}</h4>
+                    </div>
+                    <div class="p-5 space-y-4 text-xs">
+                      <p class="${c.muted} line-clamp-2 leading-relaxed">${pr.desc}</p>
+                      <div class="grid grid-cols-2 gap-3 pt-2 border-t ${c.divider} tabular-nums">
+                        <div><p class="${c.subtle}">Vault Balance</p><p class="text-sm font-bold mt-0.5">${pr.vault}</p></div>
+                        <div class="text-right"><p class="${c.subtle}">Your Net Share</p><p class="text-sm font-bold mt-0.5" style="color:${sText(ps)}">${pr.netShare}</p></div>
+                      </div>
+                      <div class="space-y-1.5">
+                        <div class="flex justify-between ${c.muted} tabular-nums"><span>Goal: ${pr.raised} / ${pr.target}</span><span>${pr.pct}%</span></div>
+                        <div class="w-full h-1.5 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
+                          <div class="h-full rounded-full" style="width:${pr.pct}%; background:${ps.btnGradient}"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="px-5 py-3 border-t ${c.divider} flex items-center justify-between text-xs">
+                    <span class="${c.muted}">${pr.partners} partners · Click to open</span>
+                    <button onclick="event.stopPropagation(); state.projectId='${pr.id}'; state.page='details'; render();" class="font-semibold hover:underline" style="color:${sText(ps)}">Details →</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSummary(c, p, s) {
+      const isOrg = state.role === 'organizer';
+      return `
+        <div class="space-y-6">
+          <!-- Top KPI Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="rounded-2xl p-5 text-white shadow-md relative overflow-hidden scheme-transition" style="background:${s.gradient}">
+              <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10"></div>
+              <p class="text-xs text-white/80 font-semibold uppercase tracking-wider">Project Cash Vault</p>
+              <p class="text-2xl font-bold tabular-nums mt-1.5">${p.vault}</p>
+              <p class="text-xs text-white/80 mt-2">Healthy · ${p.partners} active partners</p>
+            </div>
+            <div class="${c.card} rounded-2xl p-5">
+              <p class="text-xs ${c.muted} font-semibold uppercase tracking-wider">Total Sales / Revenue</p>
+              <p class="text-2xl font-bold tabular-nums mt-1.5 text-sky-500">${p.revenue}</p>
+              <p class="text-xs ${c.muted} mt-2">Sales revenue logged</p>
+            </div>
+            <div class="${c.card} rounded-2xl p-5">
+              <p class="text-xs ${c.muted} font-semibold uppercase tracking-wider">Total Expenses</p>
+              <p class="text-2xl font-bold tabular-nums mt-1.5 text-rose-500">${p.expenses}</p>
+              <p class="text-xs ${c.muted} mt-2">Operational spend</p>
+            </div>
+            <div class="${c.card} rounded-2xl p-5">
+              <p class="text-xs ${c.muted} font-semibold uppercase tracking-wider">Net Profit</p>
+              <p class="text-2xl font-bold tabular-nums mt-1.5" style="color:${sText(s)}">${p.profit}</p>
+              <p class="text-xs ${c.muted} mt-2">Split rule: Pro-rata by capital</p>
+            </div>
+          </div>
+
+          <!-- Capital Goal + Active Collection Round -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="${c.card} rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-semibold uppercase tracking-wider ${c.muted}">Financial Plan · Capital Goal</span>
+                  <h3 class="text-sm font-bold mt-0.5">${p.raised} raised of ${p.target}</h3>
+                </div>
+                <span class="text-sm font-bold tabular-nums" style="color:${sText(s)}">${p.pct}%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
+                <div class="h-full rounded-full" style="width:${p.pct}%; background:${s.btnGradient}"></div>
+              </div>
+              <div class="flex justify-between text-xs ${c.muted}">
+                <span>Project Type: Shared Business</span>
+                <span>Target End: ${p.end}</span>
+              </div>
+            </div>
+
+            <div class="${c.card} rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-semibold uppercase tracking-wider" style="color:${sText(s)}">Active Collection Round</span>
+                  <h3 class="text-sm font-bold mt-0.5">${p.roundName}</h3>
+                </div>
+                <button onclick="state.entryType='deposit'; state.drawer='add_entry'; render();" class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">Pay Due</button>
+              </div>
+              <div class="w-full h-2.5 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
+                <div class="h-full rounded-full" style="width:${p.roundPct}%; background:${s.btnGradient}"></div>
+              </div>
+              <div class="flex justify-between text-xs ${c.muted} tabular-nums">
+                <span>Collected: ${p.roundCollected}</span>
+                <span>Your due: ${p.roundDue}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Partner Net Positions & Ahead/Behind Table -->
+          <div class="${c.card} rounded-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b ${c.divider} flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold">Partner Positions &amp; Capital Balancing</h3>
+                <p class="text-xs ${c.muted}">Live double-entry computation · Net Position = Capital + Profit Share − Drawings + Owed − Held</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="state.entryType='settlement'; state.drawer='add_entry'; render();" class="px-3 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Record Settlement</button>
+                ${isOrg ? `<button onclick="state.entryType='profit'; state.drawer='add_entry'; render();" class="px-3 py-1.5 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">Share Profit</button>` : ''}
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="${c.muted} border-b ${c.divider} uppercase tracking-wider">
+                  <tr>
+                    <th class="px-5 py-3 font-semibold">Partner</th>
+                    <th class="px-4 py-3 font-semibold text-right">Capital</th>
+                    <th class="px-4 py-3 font-semibold text-right">Share %</th>
+                    <th class="px-4 py-3 font-semibold text-right">Profit Share</th>
+                    <th class="px-4 py-3 font-semibold text-right">Owed Back</th>
+                    <th class="px-4 py-3 font-semibold text-right">Cash Held</th>
+                    <th class="px-4 py-3 font-semibold text-right">Net Position</th>
+                    <th class="px-5 py-3 font-semibold text-right">Ahead / Behind</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y ${c.divide} tabular-nums">
+                  ${p.roster.map(r => `
+                    <tr class="${c.hover}">
+                      <td class="px-5 py-3.5 font-semibold">
+                        ${r.name}
+                        ${r.role === 'Organizer' ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-xs" style="background:${sSoft(s)}; color:${sText(s)}">Organizer</span>` : ''}
+                      </td>
+                      <td class="px-4 py-3.5 text-right font-medium">${r.cap}</td>
+                      <td class="px-4 py-3.5 text-right ${c.muted}">${r.pct}</td>
+                      <td class="px-4 py-3.5 text-right">${r.prof}</td>
+                      <td class="px-4 py-3.5 text-right">${r.owed}</td>
+                      <td class="px-4 py-3.5 text-right">${r.held}</td>
+                      <td class="px-4 py-3.5 text-right font-bold">${r.net}</td>
+                      <td class="px-5 py-3.5 text-right"><span class="px-2.5 py-0.5 rounded-full font-semibold ${r.gapCls}">${r.gap}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLedger(c, p, s) {
+      const baseRows = p.ledger || [];
+      const rows = baseRows.filter(r => {
+        if (state.feedTime === 'month' && r.time === 'all') return false;
+        if (state.feedPerson !== 'all' && !r.who.toLowerCase().includes(state.feedPerson)) return false;
+        if (state.feedType !== 'all' && r.type !== state.feedType) return false;
+        return true;
+      });
+      const totalIn = rows.filter(r => !r.voided && r.amtNum > 0).reduce((a, b) => a + b.amtNum, 0);
+      const totalOut = rows.filter(r => !r.voided && r.amtNum < 0).reduce((a, b) => a + Math.abs(b.amtNum), 0);
+
+      return `
+        <div class="space-y-4">
+          <!-- Filter Bar + Filtered Subtotal -->
+          <div class="${c.card} rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <select onchange="state.feedTime=this.value; render();" class="px-3 py-2 rounded-xl border ${c.input} font-semibold outline-none">
+                <option value="month" ${state.feedTime==='month'?'selected':''}>This Month (Dec)</option>
+                <option value="all" ${state.feedTime==='all'?'selected':''}>All Time</option>
+              </select>
+              <select onchange="state.feedPerson=this.value; render();" class="px-3 py-2 rounded-xl border ${c.input} font-semibold outline-none">
+                <option value="all" ${state.feedPerson==='all'?'selected':''}>Everyone</option>
+                <option value="tanvir" ${state.feedPerson==='tanvir'?'selected':''}>Tanvir Rahman</option>
+                <option value="rahim" ${state.feedPerson==='rahim'?'selected':''}>Rahim Uddin</option>
+                <option value="karim" ${state.feedPerson==='karim'?'selected':''}>Karim Mia</option>
+              </select>
+              <select onchange="state.feedType=this.value; render();" class="px-3 py-2 rounded-xl border ${c.input} font-semibold outline-none">
+                <option value="all" ${state.feedType==='all'?'selected':''}>All Types</option>
+                <option value="deposit" ${state.feedType==='deposit'?'selected':''}>Deposits</option>
+                <option value="expense" ${state.feedType==='expense'?'selected':''}>Expenses</option>
+                <option value="income" ${state.feedType==='income'?'selected':''}>Sales</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-bold tabular-nums">
+              <span class="${c.muted}">${rows.length} entries</span>
+              <span style="color:${sText(s)}">In: ৳ ${totalIn.toLocaleString()}</span>
+              <span class="text-rose-500">Out: ৳ ${totalOut.toLocaleString()}</span>
+            </div>
+          </div>
+
+          <!-- Desktop Memo Register Table -->
+          <div class="${c.card} rounded-2xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="${c.muted} border-b ${c.divider} uppercase tracking-wider">
+                  <tr>
+                    <th class="px-5 py-3 font-semibold">ID / Date</th>
+                    <th class="px-4 py-3 font-semibold">Memo / Description</th>
+                    <th class="px-4 py-3 font-semibold">Partner</th>
+                    <th class="px-4 py-3 font-semibold">Source / Custody</th>
+                    <th class="px-4 py-3 font-semibold text-center">Receipt</th>
+                    <th class="px-5 py-3 font-semibold text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y ${c.divide}">
+                  ${rows.map((r, idx) => `
+                    <tr onclick="state.selectedEntryIdx=${idx}; state.drawer='entry_detail'; render();" class="cursor-pointer ${c.hover} transition ${r.voided ? 'opacity-55' : ''}">
+                      <td class="px-5 py-3.5 whitespace-nowrap">
+                        <span class="font-mono font-semibold">${r.id}</span>
+                        <span class="block ${c.muted}">${r.date}</span>
+                      </td>
+                      <td class="px-4 py-3.5 font-semibold ${r.voided ? 'line-through' : ''}">${r.title}</td>
+                      <td class="px-4 py-3.5">${r.who}</td>
+                      <td class="px-4 py-3.5">
+                        <span class="px-2.5 py-0.5 rounded-full font-semibold ${c.surfaceSoft} border">${r.tag}</span>
+                      </td>
+                      <td class="px-4 py-3.5 text-center">${r.photo ? `<span class="font-semibold" style="color:${sText(s)}">Photo ✓</span>` : `<span class="${c.subtle}">—</span>`}</td>
+                      <td class="px-5 py-3.5 text-right font-bold tabular-nums ${r.voided ? 'line-through' : ''} ${r.tone==='neg' ? 'text-rose-500' : r.tone==='pos' ? 'text-sky-500' : ''}" style="${r.tone==='scheme' ? `color:${sText(s)}` : ''}">${r.amt}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProjectDetails(c, p, s) {
+      const isOrg = state.role === 'organizer';
+      return `
+        <div class="space-y-6">
+          <!-- Cover & Financial Plan -->
+          <div class="${c.card} rounded-2xl overflow-hidden">
+            <div class="h-32 p-6 text-white flex items-end justify-between" style="background:${s.gradient}">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20">Shared Business · Active</span>
+                <h3 class="text-xl font-bold mt-1.5">${p.name}</h3>
+              </div>
+              ${isOrg ? `<button onclick="openEditProject();" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-semibold backdrop-blur-xs">Edit Project</button>` : ''}
+            </div>
+            <div class="p-6 grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+              <div class="md:col-span-2">
+                <p class="${c.muted} font-semibold uppercase tracking-wider mb-1">Description</p>
+                <p class="leading-relaxed">${p.desc}</p>
+              </div>
+              <div>
+                <p class="${c.muted} font-semibold uppercase tracking-wider mb-1">Target Capital</p>
+                <p class="text-sm font-bold tabular-nums">${p.target}</p>
+                <p class="${c.muted} mt-0.5">Split: Pro-rata</p>
+              </div>
+              <div>
+                <p class="${c.muted} font-semibold uppercase tracking-wider mb-1">Target End Date</p>
+                <p class="text-sm font-bold">${p.end}</p>
+                <p class="${c.muted} mt-0.5">Currency: BDT (৳)</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Partners Roster + Pending Requests -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 ${c.card} rounded-2xl overflow-hidden">
+              <div class="px-5 py-4 border-b ${c.divider} flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold">Partners (${p.roster.length} Active)</h3>
+                  <p class="text-xs ${c.muted}">Invite Code: <code class="font-mono font-semibold">${p.inviteCode}</code></p>
+                </div>
+                ${isOrg ? `
+                  <div class="flex gap-2">
+                    <button class="px-3 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Copy Link</button>
+                    <button class="px-3 py-1.5 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">In-App Invite</button>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="divide-y ${c.divide} text-xs">
+                ${p.roster.map(pt => `
+                  <div class="px-5 py-3.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      <span class="w-9 h-9 rounded-full text-white font-bold flex items-center justify-center shrink-0" style="background:${pt.col}">${pt.ini}</span>
+                      <div>
+                        <p class="font-bold">${pt.name} <span class="ml-1.5 px-2 py-0.5 rounded-full font-semibold" style="background:${pt.role==='Organizer' ? sSoft(s) : ''}; color:${pt.role==='Organizer' ? sText(s) : ''}">${pt.role}</span></p>
+                        <p class="${c.muted}">${pt.email} · Joined ${pt.joined}</p>
+                      </div>
+                    </div>
+                    <span class="font-bold tabular-nums">${pt.cap}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="${c.card} rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold">Pending Join Requests</h3>
+                <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 text-xs font-bold">1</span>
+              </div>
+              <div class="p-3.5 rounded-xl border ${c.surfaceSoft} space-y-3 text-xs">
+                <div>
+                  <p class="font-bold">Nabil Hasan</p>
+                  <p class="${c.muted}">nabil@gmail.com · via invite link</p>
+                </div>
+                ${isOrg ? `
+                  <div class="flex gap-2">
+                    <button class="flex-1 py-2 rounded-xl border ${c.pillBtn} font-semibold">Decline</button>
+                    <button class="flex-1 py-2 rounded-xl text-white font-semibold" style="background:${s.btnGradient}">Approve</button>
+                  </div>
+                ` : `<p class="${c.subtle}">Waiting for Organizer approval</p>`}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRolesAndPermissions(c, s) {
+      const isOrg = state.role === 'organizer';
+      const roles = [
+        { id: 'organizer', name: 'Organizer', desc: 'System default — full governance & ledger access', perms: ALL_PERMS.map(p => p.key) },
+        { id: 'partner',   name: 'Partner',   desc: 'System default — full day-to-day ledger & chat', perms: ['entry:create:vault', 'entry:create:personal', 'entry:reverse:own', 'chat:send', 'audit:view'] },
+        ...state.customRoles
+      ];
+      const activeRole = roles.find(r => r.id === state.selectedRbacRole) || roles[0];
+
+      return `
+        <div class="${c.card} rounded-2xl p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold">Roles &amp; Permissions (Dynamic RBAC)</h3>
+              <p class="text-xs ${c.muted}">Custom roles created on the Web Portal sync live to the Android app via <code class="font-mono">my_permissions</code>.</p>
+            </div>
+            ${isOrg ? `<button onclick="state.drawer='new_role'; render();" class="px-4 py-2 rounded-xl ${c.primaryBtn} text-xs font-semibold">+ Create Custom Role</button>` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="space-y-2">
+              ${roles.map(r => {
+                const sel = r.id === activeRole.id;
+                return `
+                  <button onclick="state.selectedRbacRole='${r.id}'; render();" class="w-full p-3.5 rounded-xl border text-left transition ${sel ? 'border-violet-500 bg-violet-500/10' : `${c.surfaceSoft}`}">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="font-bold ${sel ? 'text-violet-500' : ''}">${r.name}</span>
+                      <span class="${c.muted}">${r.perms.length} perms</span>
+                    </div>
+                    <p class="text-xs ${c.muted} mt-1">${r.desc}</p>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="md:col-span-2 rounded-xl border ${c.surfaceSoft} divide-y ${c.divide}">
+              ${ALL_PERMS.map(pm => {
+                const has = activeRole.perms.includes(pm.key);
+                return `
+                  <div class="px-4 py-3 flex items-center justify-between gap-3 text-xs">
+                    <div>
+                      <p class="font-semibold">${pm.label}</p>
+                      <p class="font-mono ${c.subtle}">${pm.key}</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full font-semibold ${has ? 'bg-violet-500/15 text-violet-500' : `${c.muted} opacity-60`}">
+                      ${has ? 'Allowed' : 'Restricted'}
+                    </span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCreateEditProject(c, p, s) {
+      const isEdit = state.projectFormMode === 'edit';
+      const f = state.projectForm;
+      const fs = buildScheme(f.color || '#0891B2');
+      const esc = (str) => String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const previewTitle = f.name.trim() || (isEdit ? p.name : 'Untitled Project');
+
+      return `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-bold tracking-tight">${isEdit ? 'Edit Project' : 'New Project'}</h3>
+              <p class="text-xs ${c.muted}">${isEdit ? `Update cover photo, details, optional financial plan, and color theme for ${esc(p.name)}.` : 'Configure cover photo, project details, optional financial plan, and color theme.'}</p>
+            </div>
+            <button onclick="state.page='${isEdit ? 'details' : 'projects'}'; render();" class="px-3.5 py-2 rounded-xl border ${c.pillBtn} text-xs font-semibold">${isEdit ? 'Back to Details' : 'Back to Projects'}</button>
+          </div>
+
+          <!-- Full-Width Cover Photo Banner -->
+          <div class="${c.card} rounded-2xl overflow-hidden">
+            <div class="h-44 w-full relative overflow-hidden">
+              <svg class="w-full h-full object-cover" viewBox="0 0 1200 220" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="webCoverGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="${fs.primary}"/>
+                    <stop offset="60%" stop-color="#0F172A" stop-opacity="0.88"/>
+                    <stop offset="100%" stop-color="#1E1B4B"/>
+                  </linearGradient>
+                </defs>
+                <rect width="1200" height="220" fill="url(#webCoverGrad)"/>
+                <circle cx="1020" cy="48" r="76" fill="white" fill-opacity="0.09"/>
+                <circle cx="1020" cy="48" r="42" fill="white" fill-opacity="0.08"/>
+                <path d="M0 165 Q 240 105 480 150 T 960 130 T 1200 145 L 1200 220 L 0 220 Z" fill="white" fill-opacity="0.10"/>
+                <path d="M0 185 Q 320 135 640 175 T 1200 155 L 1200 220 L 0 220 Z" fill="white" fill-opacity="0.16"/>
+              </svg>
+              <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent p-6 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold backdrop-blur-xs">Cover Photo</span>
+                  <div class="flex items-center gap-2">
+                    <button class="px-3.5 py-1.5 rounded-xl bg-black/45 hover:bg-black/60 text-white text-xs font-semibold backdrop-blur-xs transition">${isEdit ? 'Change Cover Photo' : 'Upload Cover Photo'}</button>
+                  </div>
+                </div>
+                <div class="text-white">
+                  <p class="text-xs text-white/80 font-medium">${esc(f.type)} · ${esc(f.currency)}</p>
+                  <h4 id="projectFormPreviewTitle" class="text-2xl font-bold tracking-tight mt-0.5">${esc(previewTitle)}</h4>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left 2 cols: Form -->
+            <div class="lg:col-span-2 ${c.card} rounded-2xl p-6 space-y-4 text-xs">
+              <div>
+                <label class="block font-semibold ${c.muted} mb-1.5">Project Name</label>
+                <input type="text" value="${esc(f.name)}" placeholder="e.g., Sylhet Tea Estate Pool" oninput="state.projectForm.name=this.value; const el=document.getElementById('projectFormPreviewTitle'); if(el) el.textContent=this.value.trim()||'Untitled Project';" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} text-sm font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold ${c.muted} mb-1.5">Description</label>
+                <textarea rows="3" placeholder="Describe the project, partners, and how capital will be pooled..." oninput="state.projectForm.desc=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} outline-none resize-none leading-relaxed">${esc(f.desc)}</textarea>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1.5">Project Type</label>
+                  <div class="px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold">${esc(f.type)}</div>
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1.5">Currency</label>
+                  <div class="px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold">${esc(f.currency)}</div>
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1.5">Profit Split Rule</label>
+                  <div class="px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold">${esc(f.splitRule)}</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1.5">Target Capital (Optional)</label>
+                  <input type="text" value="${esc(f.target)}" placeholder="e.g., ৳ 1,00,000" oninput="state.projectForm.target=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold tabular-nums outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1.5">Target End Date (Optional)</label>
+                  <input type="text" value="${esc(f.end)}" placeholder="e.g., 30 Apr 2027" oninput="state.projectForm.end=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold outline-none" />
+                </div>
+              </div>
+
+              <!-- Governance & Ledger Defaults -->
+              <div class="pt-3 border-t ${c.divider} space-y-3">
+                <p class="font-semibold uppercase tracking-wider ${c.muted}">Project Defaults &amp; Guardrails</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-xl border ${c.surfaceSoft} flex items-center justify-between gap-2">
+                    <div>
+                      <p class="font-semibold">Join Link Approval</p>
+                      <p class="${c.muted}">Organizer approves link joins</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-500 font-semibold">On</span>
+                  </div>
+                  <div class="p-3.5 rounded-xl border ${c.surfaceSoft} flex items-center justify-between gap-2">
+                    <div>
+                      <p class="font-semibold">Append-Only Ledger</p>
+                      <p class="${c.muted}">Double-entry + Audit Log</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-500 font-semibold">Locked</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2 flex items-center justify-end gap-2.5">
+                <button onclick="state.page='${isEdit ? 'details' : 'projects'}'; render();" class="px-5 py-2.5 rounded-xl border ${c.pillBtn} font-semibold">Cancel</button>
+                <button onclick="saveProjectForm();" class="px-6 py-2.5 rounded-xl text-white font-semibold" style="background:${fs.btnGradient}">${isEdit ? 'Save Changes' : 'Create Project'}</button>
+              </div>
+            </div>
+
+            <!-- Right 1 col: Color Theme Picker & Auto-Seeded Setup -->
+            <div class="space-y-6 text-xs">
+              <div class="${c.card} rounded-2xl p-6 space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="font-semibold ${c.muted}">Project Color Scheme</label>
+                  <span class="font-mono font-semibold" style="color:${sText(fs)}">${f.color}</span>
+                </div>
+                <div class="grid grid-cols-6 gap-2.5 place-items-center pt-1">
+                  ${PRESET_COLORS.map(pc => `
+                    <button onclick="state.projectForm.color='${pc.hex}'; render();" class="w-8 h-8 rounded-full transition ${f.color.toLowerCase()===pc.hex.toLowerCase() ? 'ring-2 ring-offset-2 ring-slate-400 scale-110' : 'hover:scale-105'}" style="background:${pc.hex}" title="${pc.name}"></button>
+                  `).join('')}
+                  <label title="Custom color" class="w-8 h-8 rounded-full border-2 border-dashed border-slate-400 flex items-center justify-center cursor-pointer relative overflow-hidden">
+                    <input type="color" value="${f.color}" oninput="state.projectForm.color=this.value; render();" class="opacity-0 absolute inset-0 cursor-pointer" />
+                    <span class="font-bold ${c.muted}">+</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="${c.card} rounded-2xl p-5 space-y-3">
+                <p class="font-semibold uppercase tracking-wider ${c.muted}">Auto-Seeded on Save</p>
+                <div class="space-y-2 ${c.muted}">
+                  <p>• <strong>7 Ledger Accounts:</strong> Vault, Custody, Advances, Capital, Drawings, Sales, Expenses</p>
+                  <p>• <strong>2 Default Roles:</strong> Organizer &amp; Partner (customizable in RBAC)</p>
+                  <p>• <strong>Unique Invite Code:</strong> Ready to share with partners</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfileSettings(c) {
+      const isOrg = state.role === 'organizer';
+      const displayName = state.profileName || (isOrg ? 'Tanvir Rahman' : 'Karim Mia');
+      const initials = displayName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      const email = isOrg ? 'tanvir@gmail.com' : 'karim@gmail.com';
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Profile Card & Edit -->
+          <div class="${c.card} rounded-2xl p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-full text-white text-lg font-bold flex items-center justify-center shadow-sm" style="background:${c.brandGrad}">${initials}</div>
+                <div>
+                  <h3 class="text-base font-bold">${displayName}</h3>
+                  <p class="text-xs ${c.muted}">${email} · Google Verified</p>
+                </div>
+              </div>
+              <button onclick="state.editingProfile=!state.editingProfile; render();" class="px-3.5 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">
+                ${state.editingProfile ? 'Save Profile' : 'Edit Profile'}
+              </button>
+            </div>
+
+            ${state.editingProfile ? `
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1">Full Name</label>
+                  <input type="text" value="${displayName}" oninput="state.profileName=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-medium outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1">Phone Number</label>
+                  <div class="flex gap-2">
+                    <select onchange="state.profileCountryCode=this.value" class="px-3 py-2.5 rounded-xl border ${c.input} font-semibold outline-none">
+                      <option value="+880" ${state.profileCountryCode==='+880'?'selected':''}>🇧🇩 +880</option>
+                      <option value="+91" ${state.profileCountryCode==='+91'?'selected':''}>🇮🇳 +91</option>
+                      <option value="+1" ${state.profileCountryCode==='+1'?'selected':''}>🇺🇸 +1</option>
+                    </select>
+                    <input type="tel" value="${state.profilePhone}" oninput="state.profilePhone=this.value" class="flex-1 px-3.5 py-2.5 rounded-xl border ${c.input} tabular-nums outline-none" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1">Bio</label>
+                  <textarea rows="2" oninput="state.profileBio=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} outline-none resize-none">${state.profileBio}</textarea>
+                </div>
+              </div>
+            ` : `
+              <div class="divide-y ${c.divide} text-xs">
+                <div class="py-3 flex justify-between"><span class="${c.muted}">Phone</span><span class="font-semibold tabular-nums">${state.profileCountryCode} ${state.profilePhone}</span></div>
+                <div class="py-3 flex justify-between"><span class="${c.muted}">Bio</span><span class="font-medium">${state.profileBio}</span></div>
+                <div class="py-3 flex justify-between"><span class="${c.muted}">Member Since</span><span class="font-semibold">Nov 2026</span></div>
+              </div>
+            `}
+
+            <div class="pt-2 flex gap-3">
+              <button class="flex-1 py-2.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Sign Out</button>
+              <button class="flex-1 py-2.5 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-500 text-xs font-semibold">Delete Account</button>
+            </div>
+          </div>
+
+          <!-- Interactive Preferences -->
+          <div class="${c.card} rounded-2xl p-6 space-y-4">
+            <h3 class="text-sm font-bold">Preferences &amp; Appearance</h3>
+            <div class="divide-y ${c.divide} text-xs">
+              <div class="py-3.5 flex items-center justify-between">
+                <div><p class="font-semibold">Dark Mode</p><p class="${c.muted}">Portal appearance</p></div>
+                <button onclick="state.dark=!state.dark; render();" class="w-11 h-6 rounded-full p-0.5 transition flex items-center ${state.dark ? 'bg-violet-600 justify-end' : 'bg-slate-300 justify-start'}"><span class="w-5 h-5 rounded-full bg-white"></span></button>
+              </div>
+              <div class="py-3.5 flex items-center justify-between">
+                <div><p class="font-semibold">Push / Browser Notifications</p><p class="${c.muted}">Entries, rounds &amp; chat</p></div>
+                <button onclick="state.pushEnabled=!state.pushEnabled; render();" class="w-11 h-6 rounded-full p-0.5 transition flex items-center ${state.pushEnabled ? 'bg-violet-600 justify-end' : 'bg-slate-300 justify-start'}"><span class="w-5 h-5 rounded-full bg-white"></span></button>
+              </div>
+              <div class="py-3.5 flex items-center justify-between">
+                <div><p class="font-semibold">Font Size</p><p class="${c.muted}">Text scale across app</p></div>
+                <div class="flex p-0.5 rounded-lg border ${c.surfaceSoft}">
+                  ${['sm','md','lg'].map(fs => `<button onclick="state.fontSize='${fs}'; render();" class="px-2.5 py-1 rounded-md font-semibold ${state.fontSize===fs ? `${c.card}` : c.muted}">${fs==='sm'?'Small':fs==='md'?'Medium':'Large'}</button>`).join('')}
+                </div>
+              </div>
+              <div class="py-3.5 flex items-center justify-between">
+                <div><p class="font-semibold">Default Ledger View</p><p class="${c.muted}">Memo register or cards</p></div>
+                <div class="flex p-0.5 rounded-lg border ${c.surfaceSoft}">
+                  ${['memo','cards'].map(fv => `<button onclick="state.feedView='${fv}'; render();" class="px-2.5 py-1 rounded-md font-semibold capitalize ${state.feedView===fv ? `${c.card}` : c.muted}">${fv}</button>`).join('')}
+                </div>
+              </div>
+              <div class="py-3.5 flex items-center justify-between">
+                <div><p class="font-semibold">Chat Style</p><p class="${c.muted}">Floating chat widget layout</p></div>
+                <div class="flex p-0.5 rounded-lg border ${c.surfaceSoft}">
+                  ${['bubbles','timeline','blended'].map(cs => `<button onclick="state.chatVariant='${cs}'; render();" class="px-2.5 py-1 rounded-md font-semibold capitalize ${state.chatVariant===cs ? `${c.card}` : c.muted}">${cs==='timeline'?'Thread':cs}</button>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFullChat(c, s) {
+      return `
+        <div class="${c.card} rounded-2xl overflow-hidden flex flex-col h-[calc(100vh-140px)] min-h-[520px]">
+          <div class="px-5 py-3.5 border-b ${c.divider} flex items-center justify-between text-white" style="background:${s.gradient}">
+            <div>
+              <h3 class="text-sm font-bold">Project Chat — Full View (${state.chatVariant})</h3>
+              <p class="text-xs text-white/80">4 partners · Blended ledger events &amp; WebSocket real-time</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="state.page=state.prevChatPage||'summary'; state.chatOpen=true; render();" title="Minimize to Widget" aria-label="Minimize to Widget" class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-5-5m0 0h4m-4 0v4M5 10l5 5m0 0H6m4 0v-4"/></svg>
+              </button>
+              <button onclick="state.page=state.prevChatPage||'summary'; state.chatOpen=false; render();" title="Close Chat" aria-label="Close Chat" class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="flex-1 overflow-y-auto no-scrollbar p-6 space-y-3.5 text-xs">
+            <div class="flex justify-center"><span class="px-3 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Yesterday, 4 Dec</span></div>
+            <div onclick="state.selectedEntryIdx=1; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3.5 py-1.5 rounded-full ${c.surfaceSoft} border">
+              Rahim paid <strong>৳ 1,200</strong> (Urea Fertilizer) · 6:40 PM
+            </div>
+            <div class="flex items-end gap-2.5 max-w-lg">
+              <span class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">RU</span>
+              <div class="${c.surfaceSoft} border rounded-2xl rounded-bl-sm px-4 py-2.5 space-y-1">
+                <p>Uploaded the receipt above—let me know when we settle pocket spends.</p>
+                <p class="${c.subtle} text-right">6:42 PM</p>
+              </div>
+            </div>
+            <div class="flex justify-center"><span class="px-3 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Today, 5 Dec</span></div>
+            <div onclick="state.selectedEntryIdx=0; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3.5 py-1.5 rounded-full ${c.surfaceSoft} border">
+              Tanvir deposited <strong style="color:${sText(s)}">৳ 4,000</strong> · Round #2 · 10:15 AM
+            </div>
+            <div class="flex flex-col items-end gap-1 ml-auto max-w-lg">
+              <div class="rounded-2xl rounded-br-sm px-4 py-2.5 text-white space-y-1" style="background:${s.btnGradient}">
+                <p>Just deposited Round #2! We can pay back your pocket spend this Friday.</p>
+                <div class="flex justify-end gap-1 text-white/80"><span>10:18 AM</span><span>✓✓</span></div>
+              </div>
+              <span class="${c.subtle}">Delivered · Seen by Rahim, Karim</span>
+            </div>
+          </div>
+          <div class="p-4 border-t ${c.divider} relative">
+            ${state.chatEmojiOpen ? `
+              <div class="mb-2.5 p-2 rounded-2xl border ${c.card} flex items-center gap-1.5 w-fit shadow-lg">
+                ${['👍','🙏','✅','💰','🧾','🌾','🐟','🎉'].map(em => `
+                  <button type="button" onclick="state.chatDraft=(state.chatDraft||'')+'${em}'; state.chatEmojiOpen=false; render();" class="w-8 h-8 rounded-xl ${c.hover} text-base flex items-center justify-center transition">${em}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+            <div class="flex items-center gap-2">
+              <label title="Attach photo or receipt" class="w-9 h-9 rounded-xl border ${c.pillBtn} flex items-center justify-center cursor-pointer shrink-0 transition">
+                <input type="file" class="hidden" accept="image/*,.pdf" />
+                <svg class="w-4 h-4 ${c.muted}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+              </label>
+              <button type="button" onclick="state.chatEmojiOpen=!state.chatEmojiOpen; render();" title="Add emoji" class="w-9 h-9 rounded-xl border ${c.pillBtn} flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4 ${c.muted}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </button>
+              <input type="text" value="${(state.chatDraft || '').replace(/"/g, '&quot;')}" oninput="state.chatDraft=this.value" placeholder="Message partners or reference a receipt..." class="flex-1 px-4 py-2.5 rounded-xl border ${c.input} text-xs outline-none" />
+              <button class="px-5 py-2.5 rounded-xl text-white text-xs font-semibold shrink-0" style="background:${s.btnGradient}">Send</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFloatingChatWidget(c, s) {
+      if (state.page === 'profile' || state.page === 'chat' || state.page === 'projects' || state.page === 'create_project') return '';
+      if (!state.chatOpen) {
+        return `
+          <button onclick="state.chatOpen=true; render();" title="Open Chat"
+            class="fixed bottom-6 right-6 z-30 px-5 py-4 rounded-full text-white shadow-xl flex items-center gap-2.5 text-sm font-bold transition hover:scale-105"
+            style="background:${s.btnGradient}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            <span>Chat</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>
+          </button>
+        `;
+      }
+      return `
+        <div class="fixed bottom-6 right-6 z-30 w-96 max-w-[calc(100vw-2rem)] h-[520px] ${state.dark ? 'bg-[#181E2E] text-slate-200 border border-white/10' : 'bg-white text-slate-900 border border-slate-200'} rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+          <div class="px-4 py-3 border-b ${c.divider} flex items-center justify-between text-white" style="background:${s.gradient}">
+            <div>
+              <h3 class="text-xs font-bold">Project Chat (${state.chatVariant})</h3>
+              <p class="text-xs text-white/80">4 partners · Real-time</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="state.prevChatPage=state.page; state.page='chat'; state.chatOpen=false; render();" title="Full View" aria-label="Full View" class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6m0 0v6m0-6l-7 7M9 21H3m0 0v-6m0 6l7-7"/></svg>
+              </button>
+              <button onclick="state.chatOpen=false; render();" title="Close Chat" aria-label="Close Chat" class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+            <div class="flex justify-center"><span class="px-2.5 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Yesterday, 4 Dec</span></div>
+            <div onclick="state.selectedEntryIdx=1; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3 py-1 rounded-full ${c.surfaceSoft} border">
+              Rahim paid <strong>৳ 1,200</strong> (Urea) · 6:40 PM
+            </div>
+            <div class="flex items-end gap-2 max-w-[85%]">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">RU</span>
+              <div class="${c.surfaceSoft} border rounded-2xl rounded-bl-sm px-3 py-2 space-y-1">
+                <p>Uploaded the receipt above—let me know when we settle pocket spends.</p>
+                <p class="${c.subtle} text-right">6:42 PM</p>
+              </div>
+            </div>
+            <div class="flex justify-center"><span class="px-2.5 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Today, 5 Dec</span></div>
+            <div onclick="state.selectedEntryIdx=0; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3 py-1 rounded-full ${c.surfaceSoft} border">
+              Tanvir deposited <strong style="color:${sText(s)}">৳ 4,000</strong> · 10:15 AM
+            </div>
+            <div class="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
+              <div class="rounded-2xl rounded-br-sm px-3 py-2 text-white space-y-1" style="background:${s.btnGradient}">
+                <p>Just deposited Round #2! We can pay back your pocket spend Friday.</p>
+                <div class="flex justify-end gap-1 text-white/80"><span>10:18 AM</span><span>✓✓</span></div>
+              </div>
+              <span class="${c.subtle}">Delivered · Seen by Rahim, Karim</span>
+            </div>
+          </div>
+          <div class="p-3 border-t ${c.divider} relative">
+            ${state.chatEmojiOpen ? `
+              <div class="mb-2 p-1.5 rounded-2xl border ${c.card} flex items-center gap-1 w-fit shadow-lg">
+                ${['👍','🙏','✅','💰','🧾','🌾','🐟','🎉'].map(em => `
+                  <button type="button" onclick="state.chatDraft=(state.chatDraft||'')+'${em}'; state.chatEmojiOpen=false; render();" class="w-7 h-7 rounded-lg ${c.hover} text-sm flex items-center justify-center transition">${em}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+            <div class="flex items-center gap-1.5">
+              <label title="Attach photo or receipt" class="w-8 h-8 rounded-xl border ${c.pillBtn} flex items-center justify-center cursor-pointer shrink-0 transition">
+                <input type="file" class="hidden" accept="image/*,.pdf" />
+                <svg class="w-4 h-4 ${c.muted}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+              </label>
+              <button type="button" onclick="state.chatEmojiOpen=!state.chatEmojiOpen; render();" title="Add emoji" class="w-8 h-8 rounded-xl border ${c.pillBtn} flex items-center justify-center shrink-0 transition">
+                <svg class="w-4 h-4 ${c.muted}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </button>
+              <input type="text" value="${(state.chatDraft || '').replace(/"/g, '&quot;')}" oninput="state.chatDraft=this.value" placeholder="Message partners..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border ${c.input} text-xs outline-none" />
+              <button class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold shrink-0" style="background:${s.btnGradient}">Send</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAudit(c) {
+      const logs = [
+        { ts: '05 Dec 10:15 AM', actor: 'Tanvir Rahman', action: 'ENTRY_POSTED', entity: 'JE-108', summary: 'Put Money In ৳ 4,000 (Round #2)' },
+        { ts: '04 Dec 06:40 PM', actor: 'Rahim Uddin',   action: 'ENTRY_POSTED', entity: 'JE-107', summary: 'Paid for Project ৳ 1,200 (My Own Pocket)' },
+        { ts: '01 Dec 02:11 PM', actor: 'Rahim Uddin',   action: 'ENTRY_REVERSED', entity: 'JE-103', summary: 'Voided ৳ 800 Diesel Fuel (Reason: Duplicate entry)' },
+        { ts: '14 Nov 09:30 AM', actor: 'Tanvir Rahman', action: 'MEMBER_APPROVED', entity: 'Sajidul Haque', summary: 'Approved join request as Partner' }
+      ];
+      return `
+        <div class="${c.card} rounded-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b ${c.divider} flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold">Immutable Audit Log</h3>
+              <p class="text-xs ${c.muted}">Append-only governance &amp; financial trail (PostgreSQL triggers prevent edits)</p>
+            </div>
+            <span class="text-xs font-mono ${c.muted}">audit_logs</span>
+          </div>
+          <table class="w-full text-left text-xs">
+            <thead class="${c.muted} border-b ${c.divider} uppercase tracking-wider">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Timestamp</th>
+                <th class="px-4 py-3 font-semibold">Actor</th>
+                <th class="px-4 py-3 font-semibold">Action</th>
+                <th class="px-4 py-3 font-semibold">Entity</th>
+                <th class="px-5 py-3 font-semibold">Summary</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y ${c.divide}">
+              ${logs.map(l => `
+                <tr class="${c.hover}">
+                  <td class="px-5 py-3.5 ${c.muted} whitespace-nowrap">${l.ts}</td>
+                  <td class="px-4 py-3.5 font-semibold">${l.actor}</td>
+                  <td class="px-4 py-3.5"><code class="font-mono px-2 py-0.5 rounded bg-violet-500/12 text-violet-500">${l.action}</code></td>
+                  <td class="px-4 py-3.5 font-mono">${l.entity}</td>
+                  <td class="px-5 py-3.5">${l.summary}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDrawer(c, s) {
+      if (!state.drawer) return '';
+      const isOrg = state.role === 'organizer';
+
+      if (state.drawer === 'entry_detail') {
+        const list = curProj().ledger || LEDGER_ROWS;
+        const item = list[state.selectedEntryIdx] || list[0];
+        return `
+          <div onclick="state.drawer=null; render();" class="fixed inset-0 bg-black/25 z-40 flex justify-end">
+            <div onclick="event.stopPropagation()" class="w-full max-w-md h-full ${state.dark ? 'bg-[#181E2E] text-slate-200' : 'bg-white text-slate-900'} shadow-2xl flex flex-col">
+              <div class="px-5 py-4 border-b ${c.divider} flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-mono ${c.muted}">${item.id}</span>
+                  <h3 class="text-sm font-bold">Entry Details</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${!item.voided ? `<button onclick="state.entryAmount='${Math.abs(item.amtNum)||2500}'; state.entryNote='${item.note}'; state.drawer='add_entry'; render();" class="px-3 py-1.5 rounded-xl text-xs font-semibold" style="background:${sSoft(s)}; color:${sText(s)}">Edit</button>` : ''}
+                  <button onclick="state.drawer=null; render();" class="px-2.5 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Close</button>
+                </div>
+              </div>
+              <div class="flex-1 overflow-y-auto p-5 space-y-4">
+                <div class="p-5 rounded-2xl border ${c.surfaceSoft} text-center space-y-1">
+                  <span class="text-xs uppercase tracking-wider font-semibold ${c.muted}">${item.tag}</span>
+                  <p class="text-3xl font-bold tabular-nums">${item.amt}</p>
+                  <p class="text-sm font-bold pt-1">${item.title}</p>
+                  <p class="text-xs ${c.muted}">${item.who} · ${item.date}</p>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  <p class="font-semibold uppercase tracking-wider ${c.muted}">Note</p>
+                  <p class="leading-relaxed">${item.note}</p>
+                </div>
+                ${item.photo ? `
+                  <div class="space-y-2 text-xs">
+                    <p class="font-semibold uppercase tracking-wider ${c.muted}">Receipt Photo</p>
+                    <div class="h-36 rounded-xl border ${c.divider} bg-slate-100 flex items-center justify-center text-slate-500 font-semibold">receipt_20261205.jpg (Preview)</div>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="p-4 border-t ${c.divider} flex gap-2.5">
+                <button onclick="state.chatOpen=true; state.drawer=null; render();" class="flex-1 py-2.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Discuss in Chat</button>
+                ${!item.voided ? `<button onclick="state.drawer=null; render();" class="flex-1 py-2.5 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-500 text-xs font-semibold">Void / Reverse</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.drawer === 'add_entry') {
+        return `
+          <div onclick="state.drawer=null; render();" class="fixed inset-0 bg-black/25 z-40 flex items-center justify-center p-4">
+            <div onclick="event.stopPropagation()" class="w-full max-w-lg ${state.dark ? 'bg-[#181E2E] text-slate-200 border border-white/10' : 'bg-white text-slate-900'} rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+              <div class="px-6 py-4 border-b ${c.divider} flex items-center justify-between shrink-0">
+                <h3 class="text-sm font-bold">Record Money</h3>
+                <button onclick="state.drawer=null; render();" class="text-xs font-semibold ${c.muted}">Cancel</button>
+              </div>
+              <div class="flex-1 overflow-y-auto no-scrollbar p-6 space-y-4 text-xs">
+                <div class="p-4 rounded-2xl border ${c.surfaceSoft} text-center space-y-1">
+                  <p class="${c.muted} font-medium">How much? (BDT)</p>
+                  <input type="text" inputmode="decimal" value="${state.entryAmount}" oninput="state.entryAmount=this.value" class="w-full bg-transparent text-3xl font-bold tabular-nums text-center outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1.5">What happened?</label>
+                  <select onchange="state.entryType=this.value; render();" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold outline-none">
+                    <option value="deposit" ${state.entryType==='deposit'?'selected':''}>Put Money In (Add to project pool)</option>
+                    <option value="expense" ${state.entryType==='expense'?'selected':''}>Paid for Project (Bought items or paid bills)</option>
+                    <option value="income" ${state.entryType==='income'?'selected':''}>Sold / Earned (Money came from sales)</option>
+                    <option value="settlement" ${state.entryType==='settlement'?'selected':''}>Partner Paid Me (Direct settlement)</option>
+                    ${isOrg ? `<option value="profit" ${state.entryType==='profit'?'selected':''}>Share Profit (Pay profit to partners)</option>` : ''}
+                  </select>
+                </div>
+                ${state.entryType === 'expense' || state.entryType === 'income' ? `
+                  <div>
+                    <label class="block font-semibold ${c.muted} mb-1.5">${state.entryType === 'expense' ? 'How did you pay?' : 'Where is the money now?'}</label>
+                    <select onchange="state.funding=this.value; render();" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold outline-none">
+                      <option value="vault" ${state.funding==='vault'?'selected':''}>Project Cash (Shared pool)</option>
+                      ${state.entryType === 'expense' ? `<option value="personal" ${state.funding==='personal'?'selected':''}>My Own Pocket (Owed back)</option>` : ''}
+                      <option value="custody" ${state.funding==='custody'?'selected':''}>Cash I Hold</option>
+                    </select>
+                  </div>
+                ` : ''}
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1.5">Short note</label>
+                  <textarea rows="3" oninput="state.entryNote=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} outline-none resize-none">${state.entryNote}</textarea>
+                </div>
+              </div>
+              <div class="px-6 py-4 border-t ${c.divider} flex gap-2.5 shrink-0">
+                <button onclick="state.drawer=null; render();" class="flex-1 py-2.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Cancel</button>
+                <button onclick="state.drawer=null; state.page='ledger'; render();" class="flex-[1.6] py-2.5 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">Save Record</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.drawer === 'create_project') {
+        const p = curProj();
+        return `
+          <div onclick="state.drawer=null; render();" class="fixed inset-0 bg-black/25 z-40 flex items-center justify-center p-4">
+            <div onclick="event.stopPropagation()" class="w-full max-w-lg ${state.dark ? 'bg-[#181E2E] text-slate-200 border border-white/10' : 'bg-white text-slate-900'} rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+              <div class="px-6 py-4 border-b ${c.divider} flex items-center justify-between shrink-0">
+                <h3 class="text-sm font-bold">Create / Edit Project</h3>
+                <button onclick="state.drawer=null; render();" class="text-xs font-semibold ${c.muted}">Cancel</button>
+              </div>
+              <div class="flex-1 overflow-y-auto no-scrollbar p-6 space-y-4 text-xs">
+                <div class="h-24 rounded-2xl p-4 text-white flex items-end justify-between" style="background:${s.gradient}">
+                  <div>
+                    <span class="text-xs text-white/80">Cover &amp; Theme Preview</span>
+                    <p class="text-base font-bold">${p.name}</p>
+                  </div>
+                  <button class="px-2.5 py-1 rounded-lg bg-black/35 text-xs font-semibold">Change Cover</button>
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1">Project Name</label>
+                  <input type="text" value="${p.name}" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1">Description</label>
+                  <textarea rows="2" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} outline-none resize-none">Seasonal fish &amp; paddy venture with 4 partners.</textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-semibold ${c.muted} mb-1">Target Capital (Optional)</label>
+                    <input type="text" value="${p.target}" class="w-full px-3.5 py-2 rounded-xl border ${c.input} font-semibold tabular-nums outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold ${c.muted} mb-1">Target End Date</label>
+                    <input type="text" value="${p.end}" class="w-full px-3.5 py-2 rounded-xl border ${c.input} font-semibold outline-none" />
+                  </div>
+                </div>
+                <div class="space-y-2">
+                  <label class="block font-semibold ${c.muted}">Project Color Scheme</label>
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    ${PRESET_COLORS.map(pc => `
+                      <button onclick="curProj().color='${pc.hex}'; render();" class="w-7 h-7 rounded-full transition ${p.color.toLowerCase()===pc.hex.toLowerCase() ? 'ring-2 ring-offset-2 ring-slate-400 scale-110' : ''}" style="background:${pc.hex}" title="${pc.name}"></button>
+                    `).join('')}
+                    <label title="Custom color" class="w-7 h-7 rounded-full border-2 border-dashed border-slate-400 flex items-center justify-center cursor-pointer relative overflow-hidden">
+                      <input type="color" value="${p.color}" oninput="curProj().color=this.value; render();" class="opacity-0 absolute inset-0 cursor-pointer" />
+                      <span class="font-bold ${c.muted}">+</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div class="px-6 py-4 border-t ${c.divider} flex gap-2.5 shrink-0">
+                <button onclick="state.drawer=null; render();" class="flex-1 py-2.5 rounded-xl border ${c.pillBtn} font-semibold">Cancel</button>
+                <button onclick="state.drawer=null; state.page='details'; render();" class="flex-[1.6] py-2.5 rounded-xl text-white font-semibold" style="background:${s.btnGradient}">Save Project</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.drawer === 'invite_preview') {
+        const invS = buildScheme('#0D9488');
+        return `
+          <div onclick="state.drawer=null; render();" class="fixed inset-0 bg-black/25 z-40 flex items-center justify-center p-4">
+            <div onclick="event.stopPropagation()" class="w-full max-w-lg ${state.dark ? 'bg-[#181E2E] text-slate-200 border border-white/10' : 'bg-white text-slate-900'} rounded-3xl shadow-2xl overflow-hidden text-xs">
+              <div class="h-28 p-5 text-white flex flex-col justify-between" style="background:${invS.gradient}">
+                <span class="px-2.5 py-0.5 rounded-full bg-white/20 w-fit font-semibold">Invited by Rahim Uddin</span>
+                <h3 class="text-lg font-bold">Gazipur Dairy Pool</h3>
+              </div>
+              <div class="p-6 space-y-4">
+                <p class="${c.muted} leading-relaxed">Co-investing in 12 dairy cows with monthly feed pooling and quarterly milk revenue splits.</p>
+                <div class="grid grid-cols-3 gap-3 p-3.5 rounded-xl border ${c.surfaceSoft}">
+                  <div><p class="${c.subtle}">Target Capital</p><p class="font-bold tabular-nums mt-0.5">৳ 2,50,000</p></div>
+                  <div><p class="${c.subtle}">Target End</p><p class="font-bold mt-0.5">30 Sep 2027</p></div>
+                  <div><p class="${c.subtle}">Profit Split</p><p class="font-bold mt-0.5">Pro-rata</p></div>
+                </div>
+                <div>
+                  <p class="font-semibold uppercase tracking-wider ${c.muted} mb-2">Current Partners (5)</p>
+                  <div class="flex flex-wrap gap-2">
+                    ${['Rahim Uddin (Organizer)', 'Sajidul Haque', 'Mahmudul Kabir', 'Ariful Islam', 'Farhan Ahmed'].map(n => `<span class="px-2.5 py-1 rounded-full ${c.surfaceSoft} border font-medium">${n}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="px-6 py-4 border-t ${c.divider} flex gap-2.5">
+                <button onclick="state.drawer=null; render();" class="flex-1 py-2.5 rounded-xl border ${c.pillBtn} font-semibold">Decline</button>
+                <button onclick="state.drawer=null; state.page='summary'; render();" class="flex-[1.6] py-2.5 rounded-xl text-white font-semibold" style="background:${invS.btnGradient}">Accept &amp; Join Project</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.drawer === 'new_role') {
+        return `
+          <div onclick="state.drawer=null; render();" class="fixed inset-0 bg-black/25 z-40 flex items-center justify-center p-4">
+            <div onclick="event.stopPropagation()" class="w-full max-w-lg ${state.dark ? 'bg-[#181E2E] text-slate-200 border border-white/10' : 'bg-white text-slate-900'} rounded-2xl p-5 space-y-4 shadow-2xl text-xs">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold">Create Custom Role</h3>
+                <button onclick="state.drawer=null; render();" class="${c.muted} font-semibold">Close</button>
+              </div>
+              <div>
+                <label class="block font-semibold ${c.muted} mb-1.5">Role Name</label>
+                <input type="text" value="${state.newRoleName}" oninput="state.newRoleName=this.value" placeholder="e.g. Treasurer, Field Supervisor" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold outline-none" />
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="font-semibold ${c.muted}">Assign Permissions</label>
+                  <span class="font-semibold text-violet-500">${state.newRolePerms.length} selected</span>
+                </div>
+                <div class="max-h-60 overflow-y-auto no-scrollbar rounded-xl border ${c.surfaceSoft} divide-y ${c.divide}">
+                  ${ALL_PERMS.map(pm => {
+                    const checked = state.newRolePerms.includes(pm.key);
+                    return `
+                      <label class="px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer ${c.hover}">
+                        <div class="min-w-0">
+                          <p class="font-semibold">${pm.label}</p>
+                          <p class="font-mono ${c.subtle}">${pm.key}</p>
+                        </div>
+                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleNewRolePerm('${pm.key}')" class="w-4 h-4 accent-violet-600 rounded cursor-pointer shrink-0" />
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="flex gap-2.5 pt-1">
+                <button onclick="state.drawer=null; render();" class="flex-1 py-2.5 rounded-xl border ${c.pillBtn} font-semibold">Cancel</button>
+                <button onclick="createCustomRole()" class="flex-[1.5] py-2.5 rounded-xl ${c.primaryBtn} font-semibold">Create Role</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    function toggleNewRolePerm(key) {
+      if (state.newRolePerms.includes(key)) {
+        state.newRolePerms = state.newRolePerms.filter(k => k !== key);
+      } else {
+        state.newRolePerms = [...state.newRolePerms, key];
+      }
+      render();
+    }
+
+    function createCustomRole() {
+      const id = 'custom_' + Date.now();
+      state.customRoles.push({
+        id,
+        name: (state.newRoleName || '').trim() || 'Custom Role',
+        desc: 'Custom role (Web RBAC)',
+        perms: [...state.newRolePerms]
+      });
+      state.selectedRbacRole = id;
+      state.drawer = null;
+      render();
+    }
+
+    function render() {
+      const c = th();
+      const p = curProj();
+      const s = curScheme();
+      const isOrg = state.role === 'organizer';
+
+      const navItems = [
+        { id: 'projects', label: 'All Projects' },
+        { id: 'summary',  label: 'Current Project', match: ['summary', 'ledger', 'details'] },
+        { id: 'roles',    label: 'Roles & Permissions' },
+        { id: 'audit',    label: 'Audit Log' },
+        { id: 'profile',  label: 'Profile & Settings' }
+      ];
+
+      const isProjectTab = ['summary', 'ledger', 'details'].includes(state.page);
+      const projectTabsHtml = isProjectTab ? `
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 pb-4 border-b ${c.divider}">
+          <div class="flex items-center gap-2.5">
+            <button onclick="state.page='projects'; render();" class="px-3 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">← All Projects</button>
+            <div class="h-4 w-px ${state.dark ? 'bg-white/10' : 'bg-slate-200'}"></div>
+            <span class="text-xs font-semibold ${c.muted}">${p.name}</span>
+          </div>
+          <div class="flex items-center p-1 rounded-2xl border ${c.surfaceSoft} text-xs gap-1">
+            ${[
+              { id: 'summary', label: 'Summary & Vault' },
+              { id: 'ledger',  label: 'Ledger Register' },
+              { id: 'details', label: 'Project Details' }
+            ].map(t => {
+              const active = state.page === t.id;
+              return `<button onclick="state.page='${t.id}'; render();" class="px-3.5 py-1.5 rounded-xl font-semibold transition ${active ? 'text-white shadow-xs' : c.muted}" style="${active ? `background:${s.btnGradient}` : ''}">${t.label}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      let contentHtml = '';
+      if (state.page === 'projects') contentHtml = renderAllProjects(c);
+      else if (state.page === 'summary') contentHtml = projectTabsHtml + renderSummary(c, p, s);
+      else if (state.page === 'ledger') contentHtml = projectTabsHtml + renderLedger(c, p, s);
+      else if (state.page === 'details') contentHtml = projectTabsHtml + renderProjectDetails(c, p, s);
+      else if (state.page === 'create_project') contentHtml = renderCreateEditProject(c, p, s);
+      else if (state.page === 'roles') contentHtml = renderRolesAndPermissions(c, s);
+      else if (state.page === 'profile') contentHtml = renderProfileSettings(c);
+      else if (state.page === 'chat') contentHtml = renderFullChat(c, s);
+      else contentHtml = renderAudit(c);
+
+      document.getElementById('app').className = `min-h-screen flex ${c.bg}`;
+      document.getElementById('app').innerHTML = `
+        <!-- Left Sidebar -->
+        <aside class="w-64 shrink-0 border-r ${c.sidebar} hidden md:flex flex-col justify-between p-4">
+          <div class="space-y-6">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 px-2">
+              <div class="w-9 h-9 rounded-xl text-white flex items-center justify-center shadow-xs" style="background:${c.brandGrad}">${logoSvg('w-5 h-5')}</div>
+              <div>
+                <h1 class="text-sm font-bold tracking-tight">CoShare</h1>
+                <p class="text-xs ${c.muted}">Web Portal</p>
+              </div>
+            </div>
+
+            <!-- Project Switcher -->
+            <div class="space-y-1.5">
+              <div class="px-2 flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider ${c.subtle}">Switch Project</p>
+                <button onclick="state.page='projects'; render();" class="text-xs font-semibold text-violet-500">All</button>
+              </div>
+              <select onchange="state.projectId=this.value; if(state.page==='projects') state.page='summary'; render();" class="w-full px-3 py-2 rounded-xl border ${c.input} text-xs font-semibold outline-none cursor-pointer">
+                ${PROJECTS.map(pr => `<option value="${pr.id}" ${pr.id===p.id?'selected':''}>${pr.name}</option>`).join('')}
+              </select>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="space-y-1">
+              <p class="px-2 text-xs font-semibold uppercase tracking-wider ${c.subtle} mb-1.5">Workspace</p>
+              ${navItems.map(n => {
+                const act = n.match ? n.match.includes(state.page) : state.page === n.id;
+                return `
+                  <button onclick="state.page='${n.id}'; render();" class="w-full px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition" style="${act ? `background:${sSoft(s)}; color:${sText(s)}` : ''}">
+                    ${n.label}
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+          </div>
+
+          <!-- User Profile Footer -->
+          <button onclick="state.page='profile'; render();" class="w-full text-left p-3 rounded-2xl border ${c.surfaceSoft} flex items-center gap-2.5 text-xs ${c.hover} transition">
+            <span class="w-8 h-8 rounded-full text-white font-bold flex items-center justify-center shrink-0" style="background:${c.brandGrad}">${isOrg ? 'TR' : 'KM'}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-bold truncate">${isOrg ? 'Tanvir Rahman' : 'Karim Mia'}</p>
+              <p class="${c.muted}">Profile &amp; Settings</p>
+            </div>
+          </button>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="flex-1 min-w-0 flex flex-col">
+          <!-- Top Bar -->
+          <header class="px-6 py-3.5 border-b ${c.header} flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full" style="background:${s.primary}"></span>
+              <h2 class="text-base font-bold tracking-tight">${p.name}</h2>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold" style="background:${sSoft(s)}; color:${sText(s)}">${isOrg ? 'Organizer' : 'Partner'}</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <!-- Role Switcher -->
+              <div class="flex items-center p-0.5 rounded-xl border ${c.surfaceSoft} text-xs">
+                <button onclick="state.role='organizer'; render();" class="px-2.5 py-1 rounded-lg font-semibold ${isOrg ? `${c.card}` : c.muted}">Organizer</button>
+                <button onclick="state.role='partner'; render();" class="px-2.5 py-1 rounded-lg font-semibold ${!isOrg ? `${c.card}` : c.muted}">Partner</button>
+              </div>
+
+              <!-- Dark Mode -->
+              <button onclick="state.dark=!state.dark; render();" class="px-3 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">
+                ${state.dark ? '🌙 Dark' : '☀️ Light'}
+              </button>
+
+              <!-- Primary CTA -->
+              <button onclick="state.drawer='add_entry'; render();" class="px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-xs" style="background:${s.btnGradient}">
+                + Record Money
+              </button>
+            </div>
+          </header>
+
+          <!-- Mobile Nav Strip -->
+          <div class="md:hidden px-4 py-2 border-b ${c.header} flex gap-2 overflow-x-auto no-scrollbar">
+            ${navItems.map(n => {
+              const act = n.match ? n.match.includes(state.page) : state.page === n.id;
+              return `<button onclick="state.page='${n.id}'; render();" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${act ? 'text-white' : `${c.surfaceSoft} border`}" style="${act ? `background:${s.btnGradient}` : ''}">${n.label}</button>`;
+            }).join('')}
+          </div>
+
+          <main class="flex-1 p-6 max-w-6xl w-full mx-auto">
+            ${contentHtml}
+          </main>
+        </div>
+
+        ${renderFloatingChatWidget(c, s)}
+        ${renderDrawer(c, s)}
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
