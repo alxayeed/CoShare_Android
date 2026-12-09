@@ -16,3 +16,9 @@ COSHARE_REMOTE_REALTIME_URL=wss://<project-ref>.supabase.co/realtime/v1
 COSHARE_REMOTE_SUPABASE_ANON_KEY=<supabase-anon-or-publishable-key>
 
 # GOOGLE_WEB_CLIENT_ID=<web-oauth-client-id>.apps.googleusercontent.com
+
+# Play upload key (see docs/RELEASE.md). Keep the keystore OUTSIDE the repo.
+# COSHARE_UPLOAD_STORE_FILE=/absolute/path/to/coshare-upload.jks
+# COSHARE_UPLOAD_STORE_PASSWORD=
+# COSHARE_UPLOAD_KEY_ALIAS=coshare-upload
+# COSHARE_UPLOAD_KEY_PASSWORD=

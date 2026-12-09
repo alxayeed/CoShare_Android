@@ -36,6 +36,8 @@ val remoteRealtimeUrl = prop(
 )
 val remoteSupabaseAnonKey = prop("COSHARE_REMOTE_SUPABASE_ANON_KEY")
 
+val uploadStoreFile = prop("COSHARE_UPLOAD_STORE_FILE")
+
 val googleWebClientId = prop(
   "GOOGLE_WEB_CLIENT_ID",
   "1005384570958-od60uv4ip35ned6k2ddi71pjndofu2l0.apps.googleusercontent.com"
@@ -50,11 +52,24 @@ android {
     minSdk = 24
     targetSdk = 37
     versionCode = 1
-    versionName = "1.0.0"
+    versionName = "0.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+  }
+
+  signingConfigs {
+    // Upload key for Play. Credentials come from local.properties (never committed);
+    // without them the release build stays unsigned.
+    if (uploadStoreFile.isNotEmpty()) {
+      create("upload") {
+        storeFile = rootProject.file(uploadStoreFile)
+        storePassword = prop("COSHARE_UPLOAD_STORE_PASSWORD")
+        keyAlias = prop("COSHARE_UPLOAD_KEY_ALIAS")
+        keyPassword = prop("COSHARE_UPLOAD_KEY_PASSWORD")
+      }
+    }
   }
 
   flavorDimensions += "environment"
@@ -71,7 +86,6 @@ android {
     }
     create("uat") {
       dimension = "environment"
-      versionNameSuffix = "-uat"
       buildConfigField("String", "FLAVOR_ENV", "\"uat\"")
       buildConfigField("String", "COSHARE_TARGET", "\"remote\"")
       buildConfigField("String", "API_BASE_URL", "\"$remoteApiBaseUrl\"")
@@ -82,6 +96,9 @@ android {
 
   buildTypes {
     release {
+      if (uploadStoreFile.isNotEmpty()) {
+        signingConfig = signingConfigs.getByName("upload")
+      }
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
