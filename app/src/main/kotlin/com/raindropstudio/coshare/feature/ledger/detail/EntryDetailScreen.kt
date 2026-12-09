@@ -55,6 +55,7 @@ import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.MoneyText
 import com.raindropstudio.coshare.core.ui.component.MoneyTone
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.wording.EntryWording
 import com.raindropstudio.coshare.domain.model.CustodyType
@@ -633,6 +634,7 @@ private fun EntryDetailSkeleton() {
         .height(140.dp),
       shape = RoundedCornerShape(18.dp),
     )
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 

@@ -63,6 +63,7 @@ import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.PresetProjectColors
@@ -771,6 +772,7 @@ private fun CreateEditSkeleton(modifier: Modifier = Modifier) {
         shape = RoundedCornerShape(16.dp),
       )
     }
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 

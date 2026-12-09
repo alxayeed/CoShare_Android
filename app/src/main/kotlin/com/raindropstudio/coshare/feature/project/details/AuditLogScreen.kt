@@ -38,6 +38,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.domain.model.AuditLogItem
 import java.time.Instant
@@ -272,6 +273,7 @@ private fun AuditLogSkeleton(modifier: Modifier = Modifier) {
         }
       }
     }
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 

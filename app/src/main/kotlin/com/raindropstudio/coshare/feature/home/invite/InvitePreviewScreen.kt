@@ -43,6 +43,7 @@ import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.domain.model.InvitePartner
@@ -559,6 +560,7 @@ private fun InvitePreviewSkeleton(modifier: Modifier = Modifier) {
         }
       }
     }
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 

@@ -18,7 +18,7 @@ enum class DashboardTab(val wireKey: String) {
 
   companion object {
     fun fromKey(key: String?): DashboardTab =
-      entries.firstOrNull { it.wireKey.equals(key, ignoreCase = true) } ?: SUMMARY
+      entries.firstOrNull { it.wireKey.equals(key, ignoreCase = true) } ?: FEED
   }
 }
 
@@ -67,7 +67,7 @@ data class ProjectDashboardUiState(
   val canDistributeProfit: Boolean = false,
   val canApproveHeld: Boolean = false,
   val currentUserId: String = "",
-  val activeTab: DashboardTab = DashboardTab.SUMMARY,
+  val activeTab: DashboardTab = DashboardTab.FEED,
   val isRefreshing: Boolean = false,
   val isSummaryLoading: Boolean = true,
   val summary: ProjectSummary? = null,

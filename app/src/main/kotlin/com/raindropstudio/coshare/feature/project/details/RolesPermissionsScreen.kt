@@ -34,6 +34,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.SegmentItem
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.domain.model.PermissionInfo
@@ -209,6 +210,7 @@ private fun RolesSkeleton(modifier: Modifier = Modifier) {
         }
       }
     }
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 

@@ -61,6 +61,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareTextField
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
@@ -1126,6 +1127,7 @@ private fun AddEditEntrySkeleton() {
         .height(104.dp),
       shape = RoundedCornerShape(16.dp),
     )
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 

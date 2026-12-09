@@ -62,6 +62,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
@@ -814,6 +815,7 @@ private fun ChatTabSkeleton() {
         .height(54.dp),
       shape = RoundedCornerShape(18.dp),
     )
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 

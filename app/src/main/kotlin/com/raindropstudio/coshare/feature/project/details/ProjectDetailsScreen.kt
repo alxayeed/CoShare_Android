@@ -72,6 +72,7 @@ import com.raindropstudio.coshare.core.ui.component.MoneyText
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
@@ -1355,6 +1356,7 @@ private fun ProjectDetailsSkeleton(modifier: Modifier = Modifier) {
         }
       }
     }
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 

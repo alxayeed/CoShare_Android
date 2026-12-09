@@ -855,7 +855,7 @@ private fun HomeLoadingSkeleton() {
       }
     }
 
-    repeat(3) {
+    repeat(6) {
       CoShareCard(modifier = Modifier.fillMaxWidth()) {
         ShimmerBox(
           modifier = Modifier

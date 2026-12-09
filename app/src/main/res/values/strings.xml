@@ -288,11 +288,11 @@
     <string name="summary_close_round">Close Round</string>
     <string name="summary_round_closed_success">Collection round closed.</string>
     <string name="summary_round_created_success">Collection round started.</string>
-    <string name="summary_ahead_behind_title">Who Has Put In More or Less</string>
+    <string name="summary_ahead_behind_title">Who Has Put In What</string>
     <string name="summary_record_settlement">Record Settlement</string>
-    <string name="summary_ahead_badge">Ahead %1$s</string>
-    <string name="summary_even_badge">Even %1$s</string>
-    <string name="summary_behind_badge">Behind %1$s</string>
+    <string name="summary_ahead_badge">%1$s more than average</string>
+    <string name="summary_even_badge">Right on average</string>
+    <string name="summary_behind_badge">%1$s less than average</string>
     <string name="summary_your_net_position">Your Net Position</string>
     <string name="summary_profit_share_badge" formatted="false">%1$s%% profit share</string>
     <string name="summary_metric_capital">Capital:</string>

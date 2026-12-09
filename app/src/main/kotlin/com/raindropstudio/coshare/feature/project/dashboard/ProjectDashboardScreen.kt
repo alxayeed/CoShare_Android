@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -89,6 +90,7 @@ import com.raindropstudio.coshare.core.ui.component.MoneyTone
 import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.SegmentItem
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.component.SyncStatusBadge
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
@@ -1057,9 +1059,8 @@ private fun CapitalAheadBehindCard(
         members.forEach { member ->
           val isMe = member.userId == currentUserId
           val formattedGap = MoneyFormatter.format(
-            amount = member.capitalGap,
+            amount = member.capitalGap.abs(),
             currency = currency,
-            includeSign = true,
           )
           val (badgeText, badgeBg, badgeFg) = when {
             member.capitalGap > BigDecimal.ZERO -> Triple(
@@ -1073,7 +1074,7 @@ private fun CapitalAheadBehindCard(
               colors.warning,
             )
             else -> Triple(
-              stringResource(R.string.summary_even_badge, MoneyFormatter.format(BigDecimal.ZERO, currency)),
+              stringResource(R.string.summary_even_badge),
               colors.surfaceSoft,
               colors.textMuted,
             )
@@ -1082,27 +1083,35 @@ private fun CapitalAheadBehindCard(
           CoShareAdaptiveSpaceBetween(
             verticalSpacing = 4.dp,
             leading = {
-              Text(
-                text = if (isMe) "${member.fullName} ${stringResource(R.string.details_you_tag)}" else member.fullName,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-              )
+              Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                  text = if (isMe) "${member.fullName} ${stringResource(R.string.details_you_tag)}" else member.fullName,
+                  style = MaterialTheme.typography.bodyMedium,
+                  fontWeight = FontWeight.Medium,
+                  color = colors.textPrimary,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                Surface(
+                  shape = RoundedCornerShape(50),
+                  color = badgeBg,
+                ) {
+                  Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall.tabular(),
+                    color = badgeFg,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                  )
+                }
+              }
             },
             trailing = {
-              Surface(
-                shape = RoundedCornerShape(50),
-                color = badgeBg,
-              ) {
-                Text(
-                  text = badgeText,
-                  style = MaterialTheme.typography.labelMedium.tabular(),
-                  color = badgeFg,
-                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                )
-              }
+              Text(
+                text = MoneyFormatter.format(amount = member.capital, currency = currency),
+                style = MaterialTheme.typography.titleSmall.tabular(),
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary,
+              )
             },
           )
         }
@@ -1239,62 +1248,6 @@ private fun LedgerFeedTab(
   val colors = CoShareTheme.colors
   val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
   Column(modifier = Modifier.fillMaxSize()) {
-    BoxWithConstraints(
-      modifier = Modifier
-        .fillMaxWidth()
-        .background(colors.header)
-        .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-      if (maxWidth >= 312.dp * fontScale) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          CoShareFilterPillTrigger(
-            label = timeFilterLabel(uiState.feedFilter.timePeriod),
-            isActive = uiState.feedFilter.timePeriod != FeedTimePeriod.THIS_MONTH,
-            onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TIME)) },
-            modifier = Modifier.weight(1f),
-          )
-          CoShareFilterPillTrigger(
-            label = partnerFilterLabel(uiState),
-            isActive = uiState.feedFilter.memberUserId != null,
-            onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.PERSON)) },
-            modifier = Modifier.weight(1f),
-          )
-          CoShareFilterPillTrigger(
-            label = entryTypeFilterLabel(uiState.feedFilter.entryType),
-            isActive = uiState.feedFilter.entryType != null,
-            onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TYPE)) },
-            modifier = Modifier.weight(1f),
-          )
-        }
-      } else {
-        FlowRow(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          CoShareFilterPillTrigger(
-            label = timeFilterLabel(uiState.feedFilter.timePeriod),
-            isActive = uiState.feedFilter.timePeriod != FeedTimePeriod.THIS_MONTH,
-            onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TIME)) },
-          )
-          CoShareFilterPillTrigger(
-            label = partnerFilterLabel(uiState),
-            isActive = uiState.feedFilter.memberUserId != null,
-            onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.PERSON)) },
-          )
-          CoShareFilterPillTrigger(
-            label = entryTypeFilterLabel(uiState.feedFilter.entryType),
-            isActive = uiState.feedFilter.entryType != null,
-            onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TYPE)) },
-          )
-        }
-      }
-    }
-    CoShareDivider()
-
     PullToRefreshBox(
       isRefreshing = uiState.isRefreshing,
       onRefresh = { onAction(ProjectDashboardAction.Refresh) },
@@ -1305,9 +1258,63 @@ private fun LedgerFeedTab(
       } else {
         LazyColumn(
           modifier = Modifier.fillMaxSize(),
-          contentPadding = PaddingValues(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 92.dp),
+          contentPadding = PaddingValues(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 92.dp),
           verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+          item(key = "feed_filters") {
+        BoxWithConstraints(
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          if (maxWidth >= 312.dp * fontScale) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              CoShareFilterPillTrigger(
+                label = timeFilterLabel(uiState.feedFilter.timePeriod),
+                isActive = uiState.feedFilter.timePeriod != FeedTimePeriod.THIS_MONTH,
+                onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TIME)) },
+                modifier = Modifier.weight(1f),
+              )
+              CoShareFilterPillTrigger(
+                label = partnerFilterLabel(uiState),
+                isActive = uiState.feedFilter.memberUserId != null,
+                onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.PERSON)) },
+                modifier = Modifier.weight(1f),
+              )
+              CoShareFilterPillTrigger(
+                label = entryTypeFilterLabel(uiState.feedFilter.entryType),
+                isActive = uiState.feedFilter.entryType != null,
+                onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TYPE)) },
+                modifier = Modifier.weight(1f),
+              )
+            }
+          } else {
+            FlowRow(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              CoShareFilterPillTrigger(
+                label = timeFilterLabel(uiState.feedFilter.timePeriod),
+                isActive = uiState.feedFilter.timePeriod != FeedTimePeriod.THIS_MONTH,
+                onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TIME)) },
+              )
+              CoShareFilterPillTrigger(
+                label = partnerFilterLabel(uiState),
+                isActive = uiState.feedFilter.memberUserId != null,
+                onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.PERSON)) },
+              )
+              CoShareFilterPillTrigger(
+                label = entryTypeFilterLabel(uiState.feedFilter.entryType),
+                isActive = uiState.feedFilter.entryType != null,
+                onClick = { onAction(ProjectDashboardAction.OpenFeedFilterMenu(FeedFilterMenu.TYPE)) },
+              )
+            }
+          }
+        }
+          }
+
           if (uiState.isFeedOfflineFallback) {
             item(key = "offline_notice") {
               Text(
@@ -1484,25 +1491,24 @@ private fun FeedSubtotalRow(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
   ) {
-    Column(
-      modifier = Modifier.padding(12.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+    Row(
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
       ) {
-        FeedTotalPill(
+        FeedTotalLine(
           label = stringResource(R.string.feed_total_in_label),
           amount = MoneyFormatter.format(totalIn, currency),
           valueColor = colors.project.primaryText,
-          modifier = Modifier.weight(1f),
         )
-        FeedTotalPill(
+        FeedTotalLine(
           label = stringResource(R.string.feed_total_out_label),
           amount = MoneyFormatter.format(totalOut, currency),
           valueColor = colors.negative,
-          modifier = Modifier.weight(1f),
         )
       }
       CoShareSegmentedControl(
@@ -1513,44 +1519,36 @@ private fun FeedSubtotalRow(
         selectedKey = viewMode,
         onSelect = onSelectViewMode,
         useProjectAccent = true,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.width(176.dp),
       )
     }
   }
 }
 
 @Composable
-private fun FeedTotalPill(
+private fun FeedTotalLine(
   label: String,
   amount: String,
   valueColor: Color,
-  modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
-  Surface(
-    modifier = modifier,
-    shape = RoundedCornerShape(12.dp),
-    color = colors.surfaceSoft,
-    border = BorderStroke(1.dp, colors.surfaceBorder),
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    Column(
-      modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-      Text(
-        text = label,
-        style = MaterialTheme.typography.labelSmall,
-        color = colors.textSubtle,
-      )
-      Text(
-        text = amount,
-        style = MaterialTheme.typography.titleSmall.tabular(),
-        fontWeight = FontWeight.Bold,
-        color = valueColor,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelSmall,
+      color = colors.textSubtle,
+    )
+    Text(
+      text = amount,
+      style = MaterialTheme.typography.labelLarge.tabular(),
+      fontWeight = FontWeight.Bold,
+      color = valueColor,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
@@ -2129,6 +2127,7 @@ private fun SummaryHubSkeleton() {
     }
     ShimmerBox(modifier = Modifier.fillMaxWidth().height(92.dp), shape = RoundedCornerShape(16.dp))
     ShimmerBox(modifier = Modifier.fillMaxWidth().height(124.dp), shape = RoundedCornerShape(16.dp))
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 
@@ -2144,6 +2143,7 @@ private fun FeedSkeleton() {
     repeat(5) {
       ShimmerBox(modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(14.dp))
     }
+    ShimmerFillRows(modifier = Modifier.weight(1f))
   }
 }
 
