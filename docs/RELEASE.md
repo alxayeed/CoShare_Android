@@ -65,7 +65,9 @@ keytool -list -v -keystore keystore/coshare-upload.jks -alias coshare-upload | g
    Internal testing does not need Google review and is usually live within minutes.
 
 Every new upload needs a **higher `versionCode`** (`versionCode` in `app/build.gradle.kts`, currently
-`1`). Bump it by one for each upload; `versionName` stays `0.1.0` until we change it.
+`2`). Play remembers every code it has seen, even from a failed or discarded draft, so if Play says a
+code "has already been used", just raise it by one and rebuild. `versionName` stays `0.1.0` until we
+change it.
 
 ---
 
