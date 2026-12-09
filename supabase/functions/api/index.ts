@@ -735,12 +735,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
         );
       }
       if (method === "POST") {
-        const body = await parseJson<{ content?: string; referenced_entry_id?: string }>(req);
+        const body = await parseJson<{
+          content?: string;
+          referenced_entry_id?: string;
+          photo_key?: string;
+        }>(req);
         return json(
           await callRpc(client, "send_chat_message", {
             p_project_id: projectId,
             p_content: body.content ?? "",
             p_referenced_entry_id: body.referenced_entry_id ?? null,
+            p_photo_key: body.photo_key ?? null,
           }),
           201,
         );

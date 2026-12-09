@@ -83,11 +83,13 @@ Deliver a rock-solid, end-to-end Native Android app \+ Rust API covering Case 1 
    * **Profit and loss are split by capital contributed.** Each member's share = their Contributed Capital (3010) balance ÷ total Contributed Capital of all members, calculated at the moment of the summary or distribution.  
      * Known simplification: capital is not time-weighted, so a member who contributes late gets the same weight as one who contributed early. Collection rounds (below) keep capital close to equal in practice.  
    * **Out-of-pocket spending is an advance, not capital.** It sits in 2010 and is owed back to the member. It does not earn a profit share unless the member converts it with **Advance → Capital** (Dr 2010 / Cr 3010, same member). Only the member themself can convert their own advance.  
-   * **Collection rounds (capital calls):** the Owner creates a round with an amount per member (e.g. 5,000). The server snapshots each active member's due amount at creation:  
-     * `T = average capital of active members + amount per member`  
-     * `due = max(0, T − member's current capital)`  
-     * Example: capital 6k / 5k / 5k / 4k, round of 5k → dues 4k / 5k / 5k / 6k. Whoever is ahead pays less and whoever is behind pays more. A member already above `T` owes 0 and keeps the extra as credit.  
-     * Members pay with a normal Capital Deposit linked to the round (`capital_call_id`). They can convert an outstanding advance to capital first, which raises their capital and lowers what they still owe. The round shows paid / remaining per member.  
+   * **Collection rounds (capital calls):** the Owner creates a round with an amount per member (e.g. 10,000). Every active member's due in that round is the round amount; nothing is averaged. Dues are computed on read, never stored:  
+     * A member's **contribution pool** is their net Contributed Capital (3010) movements since the first round: capital deposits, advance → capital conversions, and member-to-member settlements received (−) or paid (+), excluding reversed entries.  
+     * The pool **fills rounds oldest-first**. For each round the member sees what they have paid, what is still owed (**carried in** from earlier rounds plus this round), and **to pay now**.  
+     * Anything left after all rounds are covered is **extra**: it stays in the vault as the member's capital (it earns profit share, Rule 7) and is applied automatically to the next round. Nothing is refundable from the vault in Phase 1.  
+     * A shortfall is not a ledger entry; it is a tracked amount that carries into the next round and is settled first.  
+     * Example (round of 10k): Karim pays 12k, Tanvir pays 8k. Round 2 of 10k then asks Karim for 8k and Tanvir for 12k. If Tanvir instead hands Karim 2k in cash outside the app, they post a Capital Settlement (below) and both sit at exactly 10k, so round 2 asks each for 10k.  
+     * Late joiners owe only rounds created after they joined. A leaving member's balance stays under Former Members and never rolls onto other partners.  
    * **Member-to-member settlement:** when members settle a capital gap in cash between themselves (outside the vault), post a **Capital Settlement** (Dr 3010 receiving member / Cr 3010 paying member). Only the member whose capital goes **down** (the one receiving the cash), or the Owner, can post it. No one can reduce someone else's capital on their own.  
    * **Advance repayment:** paying a member back from the vault posts Dr 2010 (member) / Cr 1010.  
    * **Profit distribution:** paying a member their profit share from the vault posts Dr 3020 Member Drawings (member) / Cr 1010. Owner only (`entry:distribute`). The app suggests each member's amount from the profit split.  
@@ -99,13 +101,9 @@ Deliver a rock-solid, end-to-end Native Android app \+ Rust API covering Case 1 
      * `Cash Held` = 1030 balance for the member  
      * **`Net Position = Capital + Profit Share − Drawings + Advances Owed − Cash Held`**, i.e. what the member would receive if the project were wound up today.  
      * Also shown: **Capital Gap** = member's Capital − average Capital.  
-   * **Capital Balancing (Ahead / Behind view):** the Summary tab always shows, for every member, whether they have put in **more or less than the average** and by how much, e.g. "Rahim: ahead by 1,500", "Karim: behind by 1,000". Members ahead are listed first, members behind after, and the gaps always add up to 0.  
-     * The app does **not** decide who pays whom. With several members ahead and behind, the partners agree among themselves who settles with whom and for how much.  
-     * They then record what actually happened:  
-       * **Paid a partner directly** → a Capital Settlement entry between those two members, for any amount (Dr 3010 receiver / Cr 3010 payer). The receiving member posts it, or the Owner does. One settlement can be partial, and several settlements can close one member's gap.  
-       * **Topped up the vault instead** → a normal Capital Deposit.  
-     * Before saving, the entry form previews both members' gaps after the settlement (e.g. "Karim: behind 1,000 → behind 500"), so it's obvious if an amount overshoots.  
-     * The view updates immediately after each settlement or deposit. When every gap is 0, the card shows "Capital is balanced".  
+   * **Who Has Put In What (Summary tab):** a plain list of each member's total Contributed Capital. There are no ahead / behind labels outside collection rounds; comparisons only appear per round (paid, owed, extra).  
+     * Members settle cash gaps among themselves, outside the app, and record what actually happened with a **Capital Settlement** (Dr 3010 receiving member / Cr 3010 paying member) or a normal Capital Deposit. The app never decides who pays whom.  
+     * A settlement can be partial; the receiving member posts it (or the Owner). The entry form previews both members' positions before saving.  
    * A former member is fully settled when their Net Position is 0 (Rule 3).
 
 8. **Account Deletion (Google Play requirement):**  
