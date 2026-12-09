@@ -39,7 +39,7 @@ GOOGLE_WEB_CLIENT_ID=<web_client_id>
 ### Provisioning & Seeding Supabase (`CoShareSupabase`)
 
 ```bash
-cd ../CoShareSupabase
+cd CoShareSupabase
 
 # 1. Start local Supabase & seed identical demo data for `dev`
 npx supabase start

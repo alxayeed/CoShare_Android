@@ -1,0 +1,5 @@
+-- CoShare Phase 1A Local Seed
+-- Permissions are seeded in migration 202612050001_core_schema_and_triggers.sql.
+-- Run `python3 scripts/seed_demo.py --target local` (or `--target remote`)
+-- after `supabase start` / `supabase db reset` to populate identical demo users,
+-- 5 ventures, ledger entries, capital calls, chat messages, and invites.
