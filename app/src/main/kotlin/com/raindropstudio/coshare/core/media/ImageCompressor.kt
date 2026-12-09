@@ -24,11 +24,13 @@ class ImageCompressor @Inject constructor(
     targetMaxBytes: Int = 240_000,
   ): ByteArray? = withContext(Dispatchers.IO) {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    context.contentResolver.openInputStream(uri)?.use { stream ->
+    // A bounds-only decode always returns a null bitmap and only fills outWidth/outHeight, so the
+    // result of decodeStream must not be used to decide whether the image could be read.
+    val opened = context.contentResolver.openInputStream(uri)?.use { stream ->
       BitmapFactory.decodeStream(stream, null, bounds)
+      true
     } ?: return@withContext null
-
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+    if (!opened || bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
 
     var sampleSize = 1
     while (bounds.outWidth / sampleSize > maxDimensionPx * 2 ||
