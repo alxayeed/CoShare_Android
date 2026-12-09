@@ -214,7 +214,7 @@ class ProjectDashboardViewModelTest {
   }
 
   @Test
-  fun openChat_emitsNavigateToChatEvent_andLegacyChatInitialTabFallsBackToSummary() = runTest {
+  fun openChat_emitsNavigateToChatEvent_andLegacyChatInitialTabFallsBackToFeed() = runTest {
     val viewModel = ProjectDashboardViewModel(
       projectId = "p-1",
       initialTab = "chat",
@@ -225,7 +225,7 @@ class ProjectDashboardViewModelTest {
       preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
-    assertEquals(DashboardTab.SUMMARY, viewModel.uiState.value.activeTab)
+    assertEquals(DashboardTab.FEED, viewModel.uiState.value.activeTab)
 
     val events = mutableListOf<ProjectDashboardEvent>()
     val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
