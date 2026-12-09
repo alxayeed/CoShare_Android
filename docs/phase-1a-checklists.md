@@ -1,0 +1,100 @@
+# Phase 1A: non-blocking checklists
+
+Things we have decided **not** to block the first Play Internal testing upload on. Tick them off as
+they are checked or built. Anything here that turns out to be broken becomes a bug, not a launch gate.
+
+Last updated: 2026-12-09.
+
+---
+
+## 1. Needs a check on a real phone
+
+Tick when seen working. "Two phones" items need a second signed-in person.
+
+### Chat and message delivery (two phones)
+- [ ] **Sent**: send a message; the caption reads *Sent* with a single tick.
+- [ ] **Delivered**: the second person opens the project dashboard only (not Chat); the sender's caption becomes *Delivered* once **every** other active partner has fetched it.
+- [ ] **Seen**: the second person opens Chat; the sender sees *Seen by <name>* update live, without refreshing.
+- [ ] **Older message**: the second person reads a message that was already delivered; the sender's *older* message also flips to Seen, not just the newest.
+- [ ] Three or more partners: *Delivered* only appears when all partners have received it; *Seen* names whoever has read it.
+- [ ] Reconnect: turn Wi-Fi off and on during a chat; messages catch up and receipts settle.
+
+### Keyboard and forms
+- [ ] Chat: tap the message box; the screen does **not** jump to the top and the box sits just above the keyboard.
+- [ ] Collection round form: tap Title, then Amount, then back; the sheet does not re-open or move; fields stay above the keyboard.
+- [ ] Join with a Code sheet.
+- [ ] Add Entry (amount, note) with the keyboard open; the Record Money button stays reachable.
+- [ ] Create / Edit Project, Project Details (invite email), Settings (edit profile), Cancel This Entry reason.
+- [ ] Open a choice sheet (filters, source picker) while the keyboard is up; it does not jump.
+
+### Collection rounds
+- [ ] Create a round of 10,000. Tapping the round card opens the details sheet.
+- [ ] One partner pays 12,000 and another 8,000; create a second round. The first partner is asked for 8,000 and the second for 12,000, with "from earlier rounds" / "extra" notes.
+- [ ] Settle the 2,000 in cash between them with *Record Settlement*; both now show the correct amount for the next round.
+- [ ] Close Round from the details sheet (organizer only).
+- [ ] The Summary list shows only each partner's total contribution (no ahead/behind wording).
+
+### Photos
+- [ ] Add Entry: take a receipt photo with the camera; thumbnail shows; entry saves; Entry Details shows the photo.
+- [ ] Add Entry: choose a receipt photo from the gallery.
+- [ ] Chat: attach a photo (camera and gallery), with and without text; the bubble shows the photo for sender and receiver.
+- [ ] Rotate the phone while the camera app is open; the photo is still attached afterwards.
+
+### Entries and offline
+- [ ] Record an entry with airplane mode on; it shows as waiting, then syncs once back online.
+- [ ] Entry with a receipt photo recorded offline uploads the photo first, then posts.
+- [ ] Held entries: a removed partner's offline entry appears for the Owner to approve or decline.
+- [ ] Edit an entry (it is replaced; the old one shows as *Cancelled*) and Cancel This Entry (reason required).
+- [ ] Plain-language wording on Entry Details ("What happened"), no accounting terms anywhere.
+
+### Accounts, invites, settings
+- [ ] Join via invite link / code; Organizer approves; the partner appears.
+- [ ] In-app email invite with the preview screen.
+- [ ] Account deletion: the account is anonymised, the user is signed out, shared projects keep working.
+- [ ] Theme default is System on a fresh install; Light/Dark choice sticks; font size scales without clipping.
+- [ ] Biometric app lock.
+- [ ] Notification permission prompt appears **once** after first sign-in on Android 13+.
+- [ ] Force-stop the app mid-way through a screen: it reopens on the same screen; a half-typed new entry (amount / note) is restored.
+- [ ] Chat style options (Blended, Bubbles, Thread): confirm they still apply after chat moved to the floating button.
+
+---
+
+## 2. Push notifications (deferred)
+
+Not part of the first test build. Plan: try **OneSignal** instead of the raw FCM sender.
+
+- [ ] Decide OneSignal vs Firebase FCM HTTP v1 (current client code registers an FCM token; the server never sends).
+- [ ] Map each user to the provider (OneSignal external user id, or keep `user_devices` tokens).
+- [ ] Server trigger on: new chat message, new ledger entry, invite / join request / approval, held entry, reversal, new collection round.
+- [ ] Deep links already exist for: chat, entry, capital call / settlement / summary, feed / held submission, invite. Confirm each opens the right screen.
+- [ ] Delivery receipts today only record "Delivered" when the app fetches messages (chat or dashboard). With push, mark delivered on push receipt too.
+- [ ] Respect the in-app Push Notifications toggle in Settings.
+- [ ] Android 13+ permission flow already requests once after sign-in; verify the grant works end to end.
+
+---
+
+## 3. Known small gaps (accepted for now)
+
+- [ ] **Pay Due** opens Add Entry without the amount prefilled (the round sheet shows what to enter).
+- [ ] Chat photos open only inside the bubble (no full-screen viewer).
+- [ ] Chat photo files stay in app storage after sending (small cleanup job).
+- [ ] No automated test for the round calculation SQL (verified by hand in the database).
+- [ ] Extra capital paid into a round cannot be taken back out of the vault in Phase 1 (only settled between partners).
+- [ ] A late joiner owes only rounds created after joining (no catch-up); profit is capital-weighted.
+- [ ] Release build runs without R8 minification.
+- [ ] Banner / heads-up notifications from the app can cover the top bar while testing (system behaviour).
+
+---
+
+## 4. Operations and housekeeping
+
+- [ ] Supabase free tier pauses an inactive project; decide on a keep-alive ping or accept it for testing.
+- [ ] Clear or keep the seeded demo data in the hosted project before outside testers join.
+- [ ] Setup note (`SETUP.md`) for new machines: client-secret files, `supabase/.env`, `local.properties`.
+- [ ] Neither repo has a git remote yet (no off-machine backup).
+- [ ] Web portal doc tracked separately; `docs/mockups/coshare_web_portal_mockup.html` is the starting point.
+- [ ] A cleaner `prod` flavor (the tester build is currently labelled "CoShare UAT").
+- [ ] Crash reporting (none today).
+- [ ] Check native libraries are 16 KB page-size aligned.
+- [ ] Bangla (and other language) strings; decide before wider rollout.
+- [ ] Later personas (see blueprint 1.3) get their own wording and accounting screens keyed by `project_type`.
