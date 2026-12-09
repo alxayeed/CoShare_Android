@@ -29,10 +29,21 @@ The developer has 4+ years of Flutter and is learning native Android to mid-to-s
 * Side topics that come up (for example Intents during Module 1) are taught briefly and recorded for the end-of-module doc update.
 * At the end of each module, review everything with the developer (doc changes, improvements list, rule changes) before rebuilding and committing.
 
+### The app grows alongside the learning
+
+CoShare keeps being built while the track is written. After pulling new app work:
+
+1. Review what changed, especially files earlier modules teach from.
+2. Update `docs/learning/app-improvements.md`: move fixed items to Done, add new issues.
+3. Update the status column of Part 1's senior-topics table.
+4. Correct statements in written modules that are no longer true, and add a short "Module N refresh" section for new material that belongs to an already-taught module. Offer to teach it; don't teach it unasked.
+5. Plan upcoming modules around the code as it is now.
+
 ## 4. Lesson shape
 
 Every lesson uses the same sections, in order:
 
+0. **Real-life moment:** one `> ` quote line right under the lesson heading: a short, concrete work situation (a bug report, a review question, a store rejection) that this lesson helps with. It's the motivation: what the reader will be able to handle afterwards. Side topics and "Module N refresh" sections get one too.
 1. **The one idea:** the concept in plain words, with an everyday analogy and the Flutter equivalent.
 2. **How CoShare does it:** traced through real files, referenced by path and symbol (line numbers drift).
 3. **Code sample:** the key snippet, trimmed, with short comments explaining *why*.
@@ -40,6 +51,10 @@ Every lesson uses the same sections, in order:
 5. **What goes wrong:** the failure mode, using real flaws in this repo where they exist.
 
 Each module ends with **interview questions** (each with a short model answer) and **exercises** (hands-on, without changing the repo).
+
+* **Interview questions** come in two groups: **Fundamentals** (definitions and comparisons) and **Real-world scenarios** (a bug report, crash or decision, as interviewers actually ask: "users say X, why?"). Scenario answers name the cause, how to confirm it, and the fix, and point to CoShare's code or `app-improvements.md` items where they exist.
+* **Exercises** come in two groups: **Explore** (look at the app and build as they are) and **Real-world drills** (reproduce or measure a real situation on CoShare, often with `adb`). Each drill names the interview question it helps with; drills that confirm an improvement item say so.
+* There's no limit on how many: add as many as add real value. No filler and no near-duplicates.
 
 ## 5. Accuracy
 
