@@ -102,7 +102,7 @@ Complete inventory of every HTTP endpoint, pre-signed Storage URL call, and Supa
 
 ---
 
-## 8. Backend Health Endpoint (`CoShareSupabase/supabase/functions/api/index.ts`)
+## 8. Backend Health Endpoint (`supabase/functions/api/index.ts`)
 
 | Method | Path | Auth | Response | Notes |
 |---|---|---|---|---|

@@ -36,21 +36,21 @@ COSHARE_REMOTE_SUPABASE_ANON_KEY=<remote_anon_key>
 GOOGLE_WEB_CLIENT_ID=<web_client_id>
 ```
 
-### Provisioning & Seeding Supabase (`CoShareSupabase`)
+### Provisioning & Seeding Supabase (`supabase/`)
 
 ```bash
-cd CoShareSupabase
+# Run from the repository root (the Supabase CLI project root). Copy supabase/.env.example to supabase/.env first.
 
 # 1. Start local Supabase & seed identical demo data for `dev`
 npx supabase start
-python3 scripts/seed_demo.py --target local
+python3 supabase/scripts/seed_demo.py --target local
 
 # 2. Authenticate, link, push migrations, deploy Edge Function & seed `uat`
 npx supabase login
 npx supabase link --project-ref <project-ref>
 npx supabase db push --remote
 npx supabase functions deploy api --no-verify-jwt --project-ref <project-ref>
-python3 scripts/seed_demo.py --target remote --project-ref <project-ref>
+python3 supabase/scripts/seed_demo.py --target remote --project-ref <project-ref>
 ```
 
 > Note: `--no-verify-jwt` lets public endpoints (`GET /v1/health`, `POST /v1/auth/google`, `POST /v1/auth/refresh`) reach the Edge Function; all protected routes enforce `requireUser(req)` using the bearer JWT inside `api/index.ts`, and `POST /v1/auth/dev` returns `404` on remote hosts.
