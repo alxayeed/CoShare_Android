@@ -1642,24 +1642,26 @@ private fun FeedSubtotalRow(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
   ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Column(
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Column(
-        modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+      // Each total gets half the card (label above the amount) so long amounts are never cut off.
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        FeedTotalLine(
+        FeedTotalColumn(
           label = stringResource(R.string.feed_total_in_label),
           amount = MoneyFormatter.format(totalIn, currency),
           valueColor = colors.project.primaryText,
+          modifier = Modifier.weight(1f),
         )
-        FeedTotalLine(
+        FeedTotalColumn(
           label = stringResource(R.string.feed_total_out_label),
           amount = MoneyFormatter.format(totalOut, currency),
           valueColor = colors.negative,
+          modifier = Modifier.weight(1f),
         )
       }
       CoShareSegmentedControl(
@@ -1670,22 +1672,23 @@ private fun FeedSubtotalRow(
         selectedKey = viewMode,
         onSelect = onSelectViewMode,
         useProjectAccent = true,
-        modifier = Modifier.width(176.dp),
+        modifier = Modifier.fillMaxWidth(),
       )
     }
   }
 }
 
 @Composable
-private fun FeedTotalLine(
+private fun FeedTotalColumn(
   label: String,
   amount: String,
   valueColor: Color,
+  modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
-  Row(
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
+  Column(
+    modifier = modifier,
+    verticalArrangement = Arrangement.spacedBy(2.dp),
   ) {
     Text(
       text = label,
@@ -1694,11 +1697,10 @@ private fun FeedTotalLine(
     )
     Text(
       text = amount,
-      style = MaterialTheme.typography.labelLarge.tabular(),
+      style = MaterialTheme.typography.titleMedium.tabular(),
       fontWeight = FontWeight.Bold,
       color = valueColor,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
+      softWrap = false,
     )
   }
 }
