@@ -13,8 +13,8 @@ Source paths are relative to `app/src/main/kotlin/com/raindropstudio/coshare/` u
 
 | # | Issue | Where | Why it matters | Fix idea | Found in | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10 | The app lock asks for fingerprint/face again after every rotation or system setting change | `MainActivity.kt` (`isAppLocked` and `hasAppliedInitialColdLock` are fields on the Activity) | Recreation resets both, so the cold-start lock runs again on the new Activity | Keep the lock state somewhere that survives recreation (a ViewModel or saved state) | Module 1 refresh (Lesson 1.3) | Needs device check |
-| 11 | A notification deep link may be applied again when the Activity is recreated | `MainActivity.kt` (`onCreate` parses `intent` every time) | After opening from a notification and moving on, a rotation (or a return after process death) could jump back to the notification's screen | Handle the launch intent only when `savedInstanceState == null`; `onNewIntent` handles later ones | Module 1 refresh (Lessons 1.3, 1.4) | Needs device check |
+
+*(nothing open)*
 
 ## Done
 
@@ -29,3 +29,5 @@ Source paths are relative to `app/src/main/kotlin/com/raindropstudio/coshare/` u
 | 7 | Notification permission never requested | Requested once after sign-in on Android 13+ (see 9). |
 | 8 | Default theme Light | New installs default to System; saved choices are unchanged. |
 | 9 | Notification permission only asked from the Settings toggle | `MainActivity` now asks once after sign-in on Android 13+. |
+| 10 | App lock asked again after every rotation or system setting change | Lock flags moved from `MainActivity` fields to the `AppLockState` ViewModel, which survives recreation but not a fresh process (cold start still locks). |
+| 11 | Notification deep link re-applied on recreation | The launch intent is parsed only when `savedInstanceState == null`; the pending link also lives in `AppLockState`, so a rotation while locked no longer drops it. |

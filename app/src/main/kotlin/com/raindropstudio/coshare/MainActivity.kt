@@ -11,6 +11,7 @@ import android.view.WindowManager
 import android.os.Build
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -106,10 +107,20 @@ class MainActivity : FragmentActivity() {
   @Inject
   lateinit var notificationHelper: CoShareNotificationHelper
 
-  private var pendingDeepLink by mutableStateOf<List<CoShareNavKey>?>(null)
-  private var isAppLocked by mutableStateOf(false)
-  private var hasEvaluatedInitialColdLock by mutableStateOf(false)
-  private var hasAutoPromptedCurrentLock by mutableStateOf(false)
+  private val lockState: AppLockState by viewModels()
+
+  private var pendingDeepLink: List<CoShareNavKey>?
+    get() = lockState.pendingDeepLink
+    set(value) { lockState.pendingDeepLink = value }
+  private var isAppLocked: Boolean
+    get() = lockState.isAppLocked
+    set(value) { lockState.isAppLocked = value }
+  private var hasEvaluatedInitialColdLock: Boolean
+    get() = lockState.hasEvaluatedInitialColdLock
+    set(value) { lockState.hasEvaluatedInitialColdLock = value }
+  private var hasAutoPromptedCurrentLock: Boolean
+    get() = lockState.hasAutoPromptedCurrentLock
+    set(value) { lockState.hasAutoPromptedCurrentLock = value }
   private var isActivityResumed by mutableStateOf(false)
   private var biometricErrorMessage by mutableStateOf<String?>(null)
   private var isAppReady by mutableStateOf(false)
@@ -130,9 +141,12 @@ class MainActivity : FragmentActivity() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
     }
-    pendingDeepLink = NotificationDeepLinkParser.parseIntent(intent)
     notificationHelper.ensureChannel()
-    if (savedInstanceState != null && pendingDeepLink == null) {
+    if (savedInstanceState == null) {
+      // Fresh launch only: on recreation (rotation, process restore) the launch intent is still
+      // the original one and would re-apply an already-handled notification link.
+      pendingDeepLink = NotificationDeepLinkParser.parseIntent(intent)
+    } else {
       navigator.restoreBackStack(savedInstanceState.getString(STATE_BACK_STACK))
     }
 
