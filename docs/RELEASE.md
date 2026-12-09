@@ -9,36 +9,34 @@ Run Gradle commands from the repository root.
 
 ## Part 1: build a signed bundle
 
-### 1. Create the upload key (once)
+### 1. The upload key (already created on this machine)
 
-Keep the keystore **outside the repo** (`*.jks` and `*.keystore` are already git-ignored, but outside
-is safer).
+The keystore lives at `keystore/coshare-upload.jks` inside the repo folder. The whole `/keystore/`
+folder and `local.properties` are git-ignored, so neither is ever committed.
+
+To create one on a new machine:
 
 ```bash
-mkdir -p ~/coshare-keys
-keytool -genkeypair -v \
-  -keystore ~/coshare-keys/coshare-upload.jks \
-  -alias coshare-upload \
-  -keyalg RSA -keysize 2048 -validity 10000
+mkdir -p keystore
+keytool -genkeypair -storetype PKCS12 -keystore keystore/coshare-upload.jks \
+  -alias coshare-upload -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-- It asks for a keystore password, a key password (you can reuse the same), and your name details.
-- **Back up the `.jks` file and both passwords** in two places (for example a password manager and an
-  offline copy). Losing the upload key means a support request to Google to reset it.
+- **Back up `keystore/coshare-upload.jks` and the passwords** in two places off this machine (for
+  example a password manager plus an offline copy). Losing the upload key means a support request to
+  Google to reset it. The repo is not backed up anywhere yet, so this matters.
 
-### 2. Tell Gradle about it
-
-Add these four lines to `local.properties` (git-ignored; the template is in `local.properties.example`):
+### 2. Gradle settings (already in `local.properties`)
 
 ```properties
-COSHARE_UPLOAD_STORE_FILE=/home/<you>/coshare-keys/coshare-upload.jks
-COSHARE_UPLOAD_STORE_PASSWORD=<keystore password>
+COSHARE_UPLOAD_STORE_FILE=keystore/coshare-upload.jks
+COSHARE_UPLOAD_STORE_PASSWORD=<password>
 COSHARE_UPLOAD_KEY_ALIAS=coshare-upload
-COSHARE_UPLOAD_KEY_PASSWORD=<key password>
+COSHARE_UPLOAD_KEY_PASSWORD=<password>
 ```
 
-Also confirm `COSHARE_REMOTE_SUPABASE_ANON_KEY` is set in the same file. A release build with a blank
-key cannot talk to the backend.
+The path is relative to the repository root. Also confirm `COSHARE_REMOTE_SUPABASE_ANON_KEY` is set in
+the same file; a release build with a blank key cannot talk to the backend.
 
 ### 3. Build the bundle
 
@@ -52,7 +50,7 @@ Check it is signed with your upload key and see its fingerprint:
 
 ```bash
 jarsigner -verify -verbose -certs app/build/outputs/bundle/uatRelease/app-uat-release.aab | tail -5
-keytool -list -v -keystore ~/coshare-keys/coshare-upload.jks -alias coshare-upload | grep -E "SHA1|SHA256"
+keytool -list -v -keystore keystore/coshare-upload.jks -alias coshare-upload | grep -E "SHA1|SHA256"
 ```
 
 ### 4. Upload to Internal testing

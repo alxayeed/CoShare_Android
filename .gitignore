@@ -17,3 +17,6 @@ client_secret_*.json
 # Learning doc build
 docs/learning/node_modules/
 ~$*
+
+# Play upload key
+/keystore/
