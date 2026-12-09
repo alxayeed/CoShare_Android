@@ -165,6 +165,20 @@ class CoShareApiClient @Inject constructor(
     }.ensureSuccess(json)
   }
 
+  suspend fun ensureValidAccessToken(
+    minValiditySeconds: Long = 60L,
+    nowEpochSeconds: Long = System.currentTimeMillis() / 1000L,
+  ): String? {
+    val session = tokenStore.getSession() ?: return null
+    if (session.expiresAtEpochSeconds > (nowEpochSeconds + minValiditySeconds)) {
+      return session.accessToken
+    }
+    return tryRefreshSession(failedToken = session.accessToken)
+  }
+
+  suspend fun refreshAccessToken(failedToken: String): String? =
+    tryRefreshSession(failedToken = failedToken)
+
   suspend fun executeAuthorized(
     call: suspend (accessToken: String) -> HttpResponse,
   ): HttpResponse {
@@ -190,7 +204,9 @@ class CoShareApiClient @Inject constructor(
       setBody(RefreshTokenRequest(refreshToken = latest.refreshToken))
     }
     if (!response.status.isSuccess()) {
-      tokenStore.clearSession()
+      if (response.status.value in 400..499) {
+        tokenStore.clearSession()
+      }
       return null
     }
     val dto = response.body<RefreshSessionDto>()

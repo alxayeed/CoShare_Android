@@ -158,4 +158,126 @@ class CoShareApiClientTest {
     assertEquals(true, result is com.raindropstudio.coshare.domain.model.AppResult.Error)
     assertNull(tokenStore.getSession())
   }
+
+  @Test
+  fun ensureValidAccessTokenReusesFreshTokenWithoutNetworkCall() = runTest {
+    val tokenStore = createTokenStore()
+    tokenStore.saveSession(
+      StoredSession(
+        accessToken = "valid-token",
+        refreshToken = "refresh-1",
+        expiresAtEpochSeconds = 5_000L,
+        userId = "user-1",
+      ),
+    )
+
+    var refreshCalls = 0
+    val engine = MockEngine { _ ->
+      refreshCalls++
+      respond(
+        content = """{"error":{"code":"unexpected"}}""",
+        status = HttpStatusCode.InternalServerError,
+        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+      )
+    }
+
+    val httpClient = HttpClient(engine) {
+      install(ContentNegotiation) { json(json) }
+    }
+    val apiClient = CoShareApiClient(
+      httpClient = httpClient,
+      tokenStore = tokenStore,
+      json = json,
+      baseUrl = "https://api.example.com",
+      supabaseAnonKey = "anon-key",
+    )
+
+    val token = apiClient.ensureValidAccessToken(minValiditySeconds = 60L, nowEpochSeconds = 4_000L)
+    assertEquals("valid-token", token)
+    assertEquals(0, refreshCalls)
+  }
+
+  @Test
+  fun ensureValidAccessTokenRefreshesExpiringTokenAndPersistsNewSession() = runTest {
+    val tokenStore = createTokenStore()
+    tokenStore.saveSession(
+      StoredSession(
+        accessToken = "stale-token",
+        refreshToken = "refresh-1",
+        expiresAtEpochSeconds = 1_050L,
+        userId = "user-1",
+      ),
+    )
+
+    var refreshCalls = 0
+    val engine = MockEngine { request ->
+      if (request.url.encodedPath.endsWith("/v1/auth/refresh")) {
+        refreshCalls++
+        respond(
+          content = """{"access_token":"fresh-ws-token","refresh_token":"refresh-2","expires_in":3600,"user":{"id":"user-1"}}""",
+          status = HttpStatusCode.OK,
+          headers = headersOf(HttpHeaders.ContentType, "application/json"),
+        )
+      } else {
+        respond(
+          content = """{"error":{"code":"not_found"}}""",
+          status = HttpStatusCode.NotFound,
+          headers = headersOf(HttpHeaders.ContentType, "application/json"),
+        )
+      }
+    }
+
+    val httpClient = HttpClient(engine) {
+      install(ContentNegotiation) { json(json) }
+    }
+    val apiClient = CoShareApiClient(
+      httpClient = httpClient,
+      tokenStore = tokenStore,
+      json = json,
+      baseUrl = "https://api.example.com",
+      supabaseAnonKey = "anon-key",
+    )
+
+    val token = apiClient.ensureValidAccessToken(minValiditySeconds = 60L, nowEpochSeconds = 1_000L)
+    assertEquals("fresh-ws-token", token)
+    assertEquals(1, refreshCalls)
+    assertEquals("fresh-ws-token", tokenStore.getSession()?.accessToken)
+    assertEquals("refresh-2", tokenStore.getSession()?.refreshToken)
+  }
+
+  @Test
+  fun keepsSessionWhenRefreshEndpointReturnsServerError() = runTest {
+    val tokenStore = createTokenStore()
+    tokenStore.saveSession(
+      StoredSession(
+        accessToken = "stale-token",
+        refreshToken = "refresh-1",
+        expiresAtEpochSeconds = 100L,
+        userId = "user-1",
+      ),
+    )
+
+    val engine = MockEngine { _ ->
+      respond(
+        content = """{"error":{"code":"server_error"}}""",
+        status = HttpStatusCode.ServiceUnavailable,
+        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+      )
+    }
+
+    val httpClient = HttpClient(engine) {
+      install(ContentNegotiation) { json(json) }
+    }
+    val apiClient = CoShareApiClient(
+      httpClient = httpClient,
+      tokenStore = tokenStore,
+      json = json,
+      baseUrl = "https://api.example.com",
+      supabaseAnonKey = "anon-key",
+    )
+
+    val token = apiClient.ensureValidAccessToken(minValiditySeconds = 60L, nowEpochSeconds = 1_000L)
+    assertNull(token)
+    assertEquals("refresh-1", tokenStore.getSession()?.refreshToken)
+  }
 }

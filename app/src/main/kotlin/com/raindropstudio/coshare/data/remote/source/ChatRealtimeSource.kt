@@ -1,15 +1,18 @@
 package com.raindropstudio.coshare.data.remote.source
 
-import com.raindropstudio.coshare.core.security.TokenStore
+import com.raindropstudio.coshare.data.remote.CoShareApiClient
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -20,21 +23,27 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Duration.Companion.milliseconds
 
 interface ChatRealtimeSource {
   fun observeProjectChatEvents(projectId: String): Flow<Unit>
 }
 
+internal enum class RealtimeFrameAction {
+  POSTGRES_CHANGES,
+  JOIN_OK,
+  CHANNEL_ERROR,
+  IGNORE,
+}
+
 @Singleton
 class SupabaseChatRealtimeSource @Inject constructor(
   private val httpClient: HttpClient,
-  private val tokenStore: TokenStore,
+  private val apiClient: CoShareApiClient,
   private val json: Json,
   @param:Named("realtimeUrl") private val realtimeUrl: String,
   @param:Named("supabaseAnonKey") private val supabaseAnonKey: String,
@@ -42,9 +51,22 @@ class SupabaseChatRealtimeSource @Inject constructor(
 
   override fun observeProjectChatEvents(projectId: String): Flow<Unit> = flow {
     var backoffMs = 2_000L
+    var hasJoinedOnce = false
     while (currentCoroutineContext().isActive) {
-      val session = tokenStore.getSession()
-      if (session == null || realtimeUrl.isBlank()) {
+      if (realtimeUrl.isBlank()) {
+        delay(3.seconds)
+        continue
+      }
+      val accessToken = try {
+        apiClient.ensureValidAccessToken()
+      } catch (ce: CancellationException) {
+        throw ce
+      } catch (_: Throwable) {
+        delay(backoffMs.milliseconds)
+        backoffMs = (backoffMs * 2).coerceAtMost(30_000L)
+        continue
+      }
+      if (accessToken.isNullOrBlank()) {
         delay(3.seconds)
         continue
       }
@@ -56,59 +78,58 @@ class SupabaseChatRealtimeSource @Inject constructor(
       val topic = "realtime:public:project_messages:project_id=eq.$projectId"
       try {
         httpClient.webSocket(urlString = wsUrl) {
-          backoffMs = 2_000L
-          var refCounter = 1
-          val joinPayload = buildJsonObject {
-            put("topic", topic)
-            put("event", "phx_join")
-            put("ref", (refCounter++).toString())
-            putJsonObject("payload") {
-              put("access_token", session.accessToken)
-              putJsonObject("config") {
-                putJsonObject("broadcast") { put("self", false) }
-                putJsonObject("presence") { put("key", "") }
-                put(
-                  "postgres_changes",
-                  buildJsonArray {
-                    add(
-                      buildJsonObject {
-                        put("event", "INSERT")
-                        put("schema", "public")
-                        put("table", "project_messages")
-                        put("filter", "project_id=eq.$projectId")
-                      },
-                    )
-                  },
-                )
-              }
-            }
-          }
+          var activeToken = accessToken
+          val refCounter = AtomicInteger(1)
+          val joinPayload = buildJoinPayload(
+            topic = topic,
+            accessToken = activeToken,
+            projectId = projectId,
+            ref = refCounter.getAndIncrement().toString(),
+          )
           send(Frame.Text(json.encodeToString(joinPayload)))
 
           val heartbeatJob = launch {
             while (isActive) {
-              delay(25_000L)
+              delay(25.seconds)
               val hb = buildJsonObject {
                 put("topic", "phoenix")
                 put("event", "heartbeat")
-                put("ref", (refCounter++).toString())
+                put("ref", refCounter.getAndIncrement().toString())
                 putJsonObject("payload") {}
               }
               runCatching { send(Frame.Text(json.encodeToString(hb))) }
+
+              val freshToken = runCatching { apiClient.ensureValidAccessToken() }.getOrNull()
+              if ((!freshToken.isNullOrBlank()) && (freshToken != activeToken)) {
+                activeToken = freshToken
+                val tokenUpdate = buildAccessTokenPayload(
+                  topic = topic,
+                  accessToken = freshToken,
+                  ref = refCounter.getAndIncrement().toString(),
+                )
+                runCatching { send(Frame.Text(json.encodeToString(tokenUpdate))) }
+              }
             }
           }
 
           try {
             for (frame in incoming) {
-              if (frame is Frame.Text) {
-                val text = frame.readText()
-                val eventName = runCatching {
-                  json.parseToJsonElement(text).jsonObject["event"]?.jsonPrimitive?.content
-                }.getOrNull()
-                if (eventName == "postgres_changes") {
-                  emit(Unit)
+              if (frame !is Frame.Text) continue
+              when (parseRealtimeFrame(frame.readText(), expectedTopic = topic)) {
+                  RealtimeFrameAction.POSTGRES_CHANGES -> emit(Unit)
+                  RealtimeFrameAction.JOIN_OK -> {
+                    backoffMs = 2_000L
+                    if (hasJoinedOnce) {
+                      emit(Unit)
+                    }
+                    hasJoinedOnce = true
+                  }
+                  RealtimeFrameAction.CHANNEL_ERROR -> {
+                    runCatching { apiClient.refreshAccessToken(failedToken = activeToken) }
+                    throw IllegalStateException("Realtime channel join/subscription error")
+                  }
+                  RealtimeFrameAction.IGNORE -> Unit
                 }
-              }
             }
           } finally {
             heartbeatJob.cancel()
@@ -120,6 +141,82 @@ class SupabaseChatRealtimeSource @Inject constructor(
         delay(backoffMs.milliseconds)
         backoffMs = (backoffMs * 2).coerceAtMost(30_000L)
       }
+    }
+  }
+
+  internal fun buildJoinPayload(
+    topic: String,
+    accessToken: String,
+    projectId: String,
+    ref: String,
+  ) = buildJsonObject {
+    put("topic", topic)
+    put("event", "phx_join")
+    put("ref", ref)
+    putJsonObject("payload") {
+      put("access_token", accessToken)
+      putJsonObject("config") {
+        putJsonObject("broadcast") { put("self", false) }
+        putJsonObject("presence") { put("key", "") }
+        put(
+          "postgres_changes",
+          buildJsonArray {
+            add(
+              buildJsonObject {
+                put("event", "INSERT")
+                put("schema", "public")
+                put("table", "project_messages")
+                put("filter", "project_id=eq.$projectId")
+              },
+            )
+          },
+        )
+      }
+    }
+  }
+
+  internal fun buildAccessTokenPayload(
+    topic: String,
+    accessToken: String,
+    ref: String,
+  ) = buildJsonObject {
+    put("topic", topic)
+    put("event", "access_token")
+    put("ref", ref)
+    putJsonObject("payload") {
+      put("access_token", accessToken)
+    }
+  }
+
+  internal fun parseRealtimeFrame(
+    text: String,
+    expectedTopic: String,
+  ): RealtimeFrameAction {
+    val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
+      ?: return RealtimeFrameAction.IGNORE
+    val eventName = root["event"]?.jsonPrimitive?.contentOrNull
+    val frameTopic = root["topic"]?.jsonPrimitive?.contentOrNull
+    return when (eventName) {
+      "postgres_changes" -> RealtimeFrameAction.POSTGRES_CHANGES
+      "phx_error", "phx_close" -> {
+        if (frameTopic == null || frameTopic == expectedTopic) {
+          RealtimeFrameAction.CHANNEL_ERROR
+        } else {
+          RealtimeFrameAction.IGNORE
+        }
+      }
+      "phx_reply" -> {
+        if (frameTopic != expectedTopic) {
+          RealtimeFrameAction.IGNORE
+        } else {
+          when (root["payload"]?.jsonObject?.get("status")?.jsonPrimitive?.contentOrNull) {
+            "ok" -> RealtimeFrameAction.JOIN_OK
+            "error" -> RealtimeFrameAction.CHANNEL_ERROR
+            else -> RealtimeFrameAction.IGNORE
+          }
+        }
+      }
+      else -> RealtimeFrameAction.IGNORE
     }
   }
 
