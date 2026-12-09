@@ -82,6 +82,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareFilterPillTrigger
+import com.raindropstudio.coshare.core.ui.component.CoShareFormSheet
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
@@ -2033,71 +2034,51 @@ private fun CreateCollectionRoundSheet(
 ) {
   val colors = CoShareTheme.colors
   var showDueDatePicker by remember { mutableStateOf(false) }
-  val sheetState = rememberBottomSheetState(
-    initialValue = SheetValue.Hidden,
-    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-  )
 
-  ModalBottomSheet(
-    onDismissRequest = { onAction(ProjectDashboardAction.DismissCreateRoundSheet) },
-    sheetState = sheetState,
-    containerColor = colors.card,
-    contentColor = colors.textPrimary,
-    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+  CoShareFormSheet(
+    onDismiss = { onAction(ProjectDashboardAction.DismissCreateRoundSheet) },
+    footer = {
+      CoSharePrimaryButton(
+        text = stringResource(R.string.summary_round_submit),
+        onClick = { onAction(ProjectDashboardAction.SubmitCreateRound) },
+        isLoading = uiState.isCreatingRound,
+        useProjectAccent = true,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    },
   ) {
-    CoShareInheritFontScale {
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .navigationBarsPadding()
-          .imePadding()
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 20.dp)
-          .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-      ) {
-        Text(
-          text = stringResource(R.string.summary_round_sheet_title),
-          style = MaterialTheme.typography.titleMedium,
-          color = colors.textPrimary,
-        )
+    Text(
+      text = stringResource(R.string.summary_round_sheet_title),
+      style = MaterialTheme.typography.titleMedium,
+      color = colors.textPrimary,
+    )
 
-        CoShareTextField(
-          label = stringResource(R.string.summary_round_title_label),
-          value = uiState.roundTitleInput,
-          onValueChange = { onAction(ProjectDashboardAction.UpdateRoundTitle(it)) },
-          placeholder = stringResource(R.string.summary_round_title_placeholder),
-          errorText = uiState.roundTitleError?.asString(),
-        )
+    CoShareTextField(
+      label = stringResource(R.string.summary_round_title_label),
+      value = uiState.roundTitleInput,
+      onValueChange = { onAction(ProjectDashboardAction.UpdateRoundTitle(it)) },
+      placeholder = stringResource(R.string.summary_round_title_placeholder),
+      errorText = uiState.roundTitleError?.asString(),
+    )
 
-        CoShareTextField(
-          label = stringResource(R.string.summary_round_amount_label, uiState.currency),
-          value = uiState.roundAmountInput,
-          onValueChange = { onAction(ProjectDashboardAction.UpdateRoundAmount(it)) },
-          placeholder = "5000",
-          errorText = uiState.roundAmountError?.asString(),
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        )
+    CoShareTextField(
+      label = stringResource(R.string.summary_round_amount_label, uiState.currency),
+      value = uiState.roundAmountInput,
+      onValueChange = { onAction(ProjectDashboardAction.UpdateRoundAmount(it)) },
+      placeholder = "5000",
+      errorText = uiState.roundAmountError?.asString(),
+      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    )
 
-        CoShareOutlinedButton(
-          onClick = { showDueDatePicker = true },
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(
-            text = uiState.roundDueOn?.format(ENTRY_DATE_FORMATTER)
-              ?: stringResource(R.string.summary_round_due_date_label),
-            style = MaterialTheme.typography.labelLarge,
-          )
-        }
-
-        CoSharePrimaryButton(
-          text = stringResource(R.string.summary_round_submit),
-          onClick = { onAction(ProjectDashboardAction.SubmitCreateRound) },
-          isLoading = uiState.isCreatingRound,
-          useProjectAccent = true,
-          modifier = Modifier.fillMaxWidth(),
-        )
-      }
+    CoShareOutlinedButton(
+      onClick = { showDueDatePicker = true },
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Text(
+        text = uiState.roundDueOn?.format(ENTRY_DATE_FORMATTER)
+          ?: stringResource(R.string.summary_round_due_date_label),
+        style = MaterialTheme.typography.labelLarge,
+      )
     }
   }
 

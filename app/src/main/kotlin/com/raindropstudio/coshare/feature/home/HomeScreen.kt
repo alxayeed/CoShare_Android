@@ -85,6 +85,7 @@ import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.adaptive.LocalWindowSizeClass
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
+import com.raindropstudio.coshare.core.ui.component.CoShareFormSheet
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
@@ -759,80 +760,60 @@ private fun JoinViaCodeSheet(
   onDismiss: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
-  val sheetState = rememberBottomSheetState(
-    initialValue = SheetValue.Hidden,
-    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-  )
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
-    containerColor = colors.card,
-    contentColor = colors.textPrimary,
-    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-  ) {
-    CoShareInheritFontScale {
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .navigationBarsPadding()
-          .imePadding()
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 20.dp)
-          .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-      ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          Text(
-            text = stringResource(R.string.home_join_sheet_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.textPrimary,
-          )
-          Text(
-            text = stringResource(R.string.home_join_sheet_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textMuted,
-          )
-        }
-
-        CoShareTextField(
-          label = stringResource(R.string.home_join_code_label),
-          value = codeInput,
-          onValueChange = onCodeChange,
-          placeholder = stringResource(R.string.home_join_code_placeholder),
-          errorText = errorMessage?.asString(),
-          keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Characters,
-            imeAction = ImeAction.Done,
-          ),
-          keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-        )
-
-        CoShareAdaptiveButtonPair(
-          secondaryButton = { btnModifier ->
-            CoShareOutlinedButton(
-              onClick = onDismiss,
-              modifier = btnModifier,
-            ) {
-              Text(
-                text = stringResource(R.string.common_cancel),
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
-          },
-          primaryButton = { btnModifier ->
-            CoSharePrimaryButton(
-              text = stringResource(R.string.home_join_preview_cta),
-              onClick = onSubmit,
-              isLoading = isSubmitting,
-              modifier = btnModifier,
+  CoShareFormSheet(
+    onDismiss = onDismiss,
+    footer = {
+      CoShareAdaptiveButtonPair(
+        secondaryButton = { btnModifier ->
+          CoShareOutlinedButton(
+            onClick = onDismiss,
+            modifier = btnModifier,
+          ) {
+            Text(
+              text = stringResource(R.string.common_cancel),
+              style = MaterialTheme.typography.labelLarge,
+              textAlign = TextAlign.Center,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
             )
-          },
-        )
-      }
+          }
+        },
+        primaryButton = { btnModifier ->
+          CoSharePrimaryButton(
+            text = stringResource(R.string.home_join_preview_cta),
+            onClick = onSubmit,
+            isLoading = isSubmitting,
+            modifier = btnModifier,
+          )
+        },
+      )
+    },
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Text(
+        text = stringResource(R.string.home_join_sheet_title),
+        style = MaterialTheme.typography.titleMedium,
+        color = colors.textPrimary,
+      )
+      Text(
+        text = stringResource(R.string.home_join_sheet_subtitle),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.textMuted,
+      )
     }
+
+    CoShareTextField(
+      label = stringResource(R.string.home_join_code_label),
+      value = codeInput,
+      onValueChange = onCodeChange,
+      placeholder = stringResource(R.string.home_join_code_placeholder),
+      errorText = errorMessage?.asString(),
+      keyboardOptions = KeyboardOptions(
+        capitalization = KeyboardCapitalization.Characters,
+        imeAction = ImeAction.Done,
+      ),
+      keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+    )
   }
 }
 
