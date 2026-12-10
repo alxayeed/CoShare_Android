@@ -631,6 +631,7 @@ private fun MessageReceiptsDialog(
     title = { Text(stringResource(R.string.chat_receipts_title), color = colors.textPrimary) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ReceiptGroup(stringResource(R.string.chat_receipts_sent), listOf(message.timeLabel))
         ReceiptGroup(stringResource(R.string.chat_receipts_seen), message.seenBy)
         ReceiptGroup(stringResource(R.string.chat_receipts_delivered), message.deliveredOnlyTo)
       }
