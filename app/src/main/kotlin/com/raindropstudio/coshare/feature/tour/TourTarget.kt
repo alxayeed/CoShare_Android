@@ -1,6 +1,13 @@
 package com.raindropstudio.coshare.feature.tour
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -33,6 +40,9 @@ class TourRegistry {
   }
 
   fun boundsOf(target: TourTarget): Rect? = bounds[target]
+
+  /** The control the tour is explaining now; it is scrolled into view if it sits off screen. */
+  var active by mutableStateOf<TourTarget?>(null)
 }
 
 /** Null outside the tour, so tagging a control costs nothing during normal use. */
@@ -45,5 +55,11 @@ val LocalTourRegistry = compositionLocalOf<TourRegistry?> { null }
 @Composable
 fun Modifier.tourTarget(target: TourTarget): Modifier {
   val registry = LocalTourRegistry.current ?: return this
-  return this.onGloballyPositioned { registry.report(target, it.boundsInRoot()) }
+  val requester = remember { BringIntoViewRequester() }
+  LaunchedEffect(registry.active) {
+    if (registry.active == target) requester.bringIntoView()
+  }
+  return this
+    .bringIntoViewRequester(requester)
+    .onGloballyPositioned { registry.report(target, it.boundsInRoot()) }
 }

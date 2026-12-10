@@ -82,6 +82,7 @@ fun TourScreen(
   val screenToShow = step?.screen ?: TourScreen.HOME
 
   BackHandler { onFinish() }
+  registries.getValue(screenToShow).active = step?.target
 
   Box(modifier = modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalTourRegistry provides registries.getValue(screenToShow)) {
