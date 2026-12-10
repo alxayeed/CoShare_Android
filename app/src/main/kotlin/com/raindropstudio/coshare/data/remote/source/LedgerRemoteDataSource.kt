@@ -39,7 +39,7 @@ interface LedgerRemoteDataSource {
     memberId: String? = null,
     entryType: String? = null,
     custody: String? = null,
-    includeVoided: Boolean = true,
+    includeVoided: Boolean = false,
     limit: Int = 50,
     offset: Int = 0,
   ): LedgerFeedResponseDto

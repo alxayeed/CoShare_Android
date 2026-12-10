@@ -35,6 +35,8 @@ data class AddEditEntryUiState(
   val openRoundIndex: Int = 1,
   val openRoundMyRemainingDue: BigDecimal? = null,
   val linkOpenCapitalCall: Boolean = true,
+  val allRounds: List<CapitalCall> = emptyList(),
+  val selectedRoundId: String? = null,
   val currentUserId: String = "",
   val partnerOptions: List<MemberSummary> = emptyList(),
   val selectedTargetPartnerId: String? = null,
@@ -63,6 +65,8 @@ sealed interface AddEditEntryAction {
   data class SelectCustody(val custody: CustodyType) : AddEditEntryAction
   data class SelectRepayMode(val entryType: LedgerEntryType) : AddEditEntryAction
   data class ToggleLinkCapitalCall(val link: Boolean) : AddEditEntryAction
+
+  data class SelectRound(val roundId: String) : AddEditEntryAction
   data class SelectTargetPartner(val userId: String) : AddEditEntryAction
   data class SelectDate(val date: LocalDate) : AddEditEntryAction
   data class UpdateDescription(val value: String) : AddEditEntryAction

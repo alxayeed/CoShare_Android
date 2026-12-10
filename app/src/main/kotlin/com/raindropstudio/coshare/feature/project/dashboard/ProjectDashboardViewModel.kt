@@ -138,6 +138,22 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       is ProjectDashboardAction.SelectFeedViewMode -> {
         _uiState.update { it.copy(feedViewMode = action.mode) }
       }
+      is ProjectDashboardAction.ShowCancelledEntries -> {
+        val nextFilter = _uiState.value.feedFilter.copy(includeVoided = action.show)
+        _uiState.update { it.copy(feedFilter = nextFilter) }
+        loadFeed(reset = true)
+      }
+      is ProjectDashboardAction.SetRoundAlreadyHappened -> {
+        _uiState.update {
+          it.copy(
+            roundAlreadyHappened = action.value,
+            roundStartedOn = if (action.value) it.roundStartedOn ?: LocalDate.now() else null,
+          )
+        }
+      }
+      is ProjectDashboardAction.UpdateRoundStartedOn -> {
+        _uiState.update { it.copy(roundStartedOn = action.date) }
+      }
       is ProjectDashboardAction.OpenFeedFilterMenu -> {
         _uiState.update { it.copy(activeFeedMenu = action.menu) }
       }
@@ -190,6 +206,8 @@ class ProjectDashboardViewModel @AssistedInject constructor(
             roundTitleInput = "",
             roundAmountInput = "",
             roundDueOn = null,
+            roundAlreadyHappened = false,
+            roundStartedOn = null,
             roundTitleError = null,
             roundAmountError = null,
           )
@@ -537,6 +555,8 @@ class ProjectDashboardViewModel @AssistedInject constructor(
             title = title,
             amountPerMember = amount,
             dueOn = state.roundDueOn,
+            startedOn = if (state.roundAlreadyHappened) state.roundStartedOn else null,
+            alreadyClosed = state.roundAlreadyHappened,
           ),
         )
       ) {

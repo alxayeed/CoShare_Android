@@ -277,7 +277,7 @@
     <string name="summary_net_profit">Profit / Loss</string>
     <string name="summary_action_collection_round">+ Collection Round</string>
     <string name="summary_action_distribute_profit">Share Profit</string>
-    <string name="summary_capital_goal_progress">Capital Goal Progress</string>
+    <string name="summary_capital_goal_progress">Money goal</string>
     <string name="summary_raised_format">Raised: %1$s / %2$s</string>
     <string name="summary_ends_on">Ends %1$s</string>
     <string name="summary_percent_format" formatted="false">%1$s%%</string>
@@ -299,12 +299,20 @@
     <string name="summary_round_closed_success">Collection round closed.</string>
     <string name="summary_round_created_success">Collection round started.</string>
     <string name="summary_ahead_behind_title">Who Has Put In What</string>
-    <string name="summary_record_settlement">Record Settlement</string>
+    <string name="summary_record_settlement">A partner paid me</string>
     <string name="summary_your_net_position">Your Net Position</string>
     <string name="summary_profit_share_badge" formatted="false">%1$s%% profit share</string>
     <string name="summary_metric_capital">Capital:</string>
     <string name="summary_metric_profit_share">Profit Share:</string>
     <string name="summary_metric_advances">Owed Back:</string>
+    <string name="summary_your_put_in">What you have put in</string>
+    <string name="summary_your_put_in_hint">Money you added plus what you paid from your own pocket</string>
+    <string name="summary_cash_you_hold">Sales cash you are holding</string>
+    <string name="summary_round_earlier_label">This round already happened</string>
+    <string name="summary_round_earlier_desc">Record an earlier round that is already paid or being paid</string>
+    <string name="summary_round_started_on">Round started on %1$s</string>
+    <string name="feed_show_cancelled">Show cancelled entries</string>
+    <string name="feed_hide_cancelled">Hide cancelled entries</string>
     <string name="summary_metric_cash_held">Cash Held:</string>
     <string name="summary_held_banner_title">%1$d Held Submission(s)</string>
     <string name="summary_held_banner_subtitle">Entries submitted while offline or archived need Organizer review.</string>
@@ -417,15 +425,15 @@
     <string name="add_entry_action_handover_title">Gave Cash to Pool</string>
     <string name="add_entry_action_handover_sub">Hand over held sales cash</string>
     <string name="add_entry_action_repay_title">Got Paid Back</string>
-    <string name="add_entry_action_repay_sub">Refund my pocket spend</string>
+    <string name="add_entry_action_repay_sub">Project Cash returned my money</string>
     <string name="add_entry_action_settlement_title">Partner Paid Me</string>
-    <string name="add_entry_action_settlement_sub">Direct cash between us</string>
+    <string name="add_entry_action_settlement_sub">Cash between two partners, not the project</string>
     <string name="add_entry_action_profit_title">Share Profit</string>
     <string name="add_entry_action_profit_sub">Pay profit to partners</string>
     <string name="add_entry_source_vault_title">Project Cash</string>
     <string name="add_entry_source_vault_sub">Paid from shared pool</string>
     <string name="add_entry_source_personal_title">My Own Pocket</string>
-    <string name="add_entry_source_personal_sub">Project owes me back</string>
+    <string name="add_entry_source_personal_sub">Counts as part of what I put in</string>
     <string name="add_entry_source_custody_title">Cash I Hold</string>
     <string name="add_entry_source_custody_sub">From sales I collected</string>
     <string name="add_entry_income_vault_title">Put in Project Cash</string>
@@ -433,14 +441,15 @@
     <string name="add_entry_income_custody_title">I Am Holding It</string>
     <string name="add_entry_income_custody_sub">Will hand over later</string>
     <string name="add_entry_repay_cash_title">Cash from Project Pool</string>
-    <string name="add_entry_repay_cash_sub">Project Cash pays me back</string>
+    <string name="add_entry_repay_cash_sub">Takes it off what I put in</string>
     <string name="add_entry_repay_capital_title">Count as My Capital</string>
     <string name="add_entry_repay_capital_sub">Count it as my share in the project</string>
+    <string name="add_entry_other_round">Count it toward a different round</string>
     <string name="add_entry_round_count_title">Count toward %1$s?</string>
     <string name="add_entry_round_due_sub">Due: %1$s</string>
     <string name="add_entry_yes_check">Yes ✓</string>
     <string name="add_entry_no_skip">Skip</string>
-    <string name="add_entry_settlement_preview_title">Live Capital Gap Impact</string>
+    <string name="add_entry_settlement_preview_title">How the totals change</string>
     <string name="add_entry_settlement_gap_arrow">%1$s → %2$s</string>
     <string name="add_entry_settlement_payer_role">Payer</string>
     <string name="add_entry_settlement_receiver_role">You (Receiver)</string>

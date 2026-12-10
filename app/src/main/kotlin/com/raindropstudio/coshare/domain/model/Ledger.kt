@@ -209,7 +209,7 @@ data class LedgerFeedFilter(
   val memberUserId: String? = null,
   val entryType: LedgerEntryType? = null,
   val custody: CustodyType? = null,
-  val includeVoided: Boolean = true,
+  val includeVoided: Boolean = false,
 )
 
 data class HeldSubmission(
@@ -245,6 +245,9 @@ data class CreateCapitalCallInput(
   val title: String,
   val amountPerMember: BigDecimal,
   val dueOn: LocalDate? = null,
+  /** Set when recording a round that already happened. */
+  val startedOn: LocalDate? = null,
+  val alreadyClosed: Boolean = false,
 )
 
 sealed interface PostEntryResult {

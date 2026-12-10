@@ -46,6 +46,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -508,7 +509,6 @@ CapitalAheadBehindCard(
             YourNetPositionCard(
               me = me,
               currency = uiState.currency,
-              profitSharePercent = uiState.myProfitSharePercentLabel,
             )
           }
         }
@@ -586,7 +586,6 @@ CapitalAheadBehindCard(
           YourNetPositionCard(
             me = me,
             currency = uiState.currency,
-            profitSharePercent = uiState.myProfitSharePercentLabel,
           )
         }
       }
@@ -1304,7 +1303,6 @@ private fun CapitalAheadBehindCard(
 private fun YourNetPositionCard(
   me: MemberSummary,
   currency: String,
-  profitSharePercent: String,
 ) {
   val colors = CoShareTheme.colors
   CoShareCard(modifier = Modifier.fillMaxWidth()) {
@@ -1313,85 +1311,39 @@ private fun YourNetPositionCard(
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Text(
-        text = stringResource(R.string.summary_your_net_position).uppercase(),
+        text = stringResource(R.string.summary_your_put_in).uppercase(),
         style = MaterialTheme.typography.labelSmall,
         color = colors.textMuted,
       )
-      CoShareAdaptiveSpaceBetween(
-        verticalSpacing = 6.dp,
-        leading = {
-          MoneyText(
-            amount = me.netPosition,
-            currencyCode = currency,
-            style = MaterialTheme.typography.headlineMedium,
-          )
-        },
-        trailing = {
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = colors.project.primarySoft,
-          ) {
-            Text(
-              text = stringResource(R.string.summary_profit_share_badge, profitSharePercent),
-              style = MaterialTheme.typography.labelMedium,
-              color = colors.project.primaryText,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-            )
-          }
-        },
+      MoneyText(
+        amount = me.capital,
+        currencyCode = currency,
+        style = MaterialTheme.typography.headlineMedium,
       )
-      CoShareDivider()
-
-      val netMetrics = listOf(
-        stringResource(R.string.summary_metric_capital) to me.capital,
-        stringResource(R.string.summary_metric_profit_share) to me.profitShare,
-        stringResource(R.string.summary_metric_advances) to me.advancesOwed,
-        stringResource(R.string.summary_metric_cash_held) to me.cashHeld,
+      Text(
+        text = stringResource(R.string.summary_your_put_in_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.textMuted,
       )
-      CoShareAdaptiveMetricGrid(
-        itemCount = netMetrics.size,
-        maxColumns = 2,
-        minColumnWidth = 132.dp,
-        horizontalSpacing = 12.dp,
-        verticalSpacing = 8.dp,
-      ) { index, columns ->
-        val (rawLabel, amount) = netMetrics[index]
-        val cleanLabel = rawLabel.trimEnd(':')
-        if (columns == 1) {
-          CoShareAdaptiveSpaceBetween(
-            verticalSpacing = 2.dp,
-            leading = {
-              Text(
-                text = cleanLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textMuted,
-              )
-            },
-            trailing = {
-              MoneyText(
-                amount = amount,
-                currencyCode = currency,
-                style = MaterialTheme.typography.labelLarge,
-              )
-            },
-          )
-        } else {
-          Column(modifier = Modifier.fillMaxWidth()) {
+      if (me.cashHeld.signum() > 0) {
+        CoShareDivider()
+        CoShareAdaptiveSpaceBetween(
+          verticalSpacing = 2.dp,
+          leading = {
             Text(
-              text = cleanLabel,
+              text = stringResource(R.string.summary_cash_you_hold),
               style = MaterialTheme.typography.bodyMedium,
               color = colors.textMuted,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
             )
+          },
+          trailing = {
             MoneyText(
-              amount = amount,
+              amount = me.cashHeld,
               currencyCode = currency,
               style = MaterialTheme.typography.labelLarge,
-              maxLines = 2,
             )
-          }
-        }
+          },
+        )
       }
     }
   }
@@ -1550,6 +1502,23 @@ FeedSubtotalRow(
                 entry = entry,
                 currency = uiState.currency,
                 onClick = { onAction(ProjectDashboardAction.OpenEntryDetail(entry.id)) },
+              )
+            }
+          }
+
+          item(key = "show_cancelled_toggle") {
+            TextButton(
+              onClick = {
+                onAction(ProjectDashboardAction.ShowCancelledEntries(!uiState.feedFilter.includeVoided))
+              },
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Text(
+                text = stringResource(
+                  if (uiState.feedFilter.includeVoided) R.string.feed_hide_cancelled else R.string.feed_show_cancelled,
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.textMuted,
               )
             }
           }
@@ -2080,6 +2049,7 @@ private fun CreateCollectionRoundSheet(
 ) {
   val colors = CoShareTheme.colors
   var showDueDatePicker by remember { mutableStateOf(false) }
+  var showStartDatePicker by remember { mutableStateOf(false) }
 
   CoShareFormSheet(
     onDismiss = { onAction(ProjectDashboardAction.DismissCreateRoundSheet) },
@@ -2125,6 +2095,70 @@ private fun CreateCollectionRoundSheet(
           ?: stringResource(R.string.summary_round_due_date_label),
         style = MaterialTheme.typography.labelLarge,
       )
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = stringResource(R.string.summary_round_earlier_label),
+          style = MaterialTheme.typography.titleSmall,
+          color = colors.textPrimary,
+        )
+        Text(
+          text = stringResource(R.string.summary_round_earlier_desc),
+          style = MaterialTheme.typography.bodyMedium,
+          color = colors.textMuted,
+        )
+      }
+      Switch(
+        checked = uiState.roundAlreadyHappened,
+        onCheckedChange = { onAction(ProjectDashboardAction.SetRoundAlreadyHappened(it)) },
+      )
+    }
+    if (uiState.roundAlreadyHappened) {
+      CoShareOutlinedButton(
+        onClick = { showStartDatePicker = true },
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Text(
+          text = stringResource(
+            R.string.summary_round_started_on,
+            (uiState.roundStartedOn ?: LocalDate.now()).format(ENTRY_DATE_FORMATTER),
+          ),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+    }
+  }
+
+  if (showStartDatePicker) {
+    val startPickerState = rememberDatePickerState()
+    DatePickerDialog(
+      onDismissRequest = { showStartDatePicker = false },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            val picked = startPickerState.selectedDateMillis?.let {
+              Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+            }
+            onAction(ProjectDashboardAction.UpdateRoundStartedOn(picked))
+            showStartDatePicker = false
+          },
+        ) {
+          Text(stringResource(R.string.common_done))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showStartDatePicker = false }) {
+          Text(stringResource(R.string.common_cancel))
+        }
+      },
+    ) {
+      DatePicker(state = startPickerState)
     }
   }
 

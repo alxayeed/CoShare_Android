@@ -87,6 +87,8 @@ class LedgerRepositoryImpl @Inject constructor(
           title = input.title.trim(),
           amountPerMember = input.amountPerMember.toPlainString(),
           dueOn = input.dueOn?.toString(),
+          startedOn = input.startedOn?.toString(),
+          alreadyClosed = input.alreadyClosed,
         ),
       )
       response.id

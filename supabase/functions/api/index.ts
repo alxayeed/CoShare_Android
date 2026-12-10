@@ -569,13 +569,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return json(await callRpc(client, "get_capital_calls", { p_project_id: projectId }));
       }
       if (method === "POST") {
-        const body = await parseJson<{ title?: string; amount_per_member?: number | string; due_on?: string }>(req);
+        const body = await parseJson<{
+          title?: string;
+          amount_per_member?: number | string;
+          due_on?: string;
+          started_on?: string;
+          already_closed?: boolean;
+        }>(req);
         return json(
           await callRpc(client, "create_capital_call", {
             p_project_id: projectId,
             p_title: body.title ?? "",
             p_amount_per_member: body.amount_per_member ?? 0,
             p_due_on: body.due_on ?? null,
+            p_started_on: body.started_on ?? null,
+            p_already_closed: body.already_closed ?? false,
           }),
           201,
         );

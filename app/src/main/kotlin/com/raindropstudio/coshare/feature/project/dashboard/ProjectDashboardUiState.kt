@@ -96,6 +96,8 @@ data class ProjectDashboardUiState(
   val roundTitleInput: String = "",
   val roundAmountInput: String = "",
   val roundDueOn: LocalDate? = null,
+  val roundAlreadyHappened: Boolean = false,
+  val roundStartedOn: LocalDate? = null,
   val roundTitleError: UiText? = null,
   val roundAmountError: UiText? = null,
   val isCreatingRound: Boolean = false,
@@ -117,6 +119,12 @@ sealed interface ProjectDashboardAction {
   data class OpenEntryDetail(val entryId: String) : ProjectDashboardAction
   data class SelectFeedViewMode(val mode: FeedViewMode) : ProjectDashboardAction
   data class OpenFeedFilterMenu(val menu: FeedFilterMenu?) : ProjectDashboardAction
+
+  data class ShowCancelledEntries(val show: Boolean) : ProjectDashboardAction
+
+  data class SetRoundAlreadyHappened(val value: Boolean) : ProjectDashboardAction
+
+  data class UpdateRoundStartedOn(val date: LocalDate?) : ProjectDashboardAction
   data class SelectFeedTimePeriod(val period: FeedTimePeriod) : ProjectDashboardAction
   data class ApplyCustomDateRange(val from: LocalDate?, val to: LocalDate?) : ProjectDashboardAction
   data object DismissCustomDatePicker : ProjectDashboardAction

@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -259,6 +262,9 @@ private fun AddEditEntryForm(
           subtitle = sub,
           onClick = { onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.SOURCE)) },
         )
+        if (uiState.selectedCustody == CustodyType.PERSONAL) {
+          RoundLinkSection(uiState = uiState, onAction = onAction)
+        }
       }
       RecordMoneyAction.SOLD_EARNED -> {
         val (title, sub) = custodyDisplay(uiState.selectedCustody, isIncome = true)
@@ -289,16 +295,7 @@ private fun AddEditEntryForm(
         )
       }
       RecordMoneyAction.PUT_MONEY_IN -> {
-        uiState.openCapitalCall?.let { openCall ->
-          CapitalCallLinkCard(
-            call = openCall,
-            roundIndex = uiState.openRoundIndex,
-            myRemainingDue = uiState.openRoundMyRemainingDue,
-            currency = uiState.currency,
-            linked = uiState.linkOpenCapitalCall,
-            onToggle = { onAction(AddEditEntryAction.ToggleLinkCapitalCall(it)) },
-          )
-        }
+        RoundLinkSection(uiState = uiState, onAction = onAction)
       }
       RecordMoneyAction.PARTNER_PAID_ME,
       RecordMoneyAction.SHARE_PROFIT,
@@ -492,6 +489,58 @@ private fun SelectorDropdownField(
         style = MaterialTheme.typography.labelMedium,
         color = colors.negative,
       )
+    }
+  }
+}
+
+@Composable
+private fun RoundLinkSection(
+  uiState: AddEditEntryUiState,
+  onAction: (AddEditEntryAction) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val openCall = uiState.openCapitalCall ?: return
+  CapitalCallLinkCard(
+    call = openCall,
+    roundIndex = uiState.openRoundIndex,
+    myRemainingDue = uiState.openRoundMyRemainingDue,
+    currency = uiState.currency,
+    linked = uiState.linkOpenCapitalCall,
+    onToggle = { onAction(AddEditEntryAction.ToggleLinkCapitalCall(it)) },
+  )
+  if (uiState.allRounds.size > 1) {
+    Text(
+      text = stringResource(R.string.add_entry_other_round),
+      style = MaterialTheme.typography.labelMedium,
+      color = colors.textMuted,
+    )
+    Row(
+      modifier = Modifier.horizontalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      uiState.allRounds.forEachIndexed { index, round ->
+        val chosen = round.id == openCall.id
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = if (chosen) colors.project.primarySoft else colors.surfaceSoft,
+          border = BorderStroke(
+            width = 1.dp,
+            color = if (chosen) colors.project.primaryBorder else colors.surfaceBorder,
+          ),
+          modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(role = Role.Button) { onAction(AddEditEntryAction.SelectRound(round.id)) },
+        ) {
+          Text(
+            text = "Round ${index + 1} · ${round.title}",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (chosen) colors.project.primaryText else colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+          )
+        }
+      }
     }
   }
 }
@@ -899,12 +948,18 @@ private fun AddEditEntrySheets(
             stringResource(R.string.add_entry_repay_cash_title),
             stringResource(R.string.add_entry_repay_cash_sub),
           ),
-          PickerOption(
-            LedgerEntryType.ADVANCE_TO_CAPITAL,
-            stringResource(R.string.add_entry_repay_capital_title),
-            stringResource(R.string.add_entry_repay_capital_sub),
-          ),
-        ),
+        ) + if (uiState.selectedRepayMode == LedgerEntryType.ADVANCE_TO_CAPITAL) {
+          // Only so an older entry of this kind can still be opened; new ones are not offered.
+          listOf(
+            PickerOption(
+              LedgerEntryType.ADVANCE_TO_CAPITAL,
+              stringResource(R.string.add_entry_repay_capital_title),
+              stringResource(R.string.add_entry_repay_capital_sub),
+            ),
+          )
+        } else {
+          emptyList()
+        },
         selectedKey = uiState.selectedRepayMode,
         onSelect = { onAction(AddEditEntryAction.SelectRepayMode(it)) },
         onDismiss = { onAction(AddEditEntryAction.OpenSheet(null)) },

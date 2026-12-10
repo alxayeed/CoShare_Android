@@ -91,6 +91,8 @@ data class CreateCapitalCallRequest(
   val title: String,
   @SerialName("amount_per_member") val amountPerMember: String,
   @SerialName("due_on") val dueOn: String? = null,
+  @SerialName("started_on") val startedOn: String? = null,
+  @SerialName("already_closed") val alreadyClosed: Boolean = false,
 )
 
 @Serializable
