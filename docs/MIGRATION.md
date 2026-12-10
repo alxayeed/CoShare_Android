@@ -35,6 +35,27 @@ Supabase-specific is added.** Last updated: 2026-12-10.
 - Runs automatically on the 1st of each month; every run is recorded in `photo_archive_runs` (checked, shrunk, bytes saved, failures, photos still waiting). Read it with `select * from photo_archive_runs order by started_at desc;`.
 - The bucket accepts only jpeg, png and webp, up to 10 MB (loose on purpose: builds before 3 could upload full-size photos; tighten to 2 MB once everyone has build 3).
 
+## Moving the photo archive job
+
+Deployed on the live project (zwsphynnizostjffgmio) on 2026-12-10. It has four parts; this is what each
+becomes after a move:
+
+1. **The thumbnail logic** (`functions/archive-photos/index.ts`): runs on any Deno host as is. In the
+   Rust backend, port `makeThumbnail` (decode, resize to 320 px, JPEG quality 60) and `archiveOne`.
+2. **Where the files are read and written** (`functions/archive-photos/object_store.ts`): swap in an
+   S3/R2 implementation of the two methods `download` and `overwrite`. Nothing else changes.
+3. **Which photos are due and the run log**: the SQL functions `photos_due_for_archive`,
+   `mark_photo_archived`, `log_photo_archive_run` and the table `photo_archive_runs` are plain
+   Postgres. They move with the normal database export, history included. Only the `service_role`
+   grants need adapting.
+4. **The monthly trigger**: today a `pg_cron` job (`archive-photos-monthly`) calls the function over
+   HTTP. After a move, delete that job (`select cron.unschedule('archive-photos-monthly')`) and
+   create the same POST (`x-archive-secret` header, body `{"trigger":"schedule"}`) in the new
+   scheduler, for example a Cloudflare Worker cron trigger.
+
+The secret `ARCHIVE_SECRET` is stored as a Supabase function secret; a copy is kept in
+`supabase/.temp/archive_secret` (git-ignored). Generate a new one on the new host.
+
 ## Export everything (run this any time, it only reads)
 
 ```bash
