@@ -27,12 +27,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
@@ -103,6 +105,8 @@ fun ChatTabScreen(
     val listState = rememberLazyListState()
     // The photo shown full screen: a local file path or a signed URL (kept as text so it survives rotation).
     var viewerPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    // The message whose "who received / who saw it" list is open.
+    var receiptsMessageId by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState.items.size) {
       if (uiState.items.isNotEmpty()) {
@@ -182,6 +186,7 @@ fun ChatTabScreen(
                         },
                         onEntryClick = { onAction(ChatAction.ClickEntry(it)) },
                         onRetryClick = { onAction(ChatAction.RetryFailedMessage(item.id)) },
+                        onReceiptsClick = { receiptsMessageId = item.id },
                       )
                     }
                   }
@@ -198,6 +203,15 @@ ChatComposerBar(
         onAction = onAction,
       )
 }
+    }
+
+    receiptsMessageId?.let { id ->
+      val message = uiState.items.filterIsInstance<ChatTimelineItem.MessageItem>().firstOrNull { it.id == id }
+      if (message == null) {
+        receiptsMessageId = null
+      } else {
+        MessageReceiptsDialog(message = message, onDismiss = { receiptsMessageId = null })
+      }
     }
 
     viewerPhoto?.let { source ->
@@ -399,8 +413,11 @@ private fun BubbleMessageRow(
   onPhotoClick: () -> Unit,
   onEntryClick: (String) -> Unit,
   onRetryClick: () -> Unit,
+  onReceiptsClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val hasReceipts = item.isMine &&
+    (item.deliveryStatus == ChatDeliveryStatus.DELIVERED || item.deliveryStatus == ChatDeliveryStatus.SEEN)
 
   if (item.isMine) {
     Column(
@@ -422,6 +439,8 @@ private fun BubbleMessageRow(
           .then(
             if (item.deliveryStatus == ChatDeliveryStatus.FAILED) {
               Modifier.clickable(role = Role.Button, onClick = onRetryClick)
+            } else if (hasReceipts) {
+              Modifier.clickable(role = Role.Button, onClick = onReceiptsClick)
             } else {
               Modifier
             },
@@ -468,6 +487,7 @@ private fun BubbleMessageRow(
         status = item.deliveryStatus,
         seenByNames = item.seenByNames,
         onRetryClick = onRetryClick,
+        onClick = if (hasReceipts) onReceiptsClick else null,
       )
     }
   } else {
@@ -600,12 +620,54 @@ private fun ReferencedEntryCard(
 }
 
 @Composable
+private fun MessageReceiptsDialog(
+  message: ChatTimelineItem.MessageItem,
+  onDismiss: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    containerColor = colors.card,
+    title = { Text(stringResource(R.string.chat_receipts_title), color = colors.textPrimary) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ReceiptGroup(stringResource(R.string.chat_receipts_seen), message.seenBy)
+        ReceiptGroup(stringResource(R.string.chat_receipts_delivered), message.deliveredOnlyTo)
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onDismiss) { Text(stringResource(R.string.chat_receipts_close)) }
+    },
+  )
+}
+
+@Composable
+private fun ReceiptGroup(title: String, names: List<String>) {
+  val colors = CoShareTheme.colors
+  Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text(
+      text = title,
+      style = MaterialTheme.typography.labelMedium,
+      color = colors.textMuted,
+      fontWeight = FontWeight.SemiBold,
+    )
+    Text(
+      text = if (names.isEmpty()) stringResource(R.string.chat_receipts_nobody) else names.joinToString("\n"),
+      style = MaterialTheme.typography.bodyMedium,
+      color = colors.textPrimary,
+    )
+  }
+}
+
+@Composable
 private fun DeliveryCaption(
   status: ChatDeliveryStatus,
   seenByNames: String?,
   onRetryClick: () -> Unit,
+  onClick: (() -> Unit)? = null,
 ) {
   val colors = CoShareTheme.colors
+  val tap = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
   when {
     status == ChatDeliveryStatus.FAILED -> {
       Text(
@@ -627,6 +689,7 @@ private fun DeliveryCaption(
         text = stringResource(R.string.chat_seen_by, seenByNames),
         style = MaterialTheme.typography.labelSmall,
         color = colors.textSubtle,
+        modifier = tap,
       )
     }
     status == ChatDeliveryStatus.DELIVERED -> {
@@ -634,6 +697,7 @@ private fun DeliveryCaption(
         text = stringResource(R.string.chat_status_delivered),
         style = MaterialTheme.typography.labelSmall,
         color = colors.textSubtle,
+        modifier = tap,
       )
     }
     else -> {

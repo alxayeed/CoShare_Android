@@ -440,6 +440,10 @@ class ChatViewModel @AssistedInject constructor(
           timeLabel = timeLabel,
           deliveryStatus = msg.deliveryStatus,
           seenByNames = seenNames,
+          seenBy = msg.readBy.map { it.fullName },
+          deliveredOnlyTo = msg.deliveredTo
+            .filter { d -> msg.readBy.none { it.userId == d.userId } }
+            .map { it.fullName },
           referencedEntry = refUi,
           photoKey = msg.photoKey,
           localPhotoPath = msg.localPhotoPath,

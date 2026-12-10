@@ -41,6 +41,8 @@ sealed interface ChatTimelineItem {
     val timeLabel: String,
     val deliveryStatus: ChatDeliveryStatus,
     val seenByNames: String?,
+    val seenBy: List<String> = emptyList(),
+    val deliveredOnlyTo: List<String> = emptyList(),
     val referencedEntry: ChatReferencedEntryUi?,
     val photoKey: String? = null,
     val localPhotoPath: String? = null,

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -156,13 +158,15 @@ private fun TourOverlay(
         .fillMaxSize()
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
     ) {
-      drawRect(Color(0xB3101014))
+      drawRect(Color(0xD9080810))
       if (hole != null) {
-        val corner = if (hole.width < 120.dp.toPx() && hole.height < 120.dp.toPx()) {
-          CornerRadius(hole.height / 2f)
-        } else {
-          CornerRadius(14.dp.toPx())
-        }
+        val corner = CornerRadius(
+          if (step?.target == TourTarget.HOME_FAB || step?.target == TourTarget.RECORD_MONEY) {
+            hole.height / 2f
+          } else {
+            (cornerDpFor(step?.target) + 6).dp.toPx()
+          },
+        )
         drawRoundRect(Color.Black, hole.topLeft, hole.size, corner, blendMode = BlendMode.Clear)
         drawRoundRect(Color.White, hole.topLeft, hole.size, corner, style = Stroke(width = 2.dp.toPx()))
       }
@@ -234,6 +238,30 @@ private fun TourOverlay(
   }
 }
 
+/** Corner radius of the real control each step points at, so the ring hugs it evenly. */
+private fun cornerDpFor(target: TourTarget?): Int = when (target) {
+  TourTarget.HOME_PROJECT -> 26
+  TourTarget.SUMMARY_CASH -> 28
+  TourTarget.FEED_FILTERS -> 16
+  else -> 20
+}
+
+@Composable
+private fun StepDots(index: Int, total: Int) {
+  val colors = CoShareTheme.colors
+  Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    repeat(total) { i ->
+      Box(
+        modifier = Modifier
+          .height(6.dp)
+          .width(if (i + 1 == index) 18.dp else 6.dp)
+          .clip(CircleShape)
+          .background(if (i + 1 == index) colors.brandPrimary else colors.surfaceBorder),
+      )
+    }
+  }
+}
+
 @Composable
 private fun TooltipCard(
   index: Int,
@@ -251,17 +279,22 @@ private fun TooltipCard(
     modifier = modifier
       .fillMaxWidth()
       .padding(horizontal = 16.dp)
-      .clip(RoundedCornerShape(16.dp))
-      .background(colors.card)
+      .shadow(16.dp, RoundedCornerShape(18.dp))
+      .clip(RoundedCornerShape(18.dp))
+      .background(colors.surfaceSoft)
+      .border(1.5.dp, colors.brandPrimary, RoundedCornerShape(18.dp))
       .padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
-    Text(
-      text = stringResource(R.string.tour_step_counter, index, total),
-      style = MaterialTheme.typography.labelSmall,
-      color = colors.brandPrimary,
-      fontWeight = FontWeight.SemiBold,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+      Text(
+        text = stringResource(R.string.tour_step_counter, index, total),
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.brandPrimary,
+        fontWeight = FontWeight.SemiBold,
+      )
+      StepDots(index, total)
+    }
     Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, fontWeight = FontWeight.Bold)
     Text(text = body, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
     Spacer(Modifier.height(6.dp))
@@ -303,8 +336,10 @@ private fun CenterCard(
       modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = 24.dp)
+        .shadow(16.dp, RoundedCornerShape(20.dp))
         .clip(RoundedCornerShape(20.dp))
-        .background(colors.card)
+        .background(colors.surfaceSoft)
+        .border(1.5.dp, colors.brandPrimary, RoundedCornerShape(20.dp))
         .padding(22.dp),
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

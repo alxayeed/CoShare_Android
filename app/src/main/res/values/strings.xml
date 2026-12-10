@@ -492,6 +492,11 @@
     <string name="chat_status_sent">Sent</string>
     <string name="chat_status_delivered">Delivered</string>
     <string name="chat_status_failed">Failed · Tap to retry</string>
+    <string name="chat_receipts_title">Message info</string>
+    <string name="chat_receipts_seen">Seen by</string>
+    <string name="chat_receipts_delivered">Delivered to</string>
+    <string name="chat_receipts_nobody">Nobody yet</string>
+    <string name="chat_receipts_close">Close</string>
     <string name="chat_seen_by">Seen by %1$s</string>
     <string name="chat_empty_title">Start the conversation</string>
     <string name="chat_empty_desc">Discuss expenses, link receipts, or coordinate payouts with partners.</string>
