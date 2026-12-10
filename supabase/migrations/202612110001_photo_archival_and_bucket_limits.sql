@@ -4,7 +4,7 @@
 --   * Chat photos (project_messages.photo_key) older than N days are replaced in place by a small
 --     thumbnail (done by the `archive-photos` function); photo_archived_at records that it happened
 --     so a photo is never shrunk twice. The storage key does not change.
---   * The bucket accepts only images up to 2 MB (the app sends about 0.25 MB).
+--   * The bucket accepts only images up to 10 MB (the app sends about 0.25 MB; builds before 3 could send full-size photos, so keep this loose until everyone updates, then tighten).
 --
 -- Plain SQL on purpose: these two functions work on any Postgres. Only the bucket update touches a
 -- Supabase-specific table (see docs/MIGRATION.md).
@@ -53,8 +53,8 @@ revoke all on function public.mark_photo_archived(uuid) from public, anon, authe
 grant execute on function public.photos_due_for_archive(int, int) to service_role;
 grant execute on function public.mark_photo_archived(uuid) to service_role;
 
--- Bucket limits: images only, at most 2 MB each.
+-- Bucket limits: images only, at most 10 MB each.
 update storage.buckets
-set file_size_limit = 2097152,
+set file_size_limit = 10485760,
     allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp']
 where id = 'coshare-media';
