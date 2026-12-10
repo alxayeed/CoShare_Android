@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
@@ -77,18 +79,25 @@ fun AuthScreen(
     pageCount = { OnboardingSlideCount },
   )
 
+  // Buttons and dots change the slide in the state; animate the pager to follow, but never while a
+  // finger is dragging it (that made swipes snap back).
   LaunchedEffect(uiState.currentSlide, uiState.showOnboarding) {
-    if (uiState.showOnboarding && pagerState.currentPage != uiState.currentSlide) {
+    if (uiState.showOnboarding &&
+      !pagerState.isScrollInProgress &&
+      pagerState.currentPage != uiState.currentSlide
+    ) {
       pagerState.animateScrollToPage(uiState.currentSlide)
     }
   }
 
+  // A swipe updates the state once the pager has settled on a page.
+  val latestSlide by rememberUpdatedState(uiState.currentSlide)
   LaunchedEffect(pagerState, uiState.showOnboarding) {
     if (!uiState.showOnboarding) return@LaunchedEffect
-    snapshotFlow { pagerState.currentPage }
+    snapshotFlow { pagerState.settledPage }
       .distinctUntilChanged()
       .collect { page ->
-        if (page != uiState.currentSlide) {
+        if (page != latestSlide) {
           onAction(AuthAction.SelectSlide(page))
         }
       }
@@ -142,21 +151,13 @@ fun AuthScreen(
           }
         },
         trailing = {
-          if (uiState.showOnboarding) {
+          if (uiState.showOnboarding && !uiState.isLastSlide) {
             TextButton(
-              onClick = {
-                if (uiState.isLastSlide) {
-                  onAction(AuthAction.PreviousSlide)
-                } else {
-                  onAction(AuthAction.SkipToSignIn)
-                }
-              },
+              onClick = { onAction(AuthAction.SkipToSignIn) },
               contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
             ) {
               Text(
-                text = stringResource(
-                  if (uiState.isLastSlide) R.string.auth_back_arrow else R.string.auth_skip,
-                ),
+                text = stringResource(R.string.auth_skip),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textMuted,
               )
@@ -186,7 +187,7 @@ fun AuthScreen(
 
           Spacer(modifier = Modifier.height(12.dp))
 
-          val (titleRes, descRes) = slides[uiState.currentSlide.coerceIn(0, slides.lastIndex)]
+          val (titleRes, descRes) = slides[pagerState.currentPage.coerceIn(0, slides.lastIndex)]
           Text(
             text = stringResource(titleRes),
             style = MaterialTheme.typography.headlineMedium,
@@ -201,14 +202,6 @@ fun AuthScreen(
             color = colors.textMuted,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 8.dp),
-          )
-
-          Spacer(modifier = Modifier.height(16.dp))
-
-          SlideIndicatorDots(
-            count = OnboardingSlideCount,
-            selectedIndex = uiState.currentSlide,
-            onSelect = { onAction(AuthAction.SelectSlide(it)) },
           )
         }
       } else {
@@ -239,53 +232,22 @@ fun AuthScreen(
         }
       }
 
-      // Bottom onboarding navigation or Sign-In CTAs
+      // Bottom: the same [Back]  dots  [Next] row on every slide, then the sign-in buttons on the last one
       Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        if (uiState.showOnboarding && !uiState.isLastSlide) {
-          if (uiState.currentSlide > 0) {
-            CoShareAdaptiveButtonPair(
-              secondaryButton = { btnModifier ->
-                CoShareOutlinedButton(
-                  onClick = { onAction(AuthAction.PreviousSlide) },
-                  modifier = btnModifier,
-                ) {
-                  Text(
-                    text = stringResource(R.string.common_back),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                  )
-                }
-              },
-              primaryButton = { btnModifier ->
-                CoSharePrimaryButton(
-                  text = stringResource(R.string.auth_next),
-                  onClick = { onAction(AuthAction.NextSlide) },
-                  modifier = btnModifier,
-                  leadingIcon = null,
-                )
-              },
-            )
-          } else {
-            CoSharePrimaryButton(
-              text = stringResource(R.string.auth_next),
-              onClick = { onAction(AuthAction.NextSlide) },
-              modifier = Modifier.fillMaxWidth(),
-              leadingIcon = null,
-            )
-          }
-
-          Text(
-            text = stringResource(R.string.auth_step_indicator, uiState.currentSlide + 1, OnboardingSlideCount),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textSubtle,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+        if (uiState.showOnboarding) {
+          OnboardingNavRow(
+            slide = pagerState.currentPage,
+            count = OnboardingSlideCount,
+            onBack = { onAction(AuthAction.PreviousSlide) },
+            onNext = { onAction(AuthAction.NextSlide) },
+            onSelect = { onAction(AuthAction.SelectSlide(it)) },
           )
-        } else {
+        }
+
+        if (!uiState.showOnboarding || uiState.isLastSlide) {
           CoSharePrimaryButton(
             text = stringResource(R.string.auth_continue_google),
             onClick = onLaunchGoogleSignIn,
@@ -332,6 +294,55 @@ fun AuthScreen(
       uiState = uiState,
       onAction = onAction,
     )
+  }
+}
+
+/**
+ * The one navigation row used on every onboarding slide: small Back on the left (hidden on the first
+ * slide so the dots never move), the dots in the middle, small Next on the right (hidden on the last
+ * slide, where the sign-in button takes over).
+ */
+@Composable
+private fun OnboardingNavRow(
+  slide: Int,
+  count: Int,
+  onBack: () -> Unit,
+  onNext: () -> Unit,
+  onSelect: (Int) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .defaultMinSize(minHeight = 44.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+      if (slide > 0) {
+        TextButton(
+          onClick = onBack,
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        ) {
+          Text(
+            text = stringResource(R.string.common_back),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.textMuted,
+          )
+        }
+      }
+    }
+
+    SlideIndicatorDots(count = count, selectedIndex = slide, onSelect = onSelect)
+
+    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+      if (slide < count - 1) {
+        CoSharePrimaryButton(
+          text = stringResource(R.string.auth_next),
+          onClick = onNext,
+          modifier = Modifier.defaultMinSize(minHeight = 40.dp),
+        )
+      }
+    }
   }
 }
 

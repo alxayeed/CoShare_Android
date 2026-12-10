@@ -100,3 +100,39 @@ Not part of the first test build. Plan: try **OneSignal** instead of the raw FCM
 - [ ] Check native libraries are 16 KB page-size aligned.
 - [ ] Bangla (and other language) strings; decide before wider rollout.
 - [ ] Later personas (see blueprint 1.3) get their own wording and accounting screens keyed by `project_type`.
+
+---
+
+## Part 2: after build 3 is uploaded and verified
+
+Work we agreed to do next, in this order:
+
+- [ ] **Push notifications** (try OneSignal). Also hide or label the Push toggle and delay the permission prompt until push exists.
+- [ ] **Privacy policy page** and **account deletion page** (public URLs Play requires for closed testing and production).
+- [ ] **Data safety form** and **content rating** in Play Console. Target audience and app access notes.
+- [ ] **Onboarding redesign: "Take a tour"** (coach marks). See below.
+- [ ] Store listing polish: retake screenshots after build 3, check Play accepts the 786 x 1600 size, optional tablet screenshots.
+- [ ] Items from the sections above that testers turn up.
+
+### Onboarding today (what it does)
+
+- Before sign-in there is no account to attach anything to, so the intro slides are tracked **per install**:
+  they show on a fresh install until the first successful sign-in, then never again on that install (even after
+  sign-out; returning users get "Welcome back"). A reinstall or clearing app data shows them again, and a
+  second Google account on the same phone does not see them again.
+- Leaving the app on the sign-in slide without signing in shows the slides again next launch.
+- Fixed in build 3: one consistent [Back] dots [Next] row on every slide, small Back/Next buttons, Skip only
+  before the last slide, and swiping works (the pager no longer fights the finger).
+
+### Proposed: "Take a tour" (needs your OK on the mockup)
+
+Mockup: `docs/mockups/coshare_mvp_mockup.html`, screen **1b. Take a Tour (after first sign-in)**. Open it in a
+browser (it loads its styling from the internet) and step through it.
+
+- Shown **once per account**, right after a **new account's first sign-in** (not on every app open), and
+  replayable from Profile & Settings, "Take the tour".
+- Remembered on the **server** against the account (for example a `tour_completed_at` on the user), so it
+  follows the person across phones and never repeats after a reinstall.
+- Steps (spotlight on one control, short tip, small Back / Next, Skip tour): welcome, the `+` button, a project
+  card, Feed and Summary tabs, Record Money, Chat, Details.
+- Keep the intro slides as they are (short, before sign-in); the tour teaches the real screens after sign-in.

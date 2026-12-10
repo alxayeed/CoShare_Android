@@ -14,7 +14,6 @@
     <string name="auth_skip">Skip</string>
     <string name="auth_back_arrow">← Back</string>
     <string name="auth_next">Next</string>
-    <string name="auth_step_indicator">Step %1$d of %2$d</string>
     <string name="auth_continue_google">Continue with Google</string>
     <string name="auth_signin_footnote">Instant sign-in · Works offline after setup</string>
     <string name="auth_welcome_back_title">Welcome back to CoShare</string>
