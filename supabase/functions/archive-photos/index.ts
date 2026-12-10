@@ -3,7 +3,9 @@
 //
 // Call it from any scheduler (Cloudflare cron, GitHub Actions, a plain cron job):
 //   POST /functions/v1/archive-photos   header: x-archive-secret: <ARCHIVE_SECRET>
-//   body (all optional): { "older_than_days": 30, "limit": 20, "dry_run": false }
+//   body (all optional): { "older_than_days": 30, "limit": 20 (batch size), "dry_run": false,
+//                          "time_budget_seconds": 100, "trigger": "schedule" }
+// Every real run writes a row to photo_archive_runs (what was checked, shrunk, saved, what failed).
 //
 // Needs the secrets ARCHIVE_SECRET plus the usual SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -46,31 +48,64 @@ Deno.serve(async (req) => {
   }
   const body = await req.json().catch(() => ({}));
   const olderThanDays = Number(body.older_than_days ?? 30);
-  const limit = Math.min(Number(body.limit ?? 20), 100);
+  const batchSize = Math.min(Number(body.limit ?? 20), 100);
   const dryRun = body.dry_run === true;
+  const trigger = String(body.trigger ?? "schedule");
+  const timeBudgetMs = Number(body.time_budget_seconds ?? 100) * 1000;
 
   const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-  const { data, error } = await db.rpc("photos_due_for_archive", {
-    p_older_than_days: olderThanDays,
-    p_limit: limit,
-  });
-  if (error) return reply({ error: "query_failed", message: error.message }, 500);
-  const due = (data ?? []) as Due[];
-  if (dryRun) return reply({ dry_run: true, due: due.length, photos: due });
+  const startedAt = new Date();
 
+  if (dryRun) {
+    const { data, error } = await db.rpc("photos_due_for_archive", {
+      p_older_than_days: olderThanDays,
+      p_limit: 1000,
+    });
+    if (error) return reply({ error: "query_failed", message: error.message }, 500);
+    return reply({ dry_run: true, due: (data ?? []).length, photos: data });
+  }
+
+  // Work through batches until nothing is due or the time budget is used up; whatever is left is
+  // picked up by the next run (the result reports it as remaining_due).
   const store = supabaseObjectStore(SUPABASE_URL, SERVICE_ROLE_KEY, BUCKET);
+  let checked = 0;
   let archived = 0;
   let savedBytes = 0;
   const failures: { message_id: string; message: string }[] = [];
-  for (const item of due) {
-    try {
-      const { before, after } = await archiveOne(store, item);
-      await db.rpc("mark_photo_archived", { p_message_id: item.message_id });
-      archived += 1;
-      savedBytes += before - after;
-    } catch (e) {
-      failures.push({ message_id: item.message_id, message: e instanceof Error ? e.message : String(e) });
+  const skipped = new Set<string>();
+  while (Date.now() - startedAt.getTime() < timeBudgetMs) {
+    const { data, error } = await db.rpc("photos_due_for_archive", {
+      p_older_than_days: olderThanDays,
+      p_limit: batchSize + skipped.size,
+    });
+    if (error) {
+      failures.push({ message_id: "-", message: `query failed: ${error.message}` });
+      break;
+    }
+    const due = ((data ?? []) as Due[]).filter((d) => !skipped.has(d.message_id)).slice(0, batchSize);
+    if (due.length === 0) break;
+    for (const item of due) {
+      checked += 1;
+      try {
+        const { before, after } = await archiveOne(store, item);
+        await db.rpc("mark_photo_archived", { p_message_id: item.message_id });
+        archived += 1;
+        savedBytes += before - after;
+      } catch (e) {
+        skipped.add(item.message_id); // do not retry a broken photo within this run
+        failures.push({ message_id: item.message_id, message: e instanceof Error ? e.message : String(e) });
+      }
     }
   }
-  return reply({ checked: due.length, archived, saved_bytes: savedBytes, failures });
+
+  const { data: runId } = await db.rpc("log_photo_archive_run", {
+    p_started_at: startedAt.toISOString(),
+    p_trigger: trigger,
+    p_older_than_days: olderThanDays,
+    p_checked: checked,
+    p_archived: archived,
+    p_saved_bytes: savedBytes,
+    p_failures: failures,
+  });
+  return reply({ run_id: runId, checked, archived, saved_bytes: savedBytes, failures });
 });

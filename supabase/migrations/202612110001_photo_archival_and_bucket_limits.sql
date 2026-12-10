@@ -47,11 +47,53 @@ as $$
     where id = p_message_id and photo_archived_at is null;
 $$;
 
+-- One row per archive run, so the results can always be looked up:
+--   select * from photo_archive_runs order by started_at desc;
+create table if not exists public.photo_archive_runs (
+    id bigint generated always as identity primary key,
+    started_at timestamptz not null,
+    finished_at timestamptz not null default now(),
+    trigger text not null default 'schedule',
+    older_than_days int not null,
+    checked int not null default 0,
+    archived int not null default 0,
+    saved_bytes bigint not null default 0,
+    remaining_due int not null default 0,
+    failures jsonb not null default '[]'::jsonb
+);
+alter table public.photo_archive_runs enable row level security;  -- no policies: service role only
+
+create or replace function public.log_photo_archive_run(
+    p_started_at timestamptz, p_trigger text, p_older_than_days int, p_checked int, p_archived int,
+    p_saved_bytes bigint, p_failures jsonb
+) returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_id bigint;
+    v_remaining int;
+begin
+    select count(*) into v_remaining from public.photos_due_for_archive(p_older_than_days, 1000000);
+    insert into public.photo_archive_runs
+        (started_at, trigger, older_than_days, checked, archived, saved_bytes, remaining_due, failures)
+    values
+        (p_started_at, coalesce(p_trigger, 'schedule'), p_older_than_days, p_checked, p_archived,
+         p_saved_bytes, v_remaining, coalesce(p_failures, '[]'::jsonb))
+    returning id into v_id;
+    return v_id;
+end;
+$$;
+
 -- Only the archive job (service role) may call these.
 revoke all on function public.photos_due_for_archive(int, int) from public, anon, authenticated;
 revoke all on function public.mark_photo_archived(uuid) from public, anon, authenticated;
 grant execute on function public.photos_due_for_archive(int, int) to service_role;
 grant execute on function public.mark_photo_archived(uuid) to service_role;
+revoke all on function public.log_photo_archive_run(timestamptz, text, int, int, int, bigint, jsonb) from public, anon, authenticated;
+grant execute on function public.log_photo_archive_run(timestamptz, text, int, int, int, bigint, jsonb) to service_role;
+revoke all on table public.photo_archive_runs from public, anon, authenticated;
 
 -- Bucket limits: images only, at most 10 MB each.
 update storage.buckets

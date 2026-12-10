@@ -100,9 +100,13 @@ npx supabase db push --project-ref <project-ref>                 # migration 202
 npx supabase secrets set ARCHIVE_SECRET=<long random string> --project-ref <project-ref>
 npx supabase functions deploy archive-photos --no-verify-jwt --project-ref <project-ref>
 
+# schedule it monthly (1st, 03:00 UTC); passes the secrets on the command line, nothing is stored in git
+psql "$(cat supabase/.temp/pooler-url)" -v ON_ERROR_STOP=1 -v project_url='https://<project-ref>.supabase.co' \
+  -v archive_secret='<ARCHIVE_SECRET>' -v anon_key='<anon key>' -f supabase/scripts/schedule_photo_archive.sql
+
 # dry run (changes nothing), then the real run; repeat daily from any cron
 curl -X POST https://<project-ref>.supabase.co/functions/v1/archive-photos \
   -H "x-archive-secret: <ARCHIVE_SECRET>" -d '{"dry_run": true}'
 ```
 
-Each call handles up to 20 photos (`limit`, max 100). See `docs/MIGRATION.md` for how this moves.
+One run works through batches of 20 until nothing is due or 100 seconds pass; leftovers wait for the next run. See `docs/MIGRATION.md` for how this moves.
