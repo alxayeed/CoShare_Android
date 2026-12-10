@@ -1,5 +1,6 @@
 package com.raindropstudio.coshare.feature.project.chat
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.raindropstudio.coshare.R
@@ -99,6 +100,7 @@ class ChatViewModel @AssistedInject constructor(
         resolvePhotoUrls(latestMessages)
       }
       ChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
+      is ChatAction.PhotoLoadFailed -> renewPhotoUrl(action.photoKey)
       is ChatAction.UpdateComposer -> {
         _uiState.update { it.copy(composerText = action.text) }
       }
@@ -234,6 +236,20 @@ class ChatViewModel @AssistedInject constructor(
           }
         }
       }
+  }
+
+  /** Asks for a fresh link for one photo, at most once every 10 seconds so a broken file cannot loop. */
+  private fun renewPhotoUrl(key: String) {
+    val last = requestedPhotoKeys[key] ?: 0L
+    if (System.currentTimeMillis() - last < PHOTO_RETRY_MIN_MS) return
+    requestedPhotoKeys[key] = System.currentTimeMillis()
+    viewModelScope.launch {
+      when (val signed = projectRepository.getSignedPhotoUrl(projectId, key)) {
+        is AppResult.Success ->
+          _uiState.update { it.copy(photoUrls = it.photoUrls + (key to signed.data)) }
+        is AppResult.Error -> Log.w("ChatPhoto", "Could not get a new link for $key")
+      }
+    }
   }
 
   private fun observeRealtime() {
@@ -541,3 +557,4 @@ class ChatViewModel @AssistedInject constructor(
 }
 
 private const val PHOTO_URL_REFRESH_MS = 4 * 60 * 1000L
+private const val PHOTO_RETRY_MIN_MS = 10 * 1000L

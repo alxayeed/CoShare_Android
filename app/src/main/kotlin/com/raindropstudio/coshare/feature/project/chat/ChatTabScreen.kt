@@ -1,5 +1,6 @@
 package com.raindropstudio.coshare.feature.project.chat
 
+import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -234,6 +235,7 @@ fun ChatTabScreen(
                       BubbleMessageRow(
                         item = item,
                         photoModel = photoModel,
+                        onPhotoFailed = { item.photoKey?.let { onAction(ChatAction.PhotoLoadFailed(it)) } },
                         onPhotoClick = {
                           viewerPhoto = (photoModel as? File)?.absolutePath ?: photoModel as? String
                         },
@@ -311,15 +313,20 @@ ChatComposerBar(
 }
 
 @Composable
-private fun ChatPhoto(model: Any?, cacheKey: String?, onClick: () -> Unit) {
+private fun ChatPhoto(model: Any?, cacheKey: String?, onClick: () -> Unit, onFailed: () -> Unit) {
   val colors = CoShareTheme.colors
+  // Reset whenever a new link arrives, so a retry gets a clean attempt.
+  var failed by remember(model) { mutableStateOf(false) }
   Box(
     modifier = Modifier
       .fillMaxWidth()
       .height(180.dp)
       .clip(RoundedCornerShape(12.dp))
       .background(colors.surfaceSoft)
-      .clickable(enabled = model != null, role = Role.Button, onClick = onClick),
+      .clickable(enabled = model != null) {
+        if (failed) onFailed() else onClick()
+      },
+    contentAlignment = Alignment.Center,
   ) {
     if (model != null) {
       // The signed link changes every few minutes, so cache by the photo's own key instead of the link.
@@ -337,7 +344,21 @@ private fun ChatPhoto(model: Any?, cacheKey: String?, onClick: () -> Unit) {
         contentDescription = stringResource(R.string.chat_photo_cd),
         contentScale = ContentScale.Crop,
         modifier = Modifier.fillMaxSize(),
+        onError = { state ->
+          Log.w("ChatPhoto", "Photo failed to load: ${state.result.throwable}")
+          failed = true
+          onFailed()
+        },
       )
+      if (failed) {
+        Text(
+          text = stringResource(R.string.chat_photo_failed),
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.textMuted,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.padding(16.dp),
+        )
+      }
     } else {
       ShimmerBox(modifier = Modifier.fillMaxSize())
     }
@@ -483,6 +504,7 @@ private fun BubbleMessageRow(
   item: ChatTimelineItem.MessageItem,
   photoModel: Any?,
   onPhotoClick: () -> Unit,
+  onPhotoFailed: () -> Unit,
   onEntryClick: (String) -> Unit,
   onRetryClick: () -> Unit,
   onReceiptsClick: () -> Unit,
@@ -521,7 +543,7 @@ private fun BubbleMessageRow(
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           if (item.photoKey != null || item.localPhotoPath != null) {
-            ChatPhoto(model = photoModel, cacheKey = item.photoKey, onClick = onPhotoClick)
+            ChatPhoto(model = photoModel, cacheKey = item.photoKey, onClick = onPhotoClick, onFailed = onPhotoFailed)
           }
           if (item.content.isNotBlank()) {
             Text(
@@ -596,7 +618,7 @@ private fun BubbleMessageRow(
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             if (item.photoKey != null || item.localPhotoPath != null) {
-              ChatPhoto(model = photoModel, cacheKey = item.photoKey, onClick = onPhotoClick)
+              ChatPhoto(model = photoModel, cacheKey = item.photoKey, onClick = onPhotoClick, onFailed = onPhotoFailed)
             }
             if (item.content.isNotBlank()) {
               Text(

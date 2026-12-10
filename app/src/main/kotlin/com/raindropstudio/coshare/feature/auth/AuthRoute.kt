@@ -15,7 +15,7 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.raindropstudio.coshare.BuildConfig
 import com.raindropstudio.coshare.R
@@ -78,25 +78,16 @@ private suspend fun launchGoogleCredentialSignIn(
   val hashedNonce = sha256Hex(rawNonce)
   val credentialManager = CredentialManager.create(context)
 
-  suspend fun requestWithFilter(authorizedOnly: Boolean): androidx.credentials.GetCredentialResponse {
-    val googleIdOption = GetGoogleIdOption.Builder()
-      .setFilterByAuthorizedAccounts(authorizedOnly)
-      .setServerClientId(webClientId)
-      .setAutoSelectEnabled(authorizedOnly)
+  // "Sign in with Google" always shows the account chooser, so people with several Google accounts
+  // pick the one they want (the silent "authorized accounts" flow would auto-select the first).
+  val result = try {
+    val signInOption = GetSignInWithGoogleOption.Builder(webClientId)
       .setNonce(hashedNonce)
       .build()
     val request = GetCredentialRequest.Builder()
-      .addCredentialOption(googleIdOption)
+      .addCredentialOption(signInOption)
       .build()
-    return credentialManager.getCredential(request = request, context = context)
-  }
-
-  val result = try {
-    try {
-      requestWithFilter(authorizedOnly = true)
-    } catch (_: NoCredentialException) {
-      requestWithFilter(authorizedOnly = false)
-    }
+    credentialManager.getCredential(request = request, context = context)
   } catch (_: GetCredentialCancellationException) {
     onCancel()
     return

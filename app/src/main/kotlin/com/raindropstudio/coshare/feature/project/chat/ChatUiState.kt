@@ -89,6 +89,8 @@ sealed interface ChatAction {
   data object AttachFromGallery : ChatAction
   data class PhotoAttached(val filePath: String) : ChatAction
   data object RemovePendingPhoto : ChatAction
+  /** A photo failed to load: ask for a fresh link (the old one may have expired or been refused). */
+  data class PhotoLoadFailed(val photoKey: String) : ChatAction
 }
 
 sealed interface ChatEvent {
