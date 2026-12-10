@@ -20,6 +20,7 @@
 <p id="bad" hidden>This link did not work. It may have expired or been used already. If you already tapped it once, your email may already be confirmed: open CoShare and sign in. Otherwise choose <strong>Use email instead</strong>, sign in, and tap <strong>Send the confirmation email again</strong>.</p>
 <script>
 var h = new URLSearchParams(location.hash.replace(/^#/, ""));
+history.replaceState(null, "", location.pathname); // do not leave the sign-in token in the address bar or history
 if (h.get("error") || h.get("error_code")) { document.getElementById("h").textContent = "Link not valid"; document.getElementById("ok").hidden = true; document.getElementById("bad").hidden = false; }
 </script>
 </main>
