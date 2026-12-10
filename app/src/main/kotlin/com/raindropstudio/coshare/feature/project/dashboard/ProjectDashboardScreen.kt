@@ -1051,6 +1051,14 @@ private fun CollectionRoundCard(
           }
         },
         trailing = {
+          if (display.myRemainingDue <= BigDecimal.ZERO) {
+            Text(
+              text = stringResource(R.string.summary_you_paid),
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.SemiBold,
+              color = colors.project.primaryText,
+            )
+          } else {
           Box(
             modifier = Modifier
               .clip(RoundedCornerShape(12.dp))
@@ -1064,6 +1072,7 @@ private fun CollectionRoundCard(
               fontWeight = FontWeight.SemiBold,
               color = Color.White,
             )
+          }
           }
         },
       )
@@ -1085,7 +1094,7 @@ private fun CollectionRoundCard(
           )
         },
         trailing = {
-          Text(
+          if (display.myRemainingDue > BigDecimal.ZERO) Text(
             text = stringResource(
               R.string.summary_your_due_format,
               MoneyFormatter.format(display.myRemainingDue, currency),
@@ -1095,6 +1104,17 @@ private fun CollectionRoundCard(
             color = colors.textPrimary,
           )
         },
+      )
+
+      Text(
+        text = stringResource(
+          R.string.summary_round_total_format,
+          MoneyFormatter.format(display.totalDue, currency),
+          MoneyFormatter.format(display.totalCollected, currency),
+        ),
+        style = MaterialTheme.typography.bodyMedium.tabular(),
+        fontWeight = FontWeight.SemiBold,
+        color = colors.textPrimary,
       )
 
       Text(
