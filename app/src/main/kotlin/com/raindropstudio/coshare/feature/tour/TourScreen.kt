@@ -143,16 +143,21 @@ private fun TourOverlay(
       .onGloballyPositioned {
         origin = it.positionInRoot()
         size = Size(it.size.width.toFloat(), it.size.height.toFloat())
-      }
-      // Swallow touches the card did not use, so the sample screens underneath cannot be used.
-      .pointerInput(Unit) {
-        awaitPointerEventScope {
-          while (true) {
-            awaitPointerEvent(PointerEventPass.Final).changes.forEach { it.consume() }
-          }
-        }
       },
   ) {
+    // Sits below the card and buttons (siblings are hit-tested front to back), so only touches that
+    // miss the card land here and are swallowed; the sample screens underneath stay untouchable.
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .pointerInput(Unit) {
+          awaitPointerEventScope {
+            while (true) {
+              awaitPointerEvent().changes.forEach { it.consume() }
+            }
+          }
+        },
+    )
     Canvas(
       modifier = Modifier
         .fillMaxSize()
@@ -240,7 +245,7 @@ private fun TourOverlay(
 
 /** Corner radius of the real control each step points at, so the ring hugs it evenly. */
 private fun cornerDpFor(target: TourTarget?): Int = when (target) {
-  TourTarget.HOME_PROJECT -> 26
+  TourTarget.HOME_PROJECT -> 18
   TourTarget.SUMMARY_CASH -> 28
   TourTarget.FEED_FILTERS -> 16
   else -> 20

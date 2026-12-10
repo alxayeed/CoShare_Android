@@ -93,6 +93,7 @@ class ChatViewModel @AssistedInject constructor(
           refreshIncremental()
         }
         markLatestMessageReadIfNeeded()
+        resolvePhotoUrls(latestMessages)
       }
       ChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
       is ChatAction.UpdateComposer -> {
@@ -211,18 +212,19 @@ class ChatViewModel @AssistedInject constructor(
     }
   }
 
-  private val requestedPhotoKeys = mutableSetOf<String>()
+  /** When each photo link was last requested. Links expire after 5 minutes, so old ones are renewed. */
+  private val requestedPhotoKeys = mutableMapOf<String, Long>()
 
   private fun resolvePhotoUrls(messages: List<ChatMessage>) {
     messages.mapNotNull { it.photoKey }
-      .filter { it !in requestedPhotoKeys }
+      .filter { System.currentTimeMillis() - (requestedPhotoKeys[it] ?: 0L) > PHOTO_URL_REFRESH_MS }
       .forEach { key ->
-        requestedPhotoKeys += key
+        requestedPhotoKeys[key] = System.currentTimeMillis()
         viewModelScope.launch {
           when (val signed = projectRepository.getSignedPhotoUrl(projectId, key)) {
             is AppResult.Success ->
               _uiState.update { it.copy(photoUrls = it.photoUrls + (key to signed.data)) }
-            is AppResult.Error -> requestedPhotoKeys -= key
+            is AppResult.Error -> requestedPhotoKeys.remove(key)
           }
         }
       }
@@ -517,3 +519,5 @@ class ChatViewModel @AssistedInject constructor(
     val FULL_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
   }
 }
+
+private const val PHOTO_URL_REFRESH_MS = 4 * 60 * 1000L

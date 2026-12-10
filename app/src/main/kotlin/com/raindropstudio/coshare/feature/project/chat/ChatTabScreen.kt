@@ -56,6 +56,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import androidx.compose.ui.layout.ContentScale
 import java.io.File
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -249,7 +251,7 @@ ChatComposerBar(
 }
 
 @Composable
-private fun ChatPhoto(model: Any?, onClick: () -> Unit) {
+private fun ChatPhoto(model: Any?, cacheKey: String?, onClick: () -> Unit) {
   val colors = CoShareTheme.colors
   Box(
     modifier = Modifier
@@ -260,8 +262,18 @@ private fun ChatPhoto(model: Any?, onClick: () -> Unit) {
       .clickable(enabled = model != null, role = Role.Button, onClick = onClick),
   ) {
     if (model != null) {
+      // The signed link changes every few minutes, so cache by the photo's own key instead of the link.
+      val request = ImageRequest.Builder(LocalContext.current)
+        .data(model)
+        .apply {
+          if (cacheKey != null) {
+            memoryCacheKey(cacheKey)
+            diskCacheKey(cacheKey)
+          }
+        }
+        .build()
       AsyncImage(
-        model = model,
+        model = request,
         contentDescription = stringResource(R.string.chat_photo_cd),
         contentScale = ContentScale.Crop,
         modifier = Modifier.fillMaxSize(),
@@ -449,7 +461,7 @@ private fun BubbleMessageRow(
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           if (item.photoKey != null || item.localPhotoPath != null) {
-            ChatPhoto(model = photoModel, onClick = onPhotoClick)
+            ChatPhoto(model = photoModel, cacheKey = item.photoKey, onClick = onPhotoClick)
           }
           if (item.content.isNotBlank()) {
             Text(
@@ -524,7 +536,7 @@ private fun BubbleMessageRow(
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             if (item.photoKey != null || item.localPhotoPath != null) {
-              ChatPhoto(model = photoModel, onClick = onPhotoClick)
+              ChatPhoto(model = photoModel, cacheKey = item.photoKey, onClick = onPhotoClick)
             }
             if (item.content.isNotBlank()) {
               Text(
