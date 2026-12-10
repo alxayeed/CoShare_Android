@@ -89,3 +89,20 @@ To point the `uat` (or future `prod`) flavor to the dedicated Rust (`axum`) back
 # Build debug APKs
 ./gradlew assembleDevDebug assembleUatDebug
 ```
+
+## Photo archive job
+
+`supabase/functions/archive-photos` shrinks chat photos older than 30 days to thumbnails (receipts are
+never touched). One-time setup, then any scheduler can call it:
+
+```bash
+npx supabase db push --project-ref <project-ref>                 # migration 202612110001
+npx supabase secrets set ARCHIVE_SECRET=<long random string> --project-ref <project-ref>
+npx supabase functions deploy archive-photos --no-verify-jwt --project-ref <project-ref>
+
+# dry run (changes nothing), then the real run; repeat daily from any cron
+curl -X POST https://<project-ref>.supabase.co/functions/v1/archive-photos \
+  -H "x-archive-secret: <ARCHIVE_SECRET>" -d '{"dry_run": true}'
+```
+
+Each call handles up to 20 photos (`limit`, max 100). See `docs/MIGRATION.md` for how this moves.
