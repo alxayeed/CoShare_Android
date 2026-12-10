@@ -1,6 +1,9 @@
 package com.raindropstudio.coshare.feature.settings
 
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.platform.LocalContext
+import com.raindropstudio.coshare.core.ui.WebLinks
+import com.raindropstudio.coshare.core.ui.openWebPage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -394,6 +397,24 @@ private fun ViewProfileSection(
     }
   }
 
+  val context = LocalContext.current
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SectionHeaderText(text = stringResource(R.string.settings_section_legal))
+    CoShareCard(modifier = Modifier.fillMaxWidth()) {
+      SettingsLinkRow(
+        title = stringResource(R.string.settings_privacy_label),
+        subtitle = stringResource(R.string.settings_privacy_desc),
+        onClick = { openWebPage(context, WebLinks.PRIVACY_POLICY) },
+      )
+      CoShareDivider()
+      SettingsLinkRow(
+        title = stringResource(R.string.settings_delete_web_label),
+        subtitle = stringResource(R.string.settings_delete_web_desc),
+        onClick = { openWebPage(context, WebLinks.DELETE_ACCOUNT) },
+      )
+    }
+  }
+
   Column(
     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -660,6 +681,20 @@ private fun ProfileDetailRow(
       )
     },
   )
+}
+
+@Composable
+private fun SettingsLinkRow(title: String, subtitle: String, onClick: () -> Unit) {
+  val colors = CoShareTheme.colors
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(role = Role.Button, onClick = onClick)
+      .padding(horizontal = 16.dp, vertical = 12.dp),
+  ) {
+    Text(text = title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+    Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+  }
 }
 
 @Composable

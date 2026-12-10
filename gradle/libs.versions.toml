@@ -30,6 +30,7 @@ coil = "3.6.3"
 camera = "1.7.0"
 firebaseBom = "35.2.0"
 onesignal = "5.11.1"
+browser = "1.10.0"
 googleServices = "4.6.0"
 materialIconsExtended = "1.7.8"
 material3WindowSizeClass = "1.5.0"
@@ -100,6 +101,7 @@ androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
 # Push: only the core and notifications modules (no location or in-app-message modules, so no extra permissions).
+androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 onesignal-core = { module = "com.onesignal:core", version.ref = "onesignal" }
 onesignal-notifications = { module = "com.onesignal:notifications", version.ref = "onesignal" }
 

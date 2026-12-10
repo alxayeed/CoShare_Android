@@ -609,6 +609,11 @@
     <string name="tour_chat_body">New entries show up in the chat. Send messages and photos right next to the numbers.</string>
     <string name="tour_details_title">Partners and invites</string>
     <string name="tour_details_body">Share the invite code or email an invite. Your partners and what each can do are listed below.</string>
+    <string name="settings_section_legal">About and privacy</string>
+    <string name="settings_privacy_label">Privacy policy</string>
+    <string name="settings_privacy_desc">What CoShare collects and who can see it</string>
+    <string name="settings_delete_web_label">Delete your account online</string>
+    <string name="settings_delete_web_desc">Steps, and what happens to your data</string>
     <string name="settings_tour_label">Take the tour</string>
     <string name="settings_tour_desc">A quick walk through the main screens</string>
 </resources>

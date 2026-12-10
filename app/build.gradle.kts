@@ -209,6 +209,7 @@ dependencies {
   // Push Notifications (FCM)
   implementation(platform(libs.firebase.bom))
   implementation(libs.firebase.messaging)
+  implementation(libs.androidx.browser)
   implementation(libs.onesignal.core)
   implementation(libs.onesignal.notifications)
 
