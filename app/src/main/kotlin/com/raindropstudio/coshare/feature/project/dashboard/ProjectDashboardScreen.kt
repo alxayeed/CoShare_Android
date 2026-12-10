@@ -1075,9 +1075,10 @@ private fun CollectionRoundCard(
         leading = {
           Text(
             text = stringResource(
-              R.string.summary_collected_format,
-              MoneyFormatter.format(display.totalCollected, currency),
-              MoneyFormatter.format(display.totalDue, currency),
+              R.string.summary_round_each_paid_format,
+              MoneyFormatter.format(display.call.amountPerMember, currency),
+              display.call.members.count { it.remaining <= BigDecimal.ZERO },
+              display.call.members.size,
             ),
             style = MaterialTheme.typography.bodyMedium.tabular(),
             color = colors.textMuted,
@@ -1169,9 +1170,9 @@ private fun RoundDetailsSheet(
         AccentProgressBar(fraction = display.progressFraction)
         Text(
           text = stringResource(
-            R.string.summary_collected_format,
-            MoneyFormatter.format(display.totalCollected, currency),
-            MoneyFormatter.format(display.totalDue, currency),
+            R.string.summary_partners_paid_format,
+            call.members.count { it.remaining <= BigDecimal.ZERO },
+            call.members.size,
           ),
           style = MaterialTheme.typography.bodyMedium.tabular(),
           color = colors.textMuted,
