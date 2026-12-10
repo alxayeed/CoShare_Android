@@ -172,5 +172,7 @@ class AuthRepositoryImplTest {
     override suspend fun logout() = Unit
 
     override suspend fun deleteMyAccount() = Unit
+
+    override suspend fun markTourCompleted() = Unit
   }
 }

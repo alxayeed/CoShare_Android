@@ -48,49 +48,11 @@ class AuthViewModelTest {
   }
 
   @Test
-  fun carouselActions_clampSlideIndicesCorrectly() = runTest {
+  fun signInScreen_isShownDirectlyWithNoIntroSlides() = runTest {
     val vm = AuthViewModel(FakeAuthRepository(), FakePreferencesRepository())
     advanceUntilIdle()
-    assertTrue(vm.uiState.value.showOnboarding)
-    assertEquals(0, vm.uiState.value.currentSlide)
 
-    vm.onAction(AuthAction.PreviousSlide)
-    assertEquals(0, vm.uiState.value.currentSlide)
-
-    vm.onAction(AuthAction.NextSlide)
-    assertEquals(1, vm.uiState.value.currentSlide)
-
-    vm.onAction(AuthAction.SkipToSignIn)
-    assertEquals(2, vm.uiState.value.currentSlide)
-    assertTrue(vm.uiState.value.isLastSlide)
-
-    vm.onAction(AuthAction.NextSlide)
-    assertEquals(2, vm.uiState.value.currentSlide)
-
-    vm.onAction(AuthAction.SelectSlide(1))
-    assertEquals(1, vm.uiState.value.currentSlide)
-  }
-
-  @Test
-  fun onboardingShownOncePerUser_skipsCarouselOnSubsequentSignOuts() = runTest {
-    val prefsRepo = FakePreferencesRepository()
-    val repo = FakeAuthRepository()
-    val vm = AuthViewModel(repo, prefsRepo)
-    advanceUntilIdle()
-
-    assertTrue(vm.uiState.value.showOnboarding)
-
-    vm.onAction(AuthAction.SubmitDevSignIn)
-    advanceUntilIdle()
-
-    // Signing out and recreating AuthViewModel goes straight to Sign-In without repeating onboarding
-    repo.signOut()
-    val afterSignOutVm = AuthViewModel(repo, prefsRepo)
-    advanceUntilIdle()
-
-    assertTrue(afterSignOutVm.uiState.value.isPreferencesLoaded)
-    assertFalse(afterSignOutVm.uiState.value.showOnboarding)
-    assertTrue(afterSignOutVm.uiState.value.isLastSlide)
+    assertTrue(vm.uiState.value.isPreferencesLoaded)
   }
 
   @Test
@@ -195,6 +157,7 @@ class AuthViewModelTest {
     ): AppResult<User> = AppResult.Success(sampleUser)
 
     override suspend fun registerDeviceToken(fcmToken: String) = AppResult.Success(Unit)
+    override suspend fun markTourCompleted(): AppResult<Unit> = AppResult.Success(Unit)
 
     override suspend fun signOut(): AppResult<Unit> {
       _authState.value = AuthState.Unauthenticated

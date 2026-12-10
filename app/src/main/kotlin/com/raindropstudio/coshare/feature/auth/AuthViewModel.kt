@@ -27,42 +27,14 @@ class AuthViewModel @Inject constructor(
 
   init {
     viewModelScope.launch {
-      preferencesRepository.preferences.collect { prefs ->
-        val showOnboarding = !prefs.hasCompletedOnboarding && prefs.completedOnboardingUserIds.isEmpty()
-        _uiState.update { state ->
-          state.copy(
-            isPreferencesLoaded = true,
-            showOnboarding = showOnboarding,
-            currentSlide = if (!showOnboarding) OnboardingSlideCount - 1 else state.currentSlide,
-          )
-        }
+      preferencesRepository.preferences.collect {
+        _uiState.update { state -> state.copy(isPreferencesLoaded = true) }
       }
     }
   }
 
   fun onAction(action: AuthAction) {
     when (action) {
-      is AuthAction.SelectSlide -> {
-        val clamped = action.index.coerceIn(0, OnboardingSlideCount - 1)
-        _uiState.update { it.copy(currentSlide = clamped) }
-      }
-
-      AuthAction.NextSlide -> {
-        _uiState.update {
-          it.copy(currentSlide = (it.currentSlide + 1).coerceAtMost(OnboardingSlideCount - 1))
-        }
-      }
-
-      AuthAction.PreviousSlide -> {
-        _uiState.update {
-          it.copy(currentSlide = (it.currentSlide - 1).coerceAtLeast(0))
-        }
-      }
-
-      AuthAction.SkipToSignIn -> {
-        _uiState.update { it.copy(currentSlide = OnboardingSlideCount - 1) }
-      }
-
       AuthAction.RequestGoogleSignIn -> {
         _uiState.update { it.copy(isSigningIn = true, errorMessage = null) }
       }
@@ -118,7 +90,6 @@ class AuthViewModel @Inject constructor(
       _uiState.update { it.copy(isSigningIn = true, errorMessage = null) }
       when (val result = authRepository.signInWithGoogle(idToken, nonce)) {
         is AppResult.Success -> {
-          preferencesRepository.markOnboardingCompleted(result.data.id)
           _uiState.update { it.copy(isSigningIn = false) }
         }
         is AppResult.Error -> _uiState.update {
@@ -145,7 +116,6 @@ class AuthViewModel @Inject constructor(
       }
       when (val result = authRepository.signInDev(email = email, fullName = fullName)) {
         is AppResult.Success -> {
-          preferencesRepository.markOnboardingCompleted(result.data.id)
           _uiState.update { it.copy(isSigningIn = false) }
         }
         is AppResult.Error -> _uiState.update {

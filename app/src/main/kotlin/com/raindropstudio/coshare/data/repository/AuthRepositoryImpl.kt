@@ -103,6 +103,9 @@ class AuthRepositoryImpl @Inject constructor(
       remoteDataSource.registerDevice(RegisterDeviceRequest(fcmToken = fcmToken))
     }
 
+  override suspend fun markTourCompleted(): AppResult<Unit> =
+    safeCall(json) { remoteDataSource.markTourCompleted() }
+
   override suspend fun signOut(): AppResult<Unit> {
     val remoteRes = safeCall(json) { remoteDataSource.logout() }
     localCacheCleaner.clearAll()

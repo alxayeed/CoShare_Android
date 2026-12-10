@@ -24,6 +24,9 @@ interface AuthRepository {
 
   suspend fun registerDeviceToken(fcmToken: String): AppResult<Unit>
 
+  /** Tells the server this account has been shown the tour, so it is not offered again anywhere. */
+  suspend fun markTourCompleted(): AppResult<Unit>
+
   suspend fun signOut(): AppResult<Unit>
 
   suspend fun deleteAccount(): AppResult<Unit>

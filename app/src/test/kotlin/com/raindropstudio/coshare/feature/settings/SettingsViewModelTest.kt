@@ -312,6 +312,7 @@ class SettingsViewModelTest {
     }
 
     override suspend fun registerDeviceToken(fcmToken: String) = AppResult.Success(Unit)
+    override suspend fun markTourCompleted(): AppResult<Unit> = AppResult.Success(Unit)
 
     override suspend fun signOut(): AppResult<Unit> {
       signedOut = true

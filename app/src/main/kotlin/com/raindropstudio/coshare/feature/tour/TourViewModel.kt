@@ -25,7 +25,10 @@ class TourViewModel @Inject constructor(
   fun markCompleted() {
     val state = authRepository.authState.value
     if (state is AuthState.Authenticated) {
-      viewModelScope.launch { preferencesRepository.markTourCompleted(state.user.id) }
+      viewModelScope.launch {
+        preferencesRepository.markTourCompleted(state.user.id)
+        authRepository.markTourCompleted()
+      }
     }
   }
 

@@ -1,5 +1,6 @@
 package com.raindropstudio.coshare.feature.tour
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.raindropstudio.coshare.core.navigation.EntryProviderInstaller
 import com.raindropstudio.coshare.core.navigation.Navigator
@@ -20,6 +21,8 @@ object TourNavigationModule {
     entry<TourKey> {
       val viewModel: TourViewModel = hiltViewModel()
       val (first, full) = viewModel.name.value
+      // Counts as seen as soon as it opens, so leaving it half-way never brings it back.
+      LaunchedEffect(Unit) { viewModel.markCompleted() }
       TourScreen(
         firstName = first,
         fullName = full,

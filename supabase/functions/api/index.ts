@@ -355,6 +355,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json(updated);
     }
 
+    if (method === "POST" && path === "/v1/users/me/tour-completed") {
+      await callRpc(client, "complete_my_tour");
+      return json(null, 204);
+    }
+
     if (method === "PUT" && path === "/v1/users/me/devices") {
       const body = await parseJson<{ fcm_token?: string; platform?: string }>(req);
       if (!body.fcm_token) {

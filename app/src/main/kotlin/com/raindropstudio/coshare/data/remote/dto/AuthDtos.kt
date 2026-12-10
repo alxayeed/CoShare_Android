@@ -40,6 +40,7 @@ data class UserDto(
   val bio: String? = null,
   @SerialName("avatar_url") val avatarUrl: String? = null,
   @SerialName("created_at") val createdAt: String,
+  @SerialName("tour_completed") val tourCompleted: Boolean = false,
 )
 
 @Serializable

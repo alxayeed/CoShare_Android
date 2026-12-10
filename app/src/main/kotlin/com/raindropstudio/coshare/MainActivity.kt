@@ -247,12 +247,7 @@ class MainActivity : FragmentActivity() {
             biometricErrorMessage = null
           }
         }
-        if (authState is AuthState.Authenticated) {
-          val uid = (authState as AuthState.Authenticated).user.id
-          if (!loadedPrefs.hasCompletedOnboarding || uid !in loadedPrefs.completedOnboardingUserIds) {
-            preferencesRepository.markOnboardingCompleted(uid)
-          }
-        } else if (authState is AuthState.Unauthenticated) {
+        if (authState is AuthState.Unauthenticated) {
           isAppLocked = false
           hasAutoPromptedCurrentLock = false
           biometricErrorMessage = null
@@ -298,7 +293,7 @@ class MainActivity : FragmentActivity() {
               // Each account gets the guided tour once after sign-in; anyone can replay it from Settings.
               val account = (authState as AuthState.Authenticated).user
               val prefsNow = prefsOrNull
-              if (prefsNow != null && account.id !in prefsNow.completedTourUserIds && pendingDeepLink.isNullOrEmpty()) {
+              if (prefsNow != null && !account.tourCompleted && account.id !in prefsNow.completedTourUserIds && pendingDeepLink.isNullOrEmpty()) {
                 navigator.navigate(TourKey)
               }
             }

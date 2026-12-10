@@ -13,4 +13,5 @@ fun UserDto.toDomain(): User = User(
   bio = bio,
   avatarUrl = avatarUrl,
   createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
+  tourCompleted = tourCompleted,
 )

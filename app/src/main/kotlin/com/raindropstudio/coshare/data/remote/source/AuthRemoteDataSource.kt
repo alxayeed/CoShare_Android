@@ -24,6 +24,8 @@ interface AuthRemoteDataSource {
   suspend fun logout()
 
   suspend fun deleteMyAccount()
+
+  suspend fun markTourCompleted()
 }
 
 @Singleton
@@ -52,5 +54,9 @@ class CoShareAuthRemoteDataSource @Inject constructor(
 
   override suspend fun deleteMyAccount() {
     apiClient.deleteUnit("/v1/users/me")
+  }
+
+  override suspend fun markTourCompleted() {
+    apiClient.postEmptyUnit("/v1/users/me/tour-completed")
   }
 }

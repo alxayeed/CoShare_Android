@@ -11,6 +11,8 @@ data class User(
   val bio: String?,
   val avatarUrl: String?,
   val createdAt: Instant,
+  /** True once the guided tour has been shown to this account (stored on the server). */
+  val tourCompleted: Boolean = false,
 ) {
   val initials: String
     get() =
