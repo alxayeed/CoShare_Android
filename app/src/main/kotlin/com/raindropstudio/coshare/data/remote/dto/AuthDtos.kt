@@ -50,3 +50,31 @@ data class AuthSessionDto(
   @SerialName("expires_in") val expiresIn: Long = 3600L,
   val user: UserDto,
 )
+
+@Serializable
+data class RegisterRequest(
+  val email: String,
+  val password: String,
+  @SerialName("full_name") val fullName: String,
+)
+
+@Serializable
+data class EmailLoginRequest(
+  val email: String,
+  val password: String,
+)
+
+@Serializable
+data class EmailOnlyRequest(
+  val email: String,
+)
+
+/** Either a signed-in session (confirmation off) or `status = confirmation_required`. */
+@Serializable
+data class RegisterResponseDto(
+  @SerialName("access_token") val accessToken: String? = null,
+  @SerialName("refresh_token") val refreshToken: String? = null,
+  @SerialName("expires_in") val expiresIn: Long = 3600L,
+  val user: UserDto? = null,
+  val status: String? = null,
+)

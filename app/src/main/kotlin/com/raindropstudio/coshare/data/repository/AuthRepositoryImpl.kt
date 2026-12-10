@@ -6,6 +6,9 @@ import com.raindropstudio.coshare.data.di.ApplicationScope
 import com.raindropstudio.coshare.data.mapper.toDomain
 import com.raindropstudio.coshare.data.remote.dto.AuthSessionDto
 import com.raindropstudio.coshare.data.remote.dto.DevAuthRequest
+import com.raindropstudio.coshare.data.remote.dto.EmailLoginRequest
+import com.raindropstudio.coshare.data.remote.dto.EmailOnlyRequest
+import com.raindropstudio.coshare.data.remote.dto.RegisterRequest
 import com.raindropstudio.coshare.data.remote.dto.GoogleAuthRequest
 import com.raindropstudio.coshare.data.remote.dto.RegisterDeviceRequest
 import com.raindropstudio.coshare.data.remote.dto.UpdateProfileRequest
@@ -69,6 +72,36 @@ class AuthRepositoryImpl @Inject constructor(
       persistSession(sessionDto)
       sessionDto.user.toDomain()
     }
+
+  override suspend fun registerWithEmail(email: String, password: String, fullName: String): AppResult<User?> =
+    safeCall(json) {
+      val res = remoteDataSource.register(RegisterRequest(email = email, password = password, fullName = fullName))
+      val access = res.accessToken
+      val refresh = res.refreshToken
+      val user = res.user
+      if (access != null && refresh != null && user != null) {
+        val session = AuthSessionDto(accessToken = access, refreshToken = refresh, expiresIn = res.expiresIn, user = user)
+        localCacheCleaner.clearAll()
+        persistSession(session)
+        session.user.toDomain()
+      } else {
+        null
+      }
+    }
+
+  override suspend fun signInWithEmail(email: String, password: String): AppResult<User> =
+    safeCall(json) {
+      val sessionDto = remoteDataSource.signInWithEmail(EmailLoginRequest(email = email, password = password))
+      localCacheCleaner.clearAll()
+      persistSession(sessionDto)
+      sessionDto.user.toDomain()
+    }
+
+  override suspend fun resendConfirmation(email: String): AppResult<Unit> =
+    safeCall(json) { remoteDataSource.resendConfirmation(EmailOnlyRequest(email)) }
+
+  override suspend fun forgotPassword(email: String): AppResult<Unit> =
+    safeCall(json) { remoteDataSource.forgotPassword(EmailOnlyRequest(email)) }
 
   override suspend fun refreshProfile(): AppResult<User> =
     safeCall(json) {

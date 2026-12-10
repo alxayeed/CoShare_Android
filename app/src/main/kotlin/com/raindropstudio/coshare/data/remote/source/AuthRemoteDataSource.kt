@@ -3,6 +3,10 @@ package com.raindropstudio.coshare.data.remote.source
 import com.raindropstudio.coshare.data.remote.CoShareApiClient
 import com.raindropstudio.coshare.data.remote.dto.AuthSessionDto
 import com.raindropstudio.coshare.data.remote.dto.DevAuthRequest
+import com.raindropstudio.coshare.data.remote.dto.EmailLoginRequest
+import com.raindropstudio.coshare.data.remote.dto.EmailOnlyRequest
+import com.raindropstudio.coshare.data.remote.dto.RegisterRequest
+import com.raindropstudio.coshare.data.remote.dto.RegisterResponseDto
 import com.raindropstudio.coshare.data.remote.dto.GoogleAuthRequest
 import com.raindropstudio.coshare.data.remote.dto.RegisterDeviceRequest
 import com.raindropstudio.coshare.data.remote.dto.UpdateProfileRequest
@@ -14,6 +18,14 @@ interface AuthRemoteDataSource {
   suspend fun signInWithGoogle(request: GoogleAuthRequest): AuthSessionDto
 
   suspend fun signInDev(request: DevAuthRequest): AuthSessionDto
+
+  suspend fun register(request: RegisterRequest): RegisterResponseDto
+
+  suspend fun signInWithEmail(request: EmailLoginRequest): AuthSessionDto
+
+  suspend fun resendConfirmation(request: EmailOnlyRequest)
+
+  suspend fun forgotPassword(request: EmailOnlyRequest)
 
   suspend fun getMyProfile(): UserDto
 
@@ -37,6 +49,20 @@ class CoShareAuthRemoteDataSource @Inject constructor(
 
   override suspend fun signInDev(request: DevAuthRequest): AuthSessionDto =
     apiClient.postPublic("/v1/auth/dev", request)
+
+  override suspend fun register(request: RegisterRequest): RegisterResponseDto =
+    apiClient.postPublic("/v1/auth/register", request)
+
+  override suspend fun signInWithEmail(request: EmailLoginRequest): AuthSessionDto =
+    apiClient.postPublic("/v1/auth/login", request)
+
+  override suspend fun resendConfirmation(request: EmailOnlyRequest) {
+    apiClient.postPublicUnit("/v1/auth/resend-confirmation", request)
+  }
+
+  override suspend fun forgotPassword(request: EmailOnlyRequest) {
+    apiClient.postPublicUnit("/v1/auth/forgot-password", request)
+  }
 
   override suspend fun getMyProfile(): UserDto =
     apiClient.get("/v1/users/me")

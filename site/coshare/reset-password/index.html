@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>if(/\.pages\.dev$/.test(location.hostname))location.replace("https://apps.alxayeed.com"+location.pathname+location.search+location.hash)</script>
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="../../favicon.png">
+<link rel="stylesheet" href="../../style.css">
+<title>Reset your password · CoShare</title>
+</head>
+<body>
+<header class="hero"><div class="in">
+<img src="../icon.png" alt="CoShare app icon" width="72" height="72">
+<div><p class="app">CoShare</p><h1>Reset your password</h1></div>
+</div></header>
+<main class="sheet">
+<form id="f" hidden>
+<p>Choose a new password (8 or more characters).</p>
+<p><input id="p1" type="password" autocomplete="new-password" minlength="8" required placeholder="New password" style="width:100%;padding:12px;font-size:16px"></p>
+<p><input id="p2" type="password" autocomplete="new-password" minlength="8" required placeholder="Type it again" style="width:100%;padding:12px;font-size:16px"></p>
+<p><button type="submit" style="padding:12px 20px;font-size:16px">Save new password</button></p>
+</form>
+<p id="msg"></p>
+<script>
+var SUPABASE_URL = "https://zwsphynnizostjffgmio.supabase.co";
+var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3c3BoeW5uaXpvc3RqZmZnbWlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NzA3MzQsImV4cCI6MjExMjE0NjczNH0.RJDP8xLxOJsuyPjBUpfRIPwPbMOGBc66kmk4Bt92U68";
+var h = new URLSearchParams(location.hash.replace(/^#/, ""));
+var token = h.get("access_token");
+var msg = document.getElementById("msg"), f = document.getElementById("f");
+history.replaceState(null, "", location.pathname);
+if (!token || h.get("error")) {
+  msg.textContent = "This link did not work. It may have expired or been used already. In the app, tap Forgot password to get a new one.";
+} else {
+  f.hidden = false;
+  f.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var a = document.getElementById("p1").value, b = document.getElementById("p2").value;
+    if (a.length < 8) { msg.textContent = "Use at least 8 characters."; return; }
+    if (a !== b) { msg.textContent = "The two passwords do not match."; return; }
+    msg.textContent = "Saving...";
+    fetch(SUPABASE_URL + "/auth/v1/user", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", apikey: ANON_KEY, Authorization: "Bearer " + token },
+      body: JSON.stringify({ password: a })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) {
+        if (r.ok) { f.hidden = true; msg.textContent = "Your password is changed. Go back to the CoShare app and sign in."; }
+        else { msg.textContent = (r.d && (r.d.msg || r.d.message)) || "Could not change the password. Try the link again."; }
+      }).catch(function () { msg.textContent = "No connection. Please try again."; });
+  });
+}
+</script>
+</main>
+</body>
+</html>

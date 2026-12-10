@@ -149,6 +149,10 @@ function isLocalEnvironment(): boolean {
   );
 }
 
+// Where the emailed links land (static pages in site/coshare/, no app deep link needed).
+const EMAIL_CONFIRMED_URL = "https://apps.alxayeed.com/coshare/email-confirmed/";
+const PASSWORD_RESET_URL = "https://apps.alxayeed.com/coshare/reset-password/";
+
 function rewriteSignedUrlForCaller(signedUrl: string, req: Request): string {
   if (!signedUrl.startsWith("http://kong:8000")) {
     return signedUrl;
@@ -287,6 +291,96 @@ Deno.serve(async (req: Request): Promise<Response> => {
         expires_in: signInData.expires_in ?? 3600,
         user: profile,
       });
+    }
+
+    // Auth: Email + password (register, sign in, resend confirmation, forgot password).
+    // Same Gmail through Google and through email is ONE account: Supabase links identities that share a
+    // verified email. Email accounts must verify the address first (enable_confirmations on the project).
+    if (method === "POST" && path === "/v1/auth/register") {
+      const body = await parseJson<{ email?: string; password?: string; full_name?: string }>(req);
+      const email = (body.email ?? "").trim().toLowerCase();
+      const fullName = (body.full_name ?? "").trim();
+      const password = body.password ?? "";
+      if (!email || !email.includes("@")) throw new ApiError(400, "validation_error", "A valid email is required");
+      if (!fullName) throw new ApiError(400, "validation_error", "Your name is required");
+      if (password.length < 8) throw new ApiError(400, "validation_error", "Password must be at least 8 characters");
+      const signUpRes = await fetch(
+        `${SUPABASE_URL}/auth/v1/signup?redirect_to=${encodeURIComponent(EMAIL_CONFIRMED_URL)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+          body: JSON.stringify({ email, password, data: { full_name: fullName, name: fullName } }),
+        },
+      );
+      const signUpData = await signUpRes.json();
+      if (!signUpRes.ok) {
+        throw new ApiError(
+          signUpRes.status === 422 || signUpRes.status === 400 ? 400 : signUpRes.status,
+          "register_failed",
+          signUpData.msg ?? signUpData.error_description ?? signUpData.message ?? "Could not create the account",
+        );
+      }
+      if (signUpData.access_token) {
+        // Confirmation switched off (local development): signed in straight away.
+        const profile = await fetchProfileForToken(signUpData.access_token);
+        return json({
+          access_token: signUpData.access_token,
+          refresh_token: signUpData.refresh_token,
+          expires_in: signUpData.expires_in ?? 3600,
+          user: profile,
+        }, 201);
+      }
+      return json({ status: "confirmation_required" }, 202);
+    }
+
+    if (method === "POST" && path === "/v1/auth/login") {
+      const body = await parseJson<{ email?: string; password?: string }>(req);
+      const email = (body.email ?? "").trim().toLowerCase();
+      if (!email || !body.password) throw new ApiError(400, "validation_error", "Email and password are required");
+      const loginRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ email, password: body.password }),
+      });
+      const loginData = await loginRes.json();
+      if (!loginRes.ok) {
+        const code = String(loginData.error_code ?? "");
+        if (code === "email_not_confirmed") {
+          throw new ApiError(403, "email_not_confirmed", "Please confirm your email first. Check your inbox.");
+        }
+        throw new ApiError(400, "auth_failed", "Wrong email or password");
+      }
+      const profile = await fetchProfileForToken(loginData.access_token);
+      return json({
+        access_token: loginData.access_token,
+        refresh_token: loginData.refresh_token,
+        expires_in: loginData.expires_in ?? 3600,
+        user: profile,
+      });
+    }
+
+    if (method === "POST" && path === "/v1/auth/resend-confirmation") {
+      const body = await parseJson<{ email?: string }>(req);
+      const email = (body.email ?? "").trim().toLowerCase();
+      if (!email) throw new ApiError(400, "validation_error", "email is required");
+      await fetch(`${SUPABASE_URL}/auth/v1/resend?redirect_to=${encodeURIComponent(EMAIL_CONFIRMED_URL)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ type: "signup", email }),
+      });
+      return json(null, 204); // same answer whether or not the address exists
+    }
+
+    if (method === "POST" && path === "/v1/auth/forgot-password") {
+      const body = await parseJson<{ email?: string }>(req);
+      const email = (body.email ?? "").trim().toLowerCase();
+      if (!email) throw new ApiError(400, "validation_error", "email is required");
+      await fetch(`${SUPABASE_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(PASSWORD_RESET_URL)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ email }),
+      });
+      return json(null, 204);
     }
 
     // Auth: Refresh Token

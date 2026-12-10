@@ -144,6 +144,10 @@ class AuthRepositoryImplTest {
       )
     }
 
+    override suspend fun register(request: com.raindropstudio.coshare.data.remote.dto.RegisterRequest): com.raindropstudio.coshare.data.remote.dto.RegisterResponseDto = error("unused")
+    override suspend fun signInWithEmail(request: com.raindropstudio.coshare.data.remote.dto.EmailLoginRequest): AuthSessionDto = error("unused")
+    override suspend fun resendConfirmation(request: com.raindropstudio.coshare.data.remote.dto.EmailOnlyRequest) = Unit
+    override suspend fun forgotPassword(request: com.raindropstudio.coshare.data.remote.dto.EmailOnlyRequest) = Unit
     override suspend fun signInDev(request: DevAuthRequest): AuthSessionDto {
       currentUser = currentUser.copy(email = request.email, fullName = request.fullName)
       return AuthSessionDto(

@@ -165,6 +165,18 @@ fun AuthScreen(
           },
         )
 
+        CoShareOutlinedButton(
+          onClick = { onAction(AuthAction.OpenEmailAuth) },
+          enabled = !uiState.isSigningIn,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            text = stringResource(R.string.auth_use_email),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+          )
+        }
+
         if (uiState.isDevAuthAvailable) {
           CoShareOutlinedButton(
             onClick = { onAction(AuthAction.OpenDevSignIn) },
@@ -192,12 +204,133 @@ fun AuthScreen(
     }
   }
 
+  if (uiState.showEmailDialog) {
+    EmailAuthDialog(uiState = uiState, onAction = onAction)
+  }
+
   if (uiState.showDevSignInDialog) {
     DevSignInDialog(
       uiState = uiState,
       onAction = onAction,
     )
   }
+}
+
+@Composable
+private fun EmailAuthDialog(
+  uiState: AuthUiState,
+  onAction: (AuthAction) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val mode = uiState.emailMode
+  AlertDialog(
+    onDismissRequest = { onAction(AuthAction.DismissEmailAuth) },
+    containerColor = colors.card,
+    titleContentColor = colors.textPrimary,
+    textContentColor = colors.textMuted,
+    title = {
+      Text(
+        text = stringResource(
+          when (mode) {
+            EmailAuthMode.SIGN_IN -> R.string.auth_email_title_signin
+            EmailAuthMode.REGISTER -> R.string.auth_email_title_register
+            EmailAuthMode.FORGOT -> R.string.auth_email_title_forgot
+          },
+        ),
+        style = MaterialTheme.typography.titleMedium,
+      )
+    },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        uiState.emailInfo?.let {
+          Text(text = it.asString(), style = MaterialTheme.typography.bodyMedium, color = colors.brandPrimary)
+        }
+        if (mode == EmailAuthMode.REGISTER) {
+          CoShareTextField(
+            label = stringResource(R.string.auth_email_name_label),
+            value = uiState.emailName,
+            onValueChange = { onAction(AuthAction.UpdateEmailName(it)) },
+          )
+        }
+        CoShareTextField(
+          label = stringResource(R.string.auth_email_address_label),
+          value = uiState.emailAddress,
+          onValueChange = { onAction(AuthAction.UpdateEmailAddress(it)) },
+          keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
+          ),
+        )
+        if (mode != EmailAuthMode.FORGOT) {
+          CoShareTextField(
+            label = stringResource(R.string.auth_email_password_label),
+            value = uiState.emailPassword,
+            onValueChange = { onAction(AuthAction.UpdateEmailPassword(it)) },
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+              keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+            ),
+          )
+        }
+        uiState.emailError?.let {
+          Text(text = it.asString(), style = MaterialTheme.typography.labelMedium, color = colors.negative)
+        }
+        if (uiState.canResendConfirmation) {
+          TextButton(onClick = { onAction(AuthAction.ResendConfirmation) }) {
+            Text(stringResource(R.string.auth_email_resend), style = MaterialTheme.typography.labelLarge, color = colors.brandPrimary)
+          }
+        }
+        if (mode == EmailAuthMode.SIGN_IN) {
+          TextButton(onClick = { onAction(AuthAction.SetEmailMode(EmailAuthMode.FORGOT)) }) {
+            Text(stringResource(R.string.auth_email_to_forgot), style = MaterialTheme.typography.labelLarge, color = colors.textMuted)
+          }
+        }
+        TextButton(
+          onClick = {
+            onAction(
+              AuthAction.SetEmailMode(
+                if (mode == EmailAuthMode.REGISTER) EmailAuthMode.SIGN_IN else EmailAuthMode.REGISTER,
+              ),
+            )
+          },
+        ) {
+          Text(
+            stringResource(
+              if (mode == EmailAuthMode.REGISTER) R.string.auth_email_to_signin else R.string.auth_email_to_register,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.brandPrimary,
+          )
+        }
+        Text(
+          text = stringResource(R.string.auth_email_same_account_hint),
+          style = MaterialTheme.typography.labelSmall,
+          color = colors.textSubtle,
+        )
+      }
+    },
+    confirmButton = {
+      CoSharePrimaryButton(
+        text = stringResource(
+          when (mode) {
+            EmailAuthMode.SIGN_IN -> R.string.auth_email_signin_button
+            EmailAuthMode.REGISTER -> R.string.auth_email_register_button
+            EmailAuthMode.FORGOT -> R.string.auth_email_forgot_button
+          },
+        ),
+        onClick = { onAction(AuthAction.SubmitEmailAuth) },
+        isLoading = uiState.isEmailBusy,
+      )
+    },
+    dismissButton = {
+      TextButton(onClick = { onAction(AuthAction.DismissEmailAuth) }) {
+        Text(
+          text = stringResource(R.string.common_cancel),
+          style = MaterialTheme.typography.labelLarge,
+          color = colors.textMuted,
+        )
+      }
+    },
+  )
 }
 
 @Composable

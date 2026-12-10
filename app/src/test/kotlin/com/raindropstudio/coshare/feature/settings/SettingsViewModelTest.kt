@@ -287,6 +287,10 @@ class SettingsViewModelTest {
 
     override suspend fun signInWithGoogle(idToken: String, nonce: String?) = error("unused")
     override suspend fun signInDev(email: String, fullName: String) = error("unused")
+    override suspend fun registerWithEmail(email: String, password: String, fullName: String): AppResult<User?> = error("unused")
+    override suspend fun signInWithEmail(email: String, password: String): AppResult<User> = error("unused")
+    override suspend fun resendConfirmation(email: String): AppResult<Unit> = error("unused")
+    override suspend fun forgotPassword(email: String): AppResult<Unit> = error("unused")
     override suspend fun refreshProfile(): AppResult<User> = AppResult.Success(user)
 
     override suspend fun updateProfile(

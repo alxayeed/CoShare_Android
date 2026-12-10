@@ -78,6 +78,52 @@ class AuthViewModelTest {
   }
 
   @Test
+  fun register_withShortPassword_isRejectedBeforeCallingServer() = runTest {
+    val repo = FakeAuthRepository()
+    val vm = AuthViewModel(repo, FakePreferencesRepository())
+    vm.onAction(AuthAction.OpenEmailAuth)
+    vm.onAction(AuthAction.SetEmailMode(EmailAuthMode.REGISTER))
+    vm.onAction(AuthAction.UpdateEmailName("Reviewer"))
+    vm.onAction(AuthAction.UpdateEmailAddress("reviewer@example.com"))
+    vm.onAction(AuthAction.UpdateEmailPassword("short"))
+    vm.onAction(AuthAction.SubmitEmailAuth)
+    advanceUntilIdle()
+    assertEquals(R.string.auth_email_password_short, (vm.uiState.value.emailError as UiText.StringResource).resId)
+    assertEquals(null, repo.lastRegisterEmail)
+  }
+
+  @Test
+  fun register_whenEmailMustBeConfirmed_showsCheckInboxAndSwitchesToSignIn() = runTest {
+    val repo = FakeAuthRepository()
+    val vm = AuthViewModel(repo, FakePreferencesRepository())
+    vm.onAction(AuthAction.OpenEmailAuth)
+    vm.onAction(AuthAction.SetEmailMode(EmailAuthMode.REGISTER))
+    vm.onAction(AuthAction.UpdateEmailName("Reviewer"))
+    vm.onAction(AuthAction.UpdateEmailAddress("reviewer@example.com"))
+    vm.onAction(AuthAction.UpdateEmailPassword("longenough1"))
+    vm.onAction(AuthAction.SubmitEmailAuth)
+    advanceUntilIdle()
+    val state = vm.uiState.value
+    assertEquals("reviewer@example.com", repo.lastRegisterEmail)
+    assertEquals(EmailAuthMode.SIGN_IN, state.emailMode)
+    assertTrue(state.showEmailDialog)
+    assertTrue(state.canResendConfirmation)
+    assertEquals(R.string.auth_email_check_inbox, (state.emailInfo as UiText.StringResource).resId)
+  }
+
+  @Test
+  fun signInWithEmail_unconfirmedAccount_offersResend() = runTest {
+    val repo = FakeAuthRepository(nextError = AppError.Forbidden("Please confirm your email first."))
+    val vm = AuthViewModel(repo, FakePreferencesRepository())
+    vm.onAction(AuthAction.OpenEmailAuth)
+    vm.onAction(AuthAction.UpdateEmailAddress("reviewer@example.com"))
+    vm.onAction(AuthAction.UpdateEmailPassword("longenough1"))
+    vm.onAction(AuthAction.SubmitEmailAuth)
+    advanceUntilIdle()
+    assertTrue(vm.uiState.value.canResendConfirmation)
+  }
+
+  @Test
   fun submitGoogleToken_surfacesMappedErrorOnFailure() = runTest {
     val repo = FakeAuthRepository(nextError = AppError.NetworkUnavailable)
     val vm = AuthViewModel(repo, FakePreferencesRepository())
@@ -145,6 +191,24 @@ class AuthViewModelTest {
       _authState.value = AuthState.Authenticated(user)
       return AppResult.Success(user)
     }
+
+    var registerReturnsUser = false
+    var lastRegisterEmail: String? = null
+
+    override suspend fun registerWithEmail(email: String, password: String, fullName: String): AppResult<User?> {
+      lastRegisterEmail = email
+      if (nextError != null) return AppResult.Error(nextError)
+      return AppResult.Success(if (registerReturnsUser) sampleUser else null)
+    }
+
+    override suspend fun signInWithEmail(email: String, password: String): AppResult<User> {
+      if (nextError != null) return AppResult.Error(nextError)
+      _authState.value = AuthState.Authenticated(sampleUser)
+      return AppResult.Success(sampleUser)
+    }
+
+    override suspend fun resendConfirmation(email: String): AppResult<Unit> = AppResult.Success(Unit)
+    override suspend fun forgotPassword(email: String): AppResult<Unit> = AppResult.Success(Unit)
 
     override suspend fun refreshProfile(): AppResult<User> = AppResult.Success(sampleUser)
 

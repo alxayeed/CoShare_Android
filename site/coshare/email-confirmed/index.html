@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>if(/\.pages\.dev$/.test(location.hostname))location.replace("https://apps.alxayeed.com"+location.pathname+location.search+location.hash)</script>
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="../../favicon.png">
+<link rel="stylesheet" href="../../style.css">
+<title>Email confirmed · CoShare</title>
+</head>
+<body>
+<header class="hero"><div class="in">
+<img src="../icon.png" alt="CoShare app icon" width="72" height="72">
+<div><p class="app">CoShare</p><h1>Email confirmed</h1></div>
+</div></header>
+<main class="sheet">
+<p id="ok">Thank you. Your email address is confirmed. Go back to the CoShare app and sign in with your email and password.</p>
+<p id="bad" hidden>This link did not work. It may have expired or been used already. Open CoShare, choose <strong>Use email instead</strong>, sign in, and tap <strong>Send the confirmation email again</strong>.</p>
+<script>
+var h = new URLSearchParams(location.hash.replace(/^#/, ""));
+if (h.get("error") || h.get("error_code")) { document.getElementById("ok").hidden = true; document.getElementById("bad").hidden = false; }
+</script>
+</main>
+</body>
+</html>

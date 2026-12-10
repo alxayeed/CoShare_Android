@@ -135,6 +135,10 @@ class HomeViewModelTest {
 
     override suspend fun signInWithGoogle(idToken: String, nonce: String?) = error("unused")
     override suspend fun signInDev(email: String, fullName: String) = error("unused")
+    override suspend fun registerWithEmail(email: String, password: String, fullName: String): AppResult<User?> = error("unused")
+    override suspend fun signInWithEmail(email: String, password: String): AppResult<User> = error("unused")
+    override suspend fun resendConfirmation(email: String): AppResult<Unit> = error("unused")
+    override suspend fun forgotPassword(email: String): AppResult<Unit> = error("unused")
     override suspend fun refreshProfile() = error("unused")
     override suspend fun updateProfile(
       fullName: String?,

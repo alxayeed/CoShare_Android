@@ -92,6 +92,17 @@ class CoShareApiClient @Inject constructor(
     setBody(body)
   }.decodeOrThrow(json)
 
+  suspend inline fun <reified Req> postPublicUnit(
+    path: String,
+    body: Req,
+  ) {
+    httpClient.post(buildUrl(path)) {
+      applyAnonHeader()
+      contentType(ContentType.Application.Json)
+      setBody(body)
+    }.ensureSuccess(json)
+  }
+
   suspend inline fun <reified Res> postEmpty(
     path: String,
   ): Res = executeAuthorized { token ->

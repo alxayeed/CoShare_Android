@@ -20,6 +20,7 @@ Last updated: 2026-12-10.
 | --- | --- | --- | --- |
 | Personal info > Name | Yes | Yes | App functionality, Account management |
 | Personal info > Email address | Yes | Yes | App functionality, Account management |
+| Personal info > Other info (account password, kept only as a one-way hash) | Yes | Optional | App functionality, Account management |
 | Personal info > User IDs | Yes | Yes | App functionality, Account management |
 | Financial info > Other financial info (the money entries users type in) | Yes | Optional | App functionality |
 | Messages > Other in-app messages (project chat) | Yes | Optional | App functionality |
@@ -36,8 +37,9 @@ the phone.
 ## Other App content forms
 - **Ads:** No, the app has no ads.
 - **Advertising ID:** No (checked: the merged release manifest has no AD_ID permission).
-- **App access:** sign-in with Google is required. Give reviewers a dedicated test Google account and short steps
-  (sign in, create a project or join with a code). Never use a personal account.
+- **App access:** all or some functionality is restricted. Give the reviewer an **email + password test account** (tap
+  "Use email instead" on the sign-in screen), created and pre-confirmed by the owner, with a short project already in it.
+  No Google access is shared. Never use a personal account; delete or change its password after review.
 - **Target audience:** 18 and over. Not designed for children; not in Families.
 - **Content rating (IARC):** category Utility / Productivity. No violence, sex, profanity, drugs or gambling.
   Answer **Yes** to "users can interact or exchange content" (partner chat and photos). No location sharing, no

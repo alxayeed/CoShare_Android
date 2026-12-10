@@ -33,6 +33,8 @@ fun CoShareTextField(
   maxLines: Int = if (singleLine) 1 else 4,
   keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
   keyboardActions: KeyboardActions = KeyboardActions.Default,
+  visualTransformation: androidx.compose.ui.text.input.VisualTransformation =
+    androidx.compose.ui.text.input.VisualTransformation.None,
   leadingContent: (@Composable () -> Unit)? = null,
   trailingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -70,6 +72,7 @@ fun CoShareTextField(
       trailingIcon = trailingContent,
       keyboardOptions = keyboardOptions,
       keyboardActions = keyboardActions,
+      visualTransformation = visualTransformation,
       shape = RoundedCornerShape(16.dp),
       colors = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = colors.inputBg,

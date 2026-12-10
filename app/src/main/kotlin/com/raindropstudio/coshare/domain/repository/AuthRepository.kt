@@ -12,6 +12,15 @@ interface AuthRepository {
 
   suspend fun signInDev(email: String, fullName: String): AppResult<User>
 
+  /** Returns the signed-in user, or null when the email must be confirmed first. */
+  suspend fun registerWithEmail(email: String, password: String, fullName: String): AppResult<User?>
+
+  suspend fun signInWithEmail(email: String, password: String): AppResult<User>
+
+  suspend fun resendConfirmation(email: String): AppResult<Unit>
+
+  suspend fun forgotPassword(email: String): AppResult<Unit>
+
   suspend fun refreshProfile(): AppResult<User>
 
   suspend fun updateProfile(
