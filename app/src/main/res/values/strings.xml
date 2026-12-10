@@ -16,7 +16,7 @@
     <string name="auth_next">Next</string>
     <string name="auth_continue_google">Continue with Google</string>
     <string name="auth_signin_footnote">Instant sign-in · Works offline after setup</string>
-    <string name="auth_welcome_back_title">Welcome back to CoShare</string>
+    <string name="auth_welcome_back_title">Welcome to CoShare</string>
     <string name="auth_welcome_back_desc">Sign in to access your shared ventures, balances, and receipts.</string>
     <string name="auth_dev_signin_button">Local Dev Sign In</string>
     <string name="auth_dev_signin_title">Local Dev Sign In</string>
