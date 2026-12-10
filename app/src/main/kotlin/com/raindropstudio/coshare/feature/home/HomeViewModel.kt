@@ -142,6 +142,7 @@ class HomeViewModel @Inject constructor(
       loadedCoverKeys[project.id] = key
       viewModelScope.launch {
         val result = projectRepository.getSignedPhotoUrl(project.id, key)
+        if (result is AppResult.Error && loadedCoverKeys[project.id] == key) loadedCoverKeys.remove(project.id)
         if (result is AppResult.Success) {
           _uiState.update { state ->
             state.copy(coverUrls = state.coverUrls + (project.id to result.data))

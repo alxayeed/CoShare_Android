@@ -212,7 +212,8 @@ class ProjectDetailsViewModel @Inject constructor(
     viewModelScope.launch {
       when (val signed = projectRepository.getSignedPhotoUrl(projectId, coverPhotoKey)) {
         is AppResult.Success -> _uiState.update { it.copy(coverPhotoUrl = signed.data) }
-        is AppResult.Error -> Unit
+        // Forget the key so the next refresh tries again (a failed fetch must not be remembered as done).
+        is AppResult.Error -> if (lastResolvedCoverKey == coverPhotoKey) lastResolvedCoverKey = null
       }
     }
   }
