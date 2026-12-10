@@ -22,3 +22,6 @@ COSHARE_REMOTE_SUPABASE_ANON_KEY=<supabase-anon-or-publishable-key>
 # COSHARE_UPLOAD_STORE_PASSWORD=
 # COSHARE_UPLOAD_KEY_ALIAS=coshare-upload
 # COSHARE_UPLOAD_KEY_PASSWORD=
+
+# Push notifications (OneSignal). The App ID is public. Leave empty to build without push.
+# COSHARE_ONESIGNAL_APP_ID=

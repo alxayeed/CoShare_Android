@@ -142,7 +142,6 @@ class MainActivity : FragmentActivity() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
     }
-    notificationHelper.ensureChannel()
     if (savedInstanceState == null) {
       // Fresh launch only: on recreation (rotation, process restore) the launch intent is still
       // the original one and would re-apply an already-handled notification link.
@@ -276,10 +275,9 @@ class MainActivity : FragmentActivity() {
         }
       }
 
+      // Link this phone to the signed-in person in OneSignal (and unlink on sign-out).
       LaunchedEffect(authState, prefs.pushNotificationsEnabled) {
-        if (authState is AuthState.Authenticated && prefs.pushNotificationsEnabled) {
-          notificationHelper.syncFcmToken()
-        }
+        notificationHelper.syncPush()
       }
 
       LaunchedEffect(authState, isAppLocked, pendingDeepLink, prefsOrNull) {

@@ -117,7 +117,7 @@ class SettingsViewModelTest {
   }
 
   @Test
-  fun preferencesActions_persistAndSyncPushToken() = runTest {
+  fun preferencesActions_persistAndTellPushService() = runTest {
     val prefsRepo = FakePreferencesRepository()
     val pushRegistrar = FakePushRegistrar()
     val vm = SettingsViewModel(
@@ -143,7 +143,7 @@ class SettingsViewModelTest {
     assertEquals(FontSizeScale.LARGE, state.fontSizeScale)
     assertEquals(FeedViewStyle.CARDS, state.defaultFeedView)
     assertTrue(state.pushNotificationsEnabled)
-    assertEquals(1, pushRegistrar.syncCount)
+    assertEquals(listOf(true), pushRegistrar.enabledCalls)
     assertTrue(events.contains(SettingsEvent.RequestPushPermissionIfNeeded))
 
     job.cancel()
@@ -217,8 +217,12 @@ class SettingsViewModelTest {
 
   private class FakePushRegistrar : DevicePushRegistrar {
     var syncCount = 0
-    override suspend fun syncFcmToken() {
+    val enabledCalls = mutableListOf<Boolean>()
+    override suspend fun syncPush() {
       syncCount++
+    }
+    override fun setPushEnabled(enabled: Boolean) {
+      enabledCalls += enabled
     }
   }
 

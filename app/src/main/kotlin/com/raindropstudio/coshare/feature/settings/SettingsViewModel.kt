@@ -85,9 +85,9 @@ class SettingsViewModel @Inject constructor(
       is SettingsAction.TogglePushNotifications -> {
         viewModelScope.launch {
           preferencesRepository.setPushNotificationsEnabled(action.enabled)
+          devicePushRegistrar.setPushEnabled(action.enabled)
           if (action.enabled) {
             _events.tryEmit(SettingsEvent.RequestPushPermissionIfNeeded)
-            devicePushRegistrar.syncFcmToken()
           }
         }
       }

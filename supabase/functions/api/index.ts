@@ -1,8 +1,11 @@
+import { type ChatPushTarget, notifyChatMessage } from "./push.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const ONESIGNAL_APP_ID = Deno.env.get("ONESIGNAL_APP_ID") ?? "";
+const ONESIGNAL_API_KEY = Deno.env.get("ONESIGNAL_API_KEY") ?? "";
 
 const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -82,6 +85,22 @@ function createAdminClient(): SupabaseClient {
   return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+}
+
+/** Keeps work running after the response is returned (Supabase edge runtime), without ever failing the request. */
+function runInBackground(task: Promise<unknown>): void {
+  const safe = task.catch((e) => console.error("background task failed", e));
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(safe);
+}
+
+async function pushChatMessage(messageId: string): Promise<void> {
+  const cfg = ONESIGNAL_APP_ID && ONESIGNAL_API_KEY ? { appId: ONESIGNAL_APP_ID, apiKey: ONESIGNAL_API_KEY } : null;
+  if (!cfg) return;
+  const { data } = await createAdminClient().rpc("chat_push_target", { p_message_id: messageId });
+  const result = await notifyChatMessage((data as ChatPushTarget | null) ?? null, cfg);
+  if (result !== "sent") console.log("chat push:", result);
 }
 
 async function requireUser(req: Request): Promise<{ client: SupabaseClient; token: string; userId: string }> {
@@ -740,15 +759,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
           referenced_entry_id?: string;
           photo_key?: string;
         }>(req);
-        return json(
-          await callRpc(client, "send_chat_message", {
-            p_project_id: projectId,
-            p_content: body.content ?? "",
-            p_referenced_entry_id: body.referenced_entry_id ?? null,
-            p_photo_key: body.photo_key ?? null,
-          }),
-          201,
-        );
+        const sent = await callRpc<{ id: string }>(client, "send_chat_message", {
+          p_project_id: projectId,
+          p_content: body.content ?? "",
+          p_referenced_entry_id: body.referenced_entry_id ?? null,
+          p_photo_key: body.photo_key ?? null,
+        });
+        // Tell the other partners. Runs after the reply is on its way and can never fail the send.
+        runInBackground(pushChatMessage(sent.id));
+        return json(sent, 201);
       }
     }
 

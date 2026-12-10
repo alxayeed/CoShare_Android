@@ -36,6 +36,8 @@ val remoteRealtimeUrl = prop(
 )
 val remoteSupabaseAnonKey = prop("COSHARE_REMOTE_SUPABASE_ANON_KEY")
 
+// OneSignal app id (public). Empty means push is switched off and the SDK is not started.
+val oneSignalAppId = prop("COSHARE_ONESIGNAL_APP_ID")
 val uploadStoreFile = prop("COSHARE_UPLOAD_STORE_FILE")
 
 val googleWebClientId = prop(
@@ -57,6 +59,7 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+    buildConfigField("String", "ONESIGNAL_APP_ID", "\"$oneSignalAppId\"")
   }
 
   signingConfigs {
@@ -206,6 +209,8 @@ dependencies {
   // Push Notifications (FCM)
   implementation(platform(libs.firebase.bom))
   implementation(libs.firebase.messaging)
+  implementation(libs.onesignal.core)
+  implementation(libs.onesignal.notifications)
 
   // Unit & Instrumented Tests
   testImplementation(libs.junit)

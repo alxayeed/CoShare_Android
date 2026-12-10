@@ -25,6 +25,7 @@ Supabase-specific is added.** Last updated: 2026-12-10.
 | Realtime chat signal | `supabase_realtime` publication on `project_messages` | WebSocket or Postgres LISTEN/NOTIFY in the backend. The app also refreshes on resume. | Medium |
 | Edge function `api` (Deno) | `functions/api/` | The Rust backend (phase 1B). Routes are listed in `docs/API_ENDPOINTS.md`. | High, but already planned |
 | Monthly schedule (`pg_cron` + `pg_net`) | `supabase/scripts/schedule_photo_archive.sql` | Any scheduler that sends the same POST (Cloudflare Worker cron, GitHub Actions, system cron). Delete the cron job from Supabase. | Low |
+| Push notifications (OneSignal) | `functions/api/push.ts`, SQL `chat_push_target`, app `OneSignalPush.kt` | OneSignal is itself portable (it only needs an HTTP call and the user id). `push.ts` is plain TypeScript to port to the Rust backend; `chat_push_target` is plain Postgres and moves with the database. | Low |
 | Bucket size and type limits | migration `202612110001` (`storage.buckets`) | A rule in the new storage or upload endpoint. | Low |
 
 ## Photo rules (kept in the database, so they move with it)

@@ -24,7 +24,10 @@ Last updated: 2026-12-10.
 | Financial info > Other financial info (the money entries users type in) | Yes | Optional | App functionality |
 | Messages > Other in-app messages (project chat) | Yes | Optional | App functionality |
 | Photos and videos > Photos (receipts, chat photos, cover image) | Yes | Optional | App functionality |
-| Device or other IDs (notification token) | Yes | Required | App functionality (notifications) |
+| Device or other IDs (OneSignal / Firebase notification ID) | Yes | Required | App functionality (notifications) |
+
+OneSignal (push) is live from build 4. Its notifications can carry the sender name and the start of a chat message, which
+the privacy policy states. Merged release manifest checked: no location or AD_ID permission.
 
 Not collected: location, contacts, audio, files, app activity or analytics, web history, crash logs (Play collects
 those itself), health, advertising ID. Biometric lock uses the phone's own prompt and no biometric data leaves
