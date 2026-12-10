@@ -28,6 +28,7 @@
     <string name="auth_dev_validation_empty">Enter both email and full name.</string>
     <string name="auth_google_missing_client_id">Google Web Client ID is not configured in local.properties.</string>
     <string name="auth_google_failed">Google Sign-In failed. Please try again.</string>
+    <string name="auth_google_no_account">Google could not find an account to sign in with on this phone. Make sure a Google account is added in your phone settings, then try again.</string>
 
     <string name="auth_slide_1_title">Pool Capital, Zero Guesswork</string>
     <string name="auth_slide_1_desc">Form a venture with partners, track every deposit, and see each person’s live share.</string>
@@ -486,6 +487,7 @@
     <string name="chat_attach_gallery">Choose from Gallery</string>
     <string name="chat_attach_gallery_sub">Pick an existing photo</string>
     <string name="chat_photo_cd">Photo in chat</string>
+    <string name="chat_photo_close_cd">Close photo</string>
     <string name="chat_remove_attachment_cd">Remove attachment</string>
     <string name="chat_status_sending">Sending…</string>
     <string name="chat_status_sent">Sent</string>

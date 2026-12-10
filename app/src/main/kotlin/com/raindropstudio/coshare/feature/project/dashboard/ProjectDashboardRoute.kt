@@ -65,6 +65,7 @@ fun ProjectDashboardRoute(
             AddEditEntryKey(
               projectId = event.projectId,
               initialEntryType = event.initialType,
+              initialAmount = event.initialAmount,
             ),
           )
         }

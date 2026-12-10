@@ -35,6 +35,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.gestures.rememberTransformableState
 import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import androidx.compose.ui.layout.ContentScale
@@ -84,6 +98,8 @@ fun ChatTabScreen(
   CoShareTheme(accentHex = uiState.colorHex) {
     val colors = CoShareTheme.colors
     val listState = rememberLazyListState()
+    // The photo shown full screen: a local file path or a signed URL (kept as text so it survives rotation).
+    var viewerPhoto by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState.items.size) {
       if (uiState.items.isNotEmpty()) {
@@ -153,10 +169,14 @@ fun ChatTabScreen(
                       ) { item.entryId?.let { onAction(ChatAction.ClickEntry(it)) } }
                     }
                     is ChatTimelineItem.MessageItem -> {
+                      val photoModel = item.localPhotoPath?.let(::File)
+                        ?: item.photoKey?.let { uiState.photoUrls[it] }
                       BubbleMessageRow(
                         item = item,
-                        photoModel = item.localPhotoPath?.let(::File)
-                          ?: item.photoKey?.let { uiState.photoUrls[it] },
+                        photoModel = photoModel,
+                        onPhotoClick = {
+                          viewerPhoto = (photoModel as? File)?.absolutePath ?: photoModel as? String
+                        },
                         onEntryClick = { onAction(ChatAction.ClickEntry(it)) },
                         onRetryClick = { onAction(ChatAction.RetryFailedMessage(item.id)) },
                       )
@@ -172,6 +192,13 @@ fun ChatTabScreen(
       ChatComposerBar(
         uiState = uiState,
         onAction = onAction,
+      )
+    }
+
+    viewerPhoto?.let { source ->
+      FullscreenChatPhoto(
+        model = if (source.startsWith("http")) source else File(source),
+        onDismiss = { viewerPhoto = null },
       )
     }
 
@@ -203,14 +230,15 @@ fun ChatTabScreen(
 }
 
 @Composable
-private fun ChatPhoto(model: Any?) {
+private fun ChatPhoto(model: Any?, onClick: () -> Unit) {
   val colors = CoShareTheme.colors
   Box(
     modifier = Modifier
       .fillMaxWidth()
       .height(180.dp)
       .clip(RoundedCornerShape(12.dp))
-      .background(colors.surfaceSoft),
+      .background(colors.surfaceSoft)
+      .clickable(enabled = model != null, role = Role.Button, onClick = onClick),
   ) {
     if (model != null) {
       AsyncImage(
@@ -221,6 +249,61 @@ private fun ChatPhoto(model: Any?) {
       )
     } else {
       ShimmerBox(modifier = Modifier.fillMaxSize())
+    }
+  }
+}
+
+/** Full-screen photo: pinch to zoom, drag when zoomed, tap anywhere or the X to close. */
+@Composable
+private fun FullscreenChatPhoto(model: Any, onDismiss: () -> Unit) {
+  var scale by remember { mutableFloatStateOf(1f) }
+  var offset by remember { mutableStateOf(Offset.Zero) }
+  val transformState = rememberTransformableState { zoom, pan, _ ->
+    scale = (scale * zoom).coerceIn(1f, 5f)
+    offset = if (scale > 1f) offset + pan else Offset.Zero
+  }
+  Dialog(
+    onDismissRequest = onDismiss,
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+  ) {
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(Color.Black)
+        .clickable(
+          interactionSource = remember { MutableInteractionSource() },
+          indication = null,
+          onClick = onDismiss,
+        ),
+    ) {
+      AsyncImage(
+        model = model,
+        contentDescription = stringResource(R.string.chat_photo_cd),
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+          .fillMaxSize()
+          .graphicsLayer(
+            scaleX = scale,
+            scaleY = scale,
+            translationX = offset.x,
+            translationY = offset.y,
+          )
+          .transformable(state = transformState),
+      )
+      Icon(
+        painter = painterResource(R.drawable.ic_close_small),
+        contentDescription = stringResource(R.string.chat_photo_close_cd),
+        tint = Color.White,
+        modifier = Modifier
+          .align(Alignment.TopEnd)
+          .statusBarsPadding()
+          .padding(16.dp)
+          .size(32.dp)
+          .clip(CircleShape)
+          .background(Color.Black.copy(alpha = 0.45f))
+          .clickable(role = Role.Button, onClick = onDismiss)
+          .padding(6.dp),
+      )
     }
   }
 }
@@ -308,6 +391,7 @@ private fun LedgerEventPillItem(
 private fun BubbleMessageRow(
   item: ChatTimelineItem.MessageItem,
   photoModel: Any?,
+  onPhotoClick: () -> Unit,
   onEntryClick: (String) -> Unit,
   onRetryClick: () -> Unit,
 ) {
@@ -341,7 +425,7 @@ private fun BubbleMessageRow(
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           if (item.photoKey != null || item.localPhotoPath != null) {
-            ChatPhoto(model = photoModel)
+            ChatPhoto(model = photoModel, onClick = onPhotoClick)
           }
           if (item.content.isNotBlank()) {
             Text(
@@ -415,7 +499,7 @@ private fun BubbleMessageRow(
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             if (item.photoKey != null || item.localPhotoPath != null) {
-              ChatPhoto(model = photoModel)
+              ChatPhoto(model = photoModel, onClick = onPhotoClick)
             }
             if (item.content.isNotBlank()) {
               Text(

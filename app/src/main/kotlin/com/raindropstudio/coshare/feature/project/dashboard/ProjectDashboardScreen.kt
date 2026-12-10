@@ -211,7 +211,7 @@ fun ProjectDashboardScreen(
           isClosing = uiState.closingRoundId == id,
           onPayDue = {
             onAction(ProjectDashboardAction.DismissRoundDetails)
-            onAction(ProjectDashboardAction.OpenAddEntry("deposit"))
+            onAction(ProjectDashboardAction.OpenAddEntry("deposit", payDueAmountOrNull(display)))
           },
           onSettleWithPartner = {
             onAction(ProjectDashboardAction.DismissRoundDetails)
@@ -461,15 +461,10 @@ private fun SummaryHubTab(
       ) {
         items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
           CollectionRoundCard(
-
             display = callDisplay,
-
             currency = uiState.currency,
-
-            onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit")) },
-
+            onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit", payDueAmountOrNull(callDisplay))) },
             onOpenDetails = { onAction(ProjectDashboardAction.OpenRoundDetails(callDisplay.call.id)) },
-
           )
         }
         if (summary != null && summary.members.isNotEmpty()) {
@@ -536,16 +531,11 @@ private fun SummaryHubTab(
 
       items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
         CollectionRoundCard(
-
-          display = callDisplay,
-
-          currency = uiState.currency,
-
-          onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit")) },
-
-          onOpenDetails = { onAction(ProjectDashboardAction.OpenRoundDetails(callDisplay.call.id)) },
-
-        )
+            display = callDisplay,
+            currency = uiState.currency,
+            onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit", payDueAmountOrNull(callDisplay))) },
+            onOpenDetails = { onAction(ProjectDashboardAction.OpenRoundDetails(callDisplay.call.id)) },
+          )
       }
 
       if (summary != null && summary.members.isNotEmpty()) {
@@ -953,6 +943,13 @@ private fun CapitalGoalProgressCard(
     }
   }
 }
+
+/** What the current user still owes in this round, as plain text for prefilling Add Entry. */
+private fun payDueAmountOrNull(display: CapitalCallDisplay): String? =
+  display.myRemainingDue
+    .takeIf { it > BigDecimal.ZERO }
+    ?.stripTrailingZeros()
+    ?.toPlainString()
 
 @Composable
 private fun CollectionRoundCard(
@@ -1779,20 +1776,33 @@ private fun MemoRegisterCard(
             }
           }
           Text(
-            text = "${entry.occurredOn.format(ENTRY_DATE_FORMATTER)} · ${entry.createdByName} · ${presentation.tagLabel}",
+            text = "${entry.occurredOn.format(ENTRY_DATE_FORMATTER)} · ${entry.createdByName}",
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textMuted,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
         }
-        MoneyText(
-          amount = presentation.signedAmount,
-          currencyCode = currency,
-          includeSign = presentation.includeSign,
-          tone = presentation.tone,
-          style = MaterialTheme.typography.labelMedium,
-        )
+        // The source tag ("Project Cash", "Pocket"...) sits under the amount so the line on the
+        // left stays on one row instead of wrapping.
+        Column(
+          horizontalAlignment = Alignment.End,
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          MoneyText(
+            amount = presentation.signedAmount,
+            currencyCode = currency,
+            includeSign = presentation.includeSign,
+            tone = presentation.tone,
+            style = MaterialTheme.typography.labelMedium,
+          )
+          Text(
+            text = presentation.tagLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textSubtle,
+            maxLines = 1,
+          )
+        }
       }
       if (index < entries.lastIndex) {
         CoShareDivider()

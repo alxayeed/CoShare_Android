@@ -100,8 +100,13 @@ private suspend fun launchGoogleCredentialSignIn(
   } catch (_: GetCredentialCancellationException) {
     onCancel()
     return
-  } catch (e: GetCredentialException) {
-    onError(e.errorMessage?.toString() ?: e.message)
+  } catch (_: NoCredentialException) {
+    // Google found no usable account for this app on this phone (none added, or the app's
+    // signing key is not registered). Say what a person can do about it.
+    onError(context.getString(R.string.auth_google_no_account))
+    return
+  } catch (_: GetCredentialException) {
+    onError(null)
     return
   }
 

@@ -32,6 +32,7 @@ object LedgerNavigationModule {
         projectId = key.projectId,
         entryId = key.entryId,
         initialEntryType = key.initialEntryType,
+        initialAmount = key.initialAmount,
         navigator = navigator,
       )
     }

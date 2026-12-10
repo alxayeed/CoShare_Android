@@ -127,4 +127,35 @@ class AddEditEntryViewModelTest {
     assertTrue(events.contains(AddEditEntryEvent.NavigateToEditedEntry("p-1", "e-new")))
     collectJob.cancel()
   }
+
+  @Test
+  fun createMode_prefillsAmountFromPayDue_andIgnoresNonNumericText() = runTest {
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "deposit",
+      initialAmount = "8000.50",
+      ledgerRepository = FakeLedgerRepo(),
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+    )
+    assertEquals("8000.50", viewModel.uiState.value.amountInput)
+
+    val noisy = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "deposit",
+      initialAmount = "৳ 1,200",
+      ledgerRepository = FakeLedgerRepo(),
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+    )
+    assertEquals("1200", noisy.uiState.value.amountInput)
+  }
 }

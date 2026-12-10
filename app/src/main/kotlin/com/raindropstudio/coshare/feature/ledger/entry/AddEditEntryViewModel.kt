@@ -48,6 +48,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
   @Assisted("projectId") private val projectId: String,
   @Assisted("entryId") private val entryId: String?,
   @Assisted("initialEntryType") initialEntryType: String?,
+  @Assisted("initialAmount") initialAmount: String? = null,
   private val ledgerRepository: LedgerRepository,
   private val projectRepository: ProjectRepository,
   private val authRepository: AuthRepository,
@@ -63,6 +64,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
       @Assisted("projectId") projectId: String,
       @Assisted("entryId") entryId: String?,
       @Assisted("initialEntryType") initialEntryType: String?,
+      @Assisted("initialAmount") initialAmount: String?,
     ): AddEditEntryViewModel
   }
 
@@ -72,6 +74,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
       entryId = entryId,
       isLoadingInitial = entryId != null,
       selectedAction = RecordMoneyAction.fromInitialType(initialEntryType),
+      amountInput = initialAmount?.let(::sanitizeDecimal).orEmpty(),
     ),
   )
   val uiState: StateFlow<AddEditEntryUiState> = _uiState.asStateFlow()
