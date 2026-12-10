@@ -3,13 +3,29 @@
 Things we have decided **not** to block the first Play Internal testing upload on. Tick them off as
 they are checked or built. Anything here that turns out to be broken becomes a bug, not a launch gate.
 
-Last updated: 2026-12-09.
+Last updated: 2026-12-10.
 
 ---
 
 ## 1. Needs a check on a real phone
 
 Tick when seen working. "Two phones" items need a second signed-in person.
+
+### New in build 3 (check on a real phone)
+- [ ] **Tour**: Settings, "Take the tour" opens the welcome card; Start, Next, Back, Skip and Finish all respond through the 10 steps; highlights sit evenly around each control; the explanation card is clearly different from the content.
+- [ ] **Tour first run**: a signed-in account that has not seen it gets the welcome card once; it does not come back after Skip or Finish.
+- [ ] **Message info**: tap your own sent / delivered / seen message; the dialog shows sent time, "Seen by" and "Delivered to".
+- [ ] **Unread chat badge**: with an unread partner message, the chat button on the project screen shows a red count; it clears after reading everything.
+- [ ] **Open at first unread**: the chat opens at a "N new messages" divider (not at the bottom); the jump-to-latest arrow appears when not at the bottom and shows how many are below; messages are marked read only once the bottom is reached.
+- [ ] **Chat photo** shows after the chat has been open 5+ minutes and after scrolling away and back; it still shows on the signed release build.
+- [ ] **Sign-in on a sideloaded release build** needs the upload-key SHA-1 registered as an Android OAuth client (Play installs are fine).
+- [ ] Partners on build 2 never send Seen / Delivered receipts; confirm they appear once those partners update to build 3.
+
+### Photo archive (server)
+- [x] Chat photos older than 30 days are shrunk to thumbnails monthly; receipts are kept at full quality. Deployed 2026-12-10, results in `photo_archive_runs`.
+- [ ] After about a month, read `select * from photo_archive_runs order by started_at desc;` and confirm a real run shrank old photos.
+- [ ] Tighten the bucket limit from 10 MB to 2 MB once every tester has build 3.
+- [ ] Moving off Supabase: see `docs/MIGRATION.md`; keep it updated.
 
 ### Chat and message delivery (two phones)
 - [ ] **Sent**: send a message; the caption reads *Sent* with a single tick.
@@ -77,8 +93,8 @@ Not part of the first test build. Plan: try **OneSignal** instead of the raw FCM
 
 - If a **release-only crash** appears (works in debug, crashes from Play): it is almost always R8 removing or renaming something. Check the crash in Play Console, add a `-keep` rule in `app/proguard-rules.pro`, or as a quick escape set `isMinifyEnabled = false` for the release build and ship a new `versionCode`.
 
-- [ ] **Pay Due** opens Add Entry without the amount prefilled (the round sheet shows what to enter).
-- [ ] Chat photos open only inside the bubble (no full-screen viewer).
+- [x] **Pay Due** prefills the amount (done in build 3).
+- [x] Chat photos open full screen with pinch zoom (done in build 3).
 - [ ] Chat photo files stay in app storage after sending (small cleanup job).
 - [ ] No automated test for the round calculation SQL (verified by hand in the database).
 - [ ] Extra capital paid into a round cannot be taken back out of the vault in Phase 1 (only settled between partners).
@@ -93,7 +109,7 @@ Not part of the first test build. Plan: try **OneSignal** instead of the raw FCM
 - [ ] Supabase free tier pauses an inactive project; decide on a keep-alive ping or accept it for testing.
 - [ ] Clear or keep the seeded demo data in the hosted project before outside testers join.
 - [ ] Setup note (`SETUP.md`) for new machines: client-secret files, `supabase/.env`, `local.properties`.
-- [ ] Neither repo has a git remote yet (no off-machine backup).
+- [x] Repos have a GitHub remote; all local branches are pushed (2026-12-10).
 - [ ] Web portal doc tracked separately; `docs/mockups/coshare_web_portal_mockup.html` is the starting point.
 - [ ] A cleaner `prod` flavor (the tester build is currently labelled "CoShare UAT").
 - [ ] Crash reporting (none today). Play Console reads crashes from testers; the R8 mapping file is included in the bundle automatically.
@@ -110,7 +126,7 @@ Work we agreed to do next, in this order:
 - [ ] **Push notifications** (try OneSignal). Also hide or label the Push toggle and delay the permission prompt until push exists.
 - [ ] **Privacy policy page** and **account deletion page** (public URLs Play requires for closed testing and production).
 - [ ] **Data safety form** and **content rating** in Play Console. Target audience and app access notes.
-- [ ] **Onboarding redesign: "Take a tour"** (coach marks). See below.
+- [x] **"Take a tour"** is built (see below) and replayable from Profile & Settings. Still to verify on the Play build.
 - [ ] Store listing polish: retake screenshots after build 3, check Play accepts the 786 x 1600 size, optional tablet screenshots.
 - [ ] Items from the sections above that testers turn up.
 
