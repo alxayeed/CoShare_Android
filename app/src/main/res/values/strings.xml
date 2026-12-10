@@ -561,4 +561,41 @@
     <string name="settings_delete_confirm_word">DELETE</string>
     <string name="settings_delete_confirm_cta">Delete Permanently</string>
     <string name="settings_delete_mismatch">Type DELETE exactly to confirm account deletion.</string>
+
+    <!-- Product tour -->
+    <string name="tour_welcome_title">Welcome to CoShare, %1$s!</string>
+    <string name="tour_welcome_body">Take a one-minute tour of the main screens. We will use sample data, so nothing in your projects changes.</string>
+    <string name="tour_start">Start tour</string>
+    <string name="tour_maybe_later">Maybe later</string>
+    <string name="tour_done_title">You are all set</string>
+    <string name="tour_done_body">Replay this tour any time from Profile &amp; Settings, Take the tour.</string>
+    <string name="tour_done_button">Done</string>
+    <string name="tour_step_counter">Step %1$d of %2$d</string>
+    <string name="tour_skip">Skip tour</string>
+    <string name="tour_back">Back</string>
+    <string name="tour_next">Next</string>
+    <string name="tour_finish">Finish</string>
+    <string name="tour_sample_chip">SAMPLE DATA · nothing here is saved</string>
+    <string name="tour_home_fab_title">Start or join a project</string>
+    <string name="tour_home_fab_body">Tap + to start your own project, or join a partner\'s project with the code they send you.</string>
+    <string name="tour_home_project_title">Your projects</string>
+    <string name="tour_home_project_body">Each card shows the Project Cash and your share. Tap a project to open it.</string>
+    <string name="tour_feed_filters_title">Find any entry</string>
+    <string name="tour_feed_filters_body">The Feed lists every entry. Filter by time, partner or type.</string>
+    <string name="tour_feed_totals_title">Money in, money out</string>
+    <string name="tour_feed_totals_body">Totals for what you filtered. Switch between the Memo list and Cards.</string>
+    <string name="tour_record_title">Record Money</string>
+    <string name="tour_record_body">Add money in or out in plain words. A receipt photo is optional.</string>
+    <string name="tour_cash_title">Project Cash at a glance</string>
+    <string name="tour_cash_body">How much cash the project holds, plus revenue, expenses and profit or loss.</string>
+    <string name="tour_round_title">Collection rounds</string>
+    <string name="tour_round_body">Ask everyone to add money. Tap a round to see what each partner still owes.</string>
+    <string name="tour_who_title">Who has put in what</string>
+    <string name="tour_who_body">Every partner\'s total contribution, always up to date.</string>
+    <string name="tour_chat_title">Chat with partners</string>
+    <string name="tour_chat_body">New entries show up in the chat. Send messages and photos right next to the numbers.</string>
+    <string name="tour_details_title">Partners and invites</string>
+    <string name="tour_details_body">Share the invite code or email an invite. Your partners and what each can do are listed below.</string>
+    <string name="settings_tour_label">Take the tour</string>
+    <string name="settings_tour_desc">A quick walk through the main screens</string>
 </resources>

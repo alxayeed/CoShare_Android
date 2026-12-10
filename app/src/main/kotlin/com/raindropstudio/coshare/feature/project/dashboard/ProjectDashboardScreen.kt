@@ -99,6 +99,8 @@ import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
+import com.raindropstudio.coshare.feature.tour.TourTarget
+import com.raindropstudio.coshare.feature.tour.tourTarget
 import com.raindropstudio.coshare.domain.model.CapitalCall
 import com.raindropstudio.coshare.domain.model.CapitalCallMemberDue
 import com.raindropstudio.coshare.domain.model.CapitalCallStatus
@@ -387,7 +389,7 @@ private fun DashboardBottomCta(
           text = stringResource(R.string.dashboard_add_entry_cta),
           onClick = onClick,
           useProjectAccent = true,
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.RECORD_MONEY),
         )
       }
     }
@@ -421,10 +423,12 @@ private fun SummaryHubTab(
       ) {
         if (summary != null) {
           item(key = "vault_hero") {
-            VaultHeroCard(
+            Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_CASH)) {
+VaultHeroCard(
               summary = summary,
               roleName = uiState.roleName.ifBlank { stringResource(R.string.common_role_partner) },
             )
+}
           }
         }
         if (uiState.canManageCapitalCalls || uiState.canDistributeProfit) {
@@ -460,21 +464,25 @@ private fun SummaryHubTab(
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
         items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
-          CollectionRoundCard(
+          Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_ROUND)) {
+CollectionRoundCard(
             display = callDisplay,
             currency = uiState.currency,
             onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit", payDueAmountOrNull(callDisplay))) },
             onOpenDetails = { onAction(ProjectDashboardAction.OpenRoundDetails(callDisplay.call.id)) },
           )
+}
         }
         if (summary != null && summary.members.isNotEmpty()) {
           item(key = "ahead_behind") {
-            CapitalAheadBehindCard(
+            Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_WHO)) {
+CapitalAheadBehindCard(
               members = summary.members.filter { it.status == MembershipStatus.ACTIVE },
               currentUserId = uiState.currentUserId,
               currency = uiState.currency,
               onRecordSettlement = { onAction(ProjectDashboardAction.OpenAddEntry("settlement")) },
             )
+}
           }
         }
         uiState.mySummary?.let { me ->
@@ -496,10 +504,12 @@ private fun SummaryHubTab(
     ) {
       if (summary != null) {
         item(key = "vault_hero") {
-          VaultHeroCard(
+          Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_CASH)) {
+VaultHeroCard(
             summary = summary,
             roleName = uiState.roleName.ifBlank { stringResource(R.string.common_role_partner) },
           )
+}
         }
       }
 
@@ -530,22 +540,26 @@ private fun SummaryHubTab(
       }
 
       items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
-        CollectionRoundCard(
+        Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_ROUND)) {
+CollectionRoundCard(
             display = callDisplay,
             currency = uiState.currency,
             onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit", payDueAmountOrNull(callDisplay))) },
             onOpenDetails = { onAction(ProjectDashboardAction.OpenRoundDetails(callDisplay.call.id)) },
           )
+}
       }
 
       if (summary != null && summary.members.isNotEmpty()) {
         item(key = "ahead_behind") {
-          CapitalAheadBehindCard(
+          Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_WHO)) {
+CapitalAheadBehindCard(
             members = summary.members.filter { it.status == MembershipStatus.ACTIVE },
             currentUserId = uiState.currentUserId,
             currency = uiState.currency,
             onRecordSettlement = { onAction(ProjectDashboardAction.OpenAddEntry("settlement")) },
           )
+}
         }
       }
 
@@ -1411,7 +1425,7 @@ private fun LedgerFeedTab(
         ) {
           item(key = "feed_filters") {
         BoxWithConstraints(
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.FEED_FILTERS),
         ) {
           if (maxWidth >= 312.dp * fontScale) {
             Row(
@@ -1486,13 +1500,15 @@ private fun LedgerFeedTab(
           }
 
           item(key = "subtotal_and_view_mode") {
-            FeedSubtotalRow(
+            Box(modifier = Modifier.tourTarget(TourTarget.FEED_TOTALS)) {
+FeedSubtotalRow(
               totalIn = uiState.feedTotalIn,
               totalOut = uiState.feedTotalOut,
               currency = uiState.currency,
               viewMode = uiState.feedViewMode,
               onSelectViewMode = { onAction(ProjectDashboardAction.SelectFeedViewMode(it)) },
             )
+}
           }
 
           if (uiState.feedEntries.isEmpty()) {

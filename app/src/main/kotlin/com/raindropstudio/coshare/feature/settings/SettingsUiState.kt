@@ -71,6 +71,7 @@ sealed interface SettingsAction {
   data class SelectFontSize(val scale: FontSizeScale) : SettingsAction
   data class SelectFeedView(val style: FeedViewStyle) : SettingsAction
   data object SignOut : SettingsAction
+  data object OpenTour : SettingsAction
   data class OpenDeleteDialog(val show: Boolean) : SettingsAction
   data class UpdateDeleteConfirmInput(val value: String) : SettingsAction
   data object ConfirmDeleteAccount : SettingsAction
@@ -80,5 +81,6 @@ sealed interface SettingsEvent {
   data object NavigateBack : SettingsEvent
   data object RequestPushPermissionIfNeeded : SettingsEvent
   data object RequestBiometricEnablePrompt : SettingsEvent
+  data object NavigateToTour : SettingsEvent
   data class ShowMessage(val message: UiText) : SettingsEvent
 }

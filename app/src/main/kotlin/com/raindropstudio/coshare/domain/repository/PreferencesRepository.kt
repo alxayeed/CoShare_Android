@@ -20,4 +20,6 @@ interface PreferencesRepository {
   suspend fun setDefaultFeedView(style: FeedViewStyle)
 
   suspend fun markOnboardingCompleted(userId: String)
+
+  suspend fun markTourCompleted(userId: String)
 }

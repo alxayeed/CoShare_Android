@@ -87,6 +87,8 @@ import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
+import com.raindropstudio.coshare.feature.tour.TourTarget
+import com.raindropstudio.coshare.feature.tour.tourTarget
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
 
 @Composable
@@ -190,10 +192,12 @@ fun ChatTabScreen(
         }
       }
 
-      ChatComposerBar(
+      Box(modifier = Modifier.tourTarget(TourTarget.CHAT_COMPOSER)) {
+ChatComposerBar(
         uiState = uiState,
         onAction = onAction,
       )
+}
     }
 
     viewerPhoto?.let { source ->

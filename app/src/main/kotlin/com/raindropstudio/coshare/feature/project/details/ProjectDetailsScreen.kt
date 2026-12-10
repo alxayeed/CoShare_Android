@@ -77,6 +77,8 @@ import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.feature.tour.TourTarget
+import com.raindropstudio.coshare.feature.tour.tourTarget
 import com.raindropstudio.coshare.domain.model.MembershipStatus
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import com.raindropstudio.coshare.domain.model.PendingEmailInvite
@@ -181,7 +183,8 @@ fun ProjectDetailsScreen(
                 )
 
                 if (uiState.canInviteMembers) {
-                  InvitePartnersCard(
+                  Box(modifier = Modifier.tourTarget(TourTarget.DETAILS_INVITE)) {
+InvitePartnersCard(
                     inviteCode = details.inviteCode,
                     inviteCodeExpiresAt = details.inviteCodeExpiresAt,
                     copiedCode = uiState.copiedCode,
@@ -193,6 +196,7 @@ fun ProjectDetailsScreen(
                     isSubmitting = uiState.isSubmittingAction,
                     onAction = onAction,
                   )
+}
                 }
 
                 if (uiState.canApproveRequests && uiState.pendingRequests.isNotEmpty()) {

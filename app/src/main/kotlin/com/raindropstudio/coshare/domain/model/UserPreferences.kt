@@ -25,4 +25,6 @@ data class UserPreferences(
   val defaultFeedView: FeedViewStyle = FeedViewStyle.MEMO,
   val hasCompletedOnboarding: Boolean = false,
   val completedOnboardingUserIds: Set<String> = emptySet(),
+  /** Accounts that have already finished or skipped the "Take the tour" walkthrough. */
+  val completedTourUserIds: Set<String> = emptySet(),
 )

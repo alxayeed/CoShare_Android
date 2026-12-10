@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.navigation.LocalSnackbarHostState
 import com.raindropstudio.coshare.core.navigation.Navigator
+import com.raindropstudio.coshare.core.navigation.TourKey
 import com.raindropstudio.coshare.core.security.BiometricAuthenticator
 import com.raindropstudio.coshare.core.security.BiometricResult
 import kotlinx.coroutines.launch
@@ -73,6 +74,7 @@ fun SettingsRoute(
             }
           }
         }
+        SettingsEvent.NavigateToTour -> navigator.navigate(TourKey)
         SettingsEvent.RequestBiometricEnablePrompt -> {
           val activity = context as? FragmentActivity
           if (activity == null) {

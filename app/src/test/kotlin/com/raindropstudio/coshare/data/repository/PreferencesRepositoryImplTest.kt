@@ -34,6 +34,8 @@ class PreferencesRepositoryImplTest {
     repo.setBiometricLockEnabled(enabled = true)
     repo.setDefaultFeedView(FeedViewStyle.CARDS)
     repo.markOnboardingCompleted("user-42")
+    repo.markTourCompleted("user-42")
+    repo.markTourCompleted("")
 
     assertEquals(
       UserPreferences(
@@ -44,6 +46,7 @@ class PreferencesRepositoryImplTest {
         defaultFeedView = FeedViewStyle.CARDS,
         hasCompletedOnboarding = true,
         completedOnboardingUserIds = setOf("user-42"),
+        completedTourUserIds = setOf("user-42"),
       ),
       repo.preferences.first(),
     )

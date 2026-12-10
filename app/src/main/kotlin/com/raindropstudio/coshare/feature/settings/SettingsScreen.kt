@@ -386,6 +386,8 @@ private fun ViewProfileSection(
         selectedKey = uiState.fontSizeScale,
         onSelect = { onAction(SettingsAction.SelectFontSize(it)) },
       )
+      CoShareDivider()
+      TourLinkRow(onClick = { onAction(SettingsAction.OpenTour) })
     }
   }
 
@@ -655,6 +657,28 @@ private fun ProfileDetailRow(
       )
     },
   )
+}
+
+@Composable
+private fun TourLinkRow(onClick: () -> Unit) {
+  val colors = CoShareTheme.colors
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(horizontal = 16.dp, vertical = 12.dp),
+  ) {
+    Text(
+      text = stringResource(R.string.settings_tour_label),
+      style = MaterialTheme.typography.titleSmall,
+      color = colors.textPrimary,
+    )
+    Text(
+      text = stringResource(R.string.settings_tour_desc),
+      style = MaterialTheme.typography.bodyMedium,
+      color = colors.textMuted,
+    )
+  }
 }
 
 @Composable

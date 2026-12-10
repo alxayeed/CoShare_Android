@@ -33,4 +33,7 @@ class PreferencesRepositoryImpl @Inject constructor(
 
   override suspend fun markOnboardingCompleted(userId: String) =
     dataSource.markOnboardingCompleted(userId)
+
+  override suspend fun markTourCompleted(userId: String) =
+    dataSource.markTourCompleted(userId)
 }

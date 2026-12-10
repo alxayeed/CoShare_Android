@@ -117,6 +117,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.setDefaultFeedView(action.style) }
       }
       SettingsAction.SignOut -> signOut()
+      SettingsAction.OpenTour -> _events.tryEmit(SettingsEvent.NavigateToTour)
       is SettingsAction.OpenDeleteDialog -> {
         _uiState.update {
           it.copy(

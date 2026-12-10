@@ -32,6 +32,7 @@ class UserPreferencesDataSource @Inject constructor(
         defaultFeedView = enumValueOrDefault(prefs[KEY_FEED_VIEW], FeedViewStyle.MEMO),
         hasCompletedOnboarding = hasCompleted,
         completedOnboardingUserIds = completedUsers,
+        completedTourUserIds = prefs[KEY_COMPLETED_TOUR_USERS] ?: emptySet(),
       )
     }
 
@@ -65,6 +66,14 @@ class UserPreferencesDataSource @Inject constructor(
     }
   }
 
+  suspend fun markTourCompleted(userId: String) {
+    if (userId.isBlank()) return
+    dataStore.edit { prefs ->
+      val current = prefs[KEY_COMPLETED_TOUR_USERS] ?: emptySet()
+      prefs[KEY_COMPLETED_TOUR_USERS] = current + userId
+    }
+  }
+
   private inline fun <reified T : Enum<T>> enumValueOrDefault(raw: String?, default: T): T =
     raw?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
 
@@ -76,5 +85,6 @@ class UserPreferencesDataSource @Inject constructor(
     val KEY_FEED_VIEW = stringPreferencesKey("default_feed_view")
     val KEY_HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
     val KEY_COMPLETED_ONBOARDING_USERS = stringSetPreferencesKey("completed_onboarding_user_ids")
+    val KEY_COMPLETED_TOUR_USERS = stringSetPreferencesKey("completed_tour_user_ids")
   }
 }

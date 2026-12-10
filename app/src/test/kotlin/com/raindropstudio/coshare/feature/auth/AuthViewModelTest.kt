@@ -145,6 +145,10 @@ class AuthViewModelTest {
         )
       }
     }
+
+    override suspend fun markTourCompleted(userId: String) {
+      flow.update { it.copy(completedTourUserIds = it.completedTourUserIds + userId) }
+    }
   }
 
   private class FakeAuthRepository(

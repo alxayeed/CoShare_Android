@@ -62,3 +62,6 @@ data class EntryDetailKey(
 
 @Serializable
 data object SettingsKey : CoShareNavKey
+
+@Serializable
+data object TourKey : CoShareNavKey

@@ -99,6 +99,8 @@ import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.feature.tour.TourTarget
+import com.raindropstudio.coshare.feature.tour.tourTarget
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.InvitePartner
 import com.raindropstudio.coshare.domain.model.PendingInvite
@@ -205,12 +207,14 @@ fun HomeScreen(
                   items = uiState.projects,
                   key = { _, project -> project.id },
                 ) { index, project ->
+                  Box(modifier = if (index == 0) Modifier.tourTarget(TourTarget.HOME_PROJECT) else Modifier) {
                   ProjectListCard(
                     project = project,
                     coverPhotoUrl = uiState.coverUrls[project.id],
                     emphasizeCoverArt = !project.coverPhotoKey.isNullOrBlank() || index == 0,
                     onClick = { onAction(HomeAction.OpenProject(project.id)) },
                   )
+                  }
                 }
               }
             }
@@ -699,6 +703,7 @@ private fun HomeSpeedDial(
         )
       }
       FloatingActionButton(
+        modifier = Modifier.tourTarget(TourTarget.HOME_FAB),
         onClick = { expanded = !expanded },
         containerColor = colors.brandPrimary,
         contentColor = Color.White,

@@ -69,6 +69,7 @@ import com.raindropstudio.coshare.core.navigation.AuthKey
 import com.raindropstudio.coshare.core.navigation.CoShareNavKey
 import com.raindropstudio.coshare.core.navigation.EntryProviderInstaller
 import com.raindropstudio.coshare.core.navigation.HomeKey
+import com.raindropstudio.coshare.core.navigation.TourKey
 import com.raindropstudio.coshare.core.navigation.Navigator
 import com.raindropstudio.coshare.core.security.BiometricAuthenticator
 import com.raindropstudio.coshare.core.security.BiometricResult
@@ -81,6 +82,8 @@ import com.raindropstudio.coshare.domain.model.UserPreferences
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.Duration
+import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -296,6 +299,13 @@ class MainActivity : FragmentActivity() {
             val top = navigator.backStack.lastOrNull()
             if (top == null || top == AuthKey) {
               navigator.replaceAll(HomeKey)
+              // A brand-new account gets the guided tour once; anyone can replay it from Settings.
+              val account = (authState as AuthState.Authenticated).user
+              val isNewAccount = account.createdAt.isAfter(Instant.now().minus(Duration.ofMinutes(15)))
+              val prefsNow = prefsOrNull
+              if (isNewAccount && prefsNow != null && account.id !in prefsNow.completedTourUserIds && pendingDeepLink.isNullOrEmpty()) {
+                navigator.navigate(TourKey)
+              }
             }
             val deepLink = pendingDeepLink
             if (!isAppLocked && !deepLink.isNullOrEmpty()) {
