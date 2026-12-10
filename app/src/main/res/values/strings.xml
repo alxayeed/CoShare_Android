@@ -485,7 +485,7 @@
     <string name="chat_attach_camera_sub">Use the camera</string>
     <string name="chat_attach_gallery">Choose from Gallery</string>
     <string name="chat_attach_gallery_sub">Pick an existing photo</string>
-    <string name="chat_photo_failed">Couldn't load this photo. Tap to try again.</string>
+    <string name="chat_photo_failed">Couldn\'t load this photo. Tap to try again.</string>
     <string name="chat_photo_cd">Photo in chat</string>
     <string name="chat_photo_close_cd">Close photo</string>
     <string name="chat_remove_attachment_cd">Remove attachment</string>
