@@ -44,6 +44,10 @@ the same file; a release build with a blank key cannot talk to the backend.
 ./gradlew bundleUatRelease
 ```
 
+Release builds use R8 (code and resource shrinking, rules in `app/proguard-rules.pro`), so the first build
+after a dependency change needs network access; do **not** pass `--offline` then. The bundle includes the
+R8 mapping file, which Play uses to make crash reports readable.
+
 Output: `app/build/outputs/bundle/uatRelease/app-uat-release.aab`
 
 Check it is signed with your upload key and see its fingerprint:

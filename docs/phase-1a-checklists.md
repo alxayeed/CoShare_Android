@@ -75,13 +75,15 @@ Not part of the first test build. Plan: try **OneSignal** instead of the raw FCM
 
 ## 3. Known small gaps (accepted for now)
 
+- If a **release-only crash** appears (works in debug, crashes from Play): it is almost always R8 removing or renaming something. Check the crash in Play Console, add a `-keep` rule in `app/proguard-rules.pro`, or as a quick escape set `isMinifyEnabled = false` for the release build and ship a new `versionCode`.
+
 - [ ] **Pay Due** opens Add Entry without the amount prefilled (the round sheet shows what to enter).
 - [ ] Chat photos open only inside the bubble (no full-screen viewer).
 - [ ] Chat photo files stay in app storage after sending (small cleanup job).
 - [ ] No automated test for the round calculation SQL (verified by hand in the database).
 - [ ] Extra capital paid into a round cannot be taken back out of the vault in Phase 1 (only settled between partners).
 - [ ] A late joiner owes only rounds created after joining (no catch-up); profit is capital-weighted.
-- [ ] Release build runs without R8 minification.
+- [x] R8 shrinking is on for release builds (`app/proguard-rules.pro`). Smoke-tested on an emulator (starts, onboarding, Google sign-in library). Still check every screen on the Play build; if something crashes only in the release build, suspect a missing keep rule and see below.
 - [ ] Banner / heads-up notifications from the app can cover the top bar while testing (system behaviour).
 
 ---
@@ -94,7 +96,7 @@ Not part of the first test build. Plan: try **OneSignal** instead of the raw FCM
 - [ ] Neither repo has a git remote yet (no off-machine backup).
 - [ ] Web portal doc tracked separately; `docs/mockups/coshare_web_portal_mockup.html` is the starting point.
 - [ ] A cleaner `prod` flavor (the tester build is currently labelled "CoShare UAT").
-- [ ] Crash reporting (none today).
+- [ ] Crash reporting (none today). Play Console reads crashes from testers; the R8 mapping file is included in the bundle automatically.
 - [ ] Check native libraries are 16 KB page-size aligned.
 - [ ] Bangla (and other language) strings; decide before wider rollout.
 - [ ] Later personas (see blueprint 1.3) get their own wording and accounting screens keyed by `project_type`.
