@@ -14,6 +14,7 @@ import com.raindropstudio.coshare.data.remote.dto.AuditLogDto
 import com.raindropstudio.coshare.data.remote.dto.CapitalCallDto
 import com.raindropstudio.coshare.data.remote.dto.CreateCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateCapitalCallResponseDto
+import com.raindropstudio.coshare.data.remote.dto.UpdateCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateInviteRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateInviteResponseDto
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectRequest
@@ -314,6 +315,10 @@ class LedgerRepositoryImplTest {
       CreateCapitalCallResponseDto("cc-new")
 
     override suspend fun closeCapitalCall(projectId: String, callId: String) = Unit
+
+    override suspend fun updateCapitalCall(projectId: String, callId: String, request: UpdateCapitalCallRequest) = Unit
+
+    override suspend fun deleteCapitalCall(projectId: String, callId: String) = Unit
 
     override suspend fun getProjectEntries(
       projectId: String,

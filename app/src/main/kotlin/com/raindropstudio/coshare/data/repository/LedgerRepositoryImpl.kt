@@ -7,6 +7,7 @@ import com.raindropstudio.coshare.data.local.db.entity.OutboxEntryEntity
 import com.raindropstudio.coshare.data.mapper.toDomain
 import com.raindropstudio.coshare.data.mapper.toEntity
 import com.raindropstudio.coshare.data.remote.dto.CreateCapitalCallRequest
+import com.raindropstudio.coshare.data.remote.dto.UpdateCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.DecideSubmissionRequest
 import com.raindropstudio.coshare.data.remote.dto.EditLedgerEntryRequest
 import com.raindropstudio.coshare.data.remote.dto.PostLedgerEntryRequest
@@ -101,6 +102,37 @@ class LedgerRepositoryImpl @Inject constructor(
   override suspend fun closeCapitalCall(projectId: String, callId: String): AppResult<Unit> =
     safeCall(json) {
       ledgerRemoteDataSource.closeCapitalCall(projectId = projectId, callId = callId)
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshCapitalCalls(projectId)
+      }
+    }
+
+  override suspend fun updateCapitalCall(
+    projectId: String,
+    callId: String,
+    input: CreateCapitalCallInput,
+  ): AppResult<Unit> =
+    safeCall(json) {
+      ledgerRemoteDataSource.updateCapitalCall(
+        projectId = projectId,
+        callId = callId,
+        request = UpdateCapitalCallRequest(
+          title = input.title.trim(),
+          amountPerMember = input.amountPerMember.toPlainString(),
+          dueOn = input.dueOn?.toString(),
+        ),
+      )
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshCapitalCalls(projectId)
+        refreshProjectSummary(projectId)
+      }
+    }
+
+  override suspend fun deleteCapitalCall(projectId: String, callId: String): AppResult<Unit> =
+    safeCall(json) {
+      ledgerRemoteDataSource.deleteCapitalCall(projectId = projectId, callId = callId)
     }.also { result ->
       if (result is AppResult.Success) {
         refreshCapitalCalls(projectId)

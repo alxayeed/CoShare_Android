@@ -97,6 +97,9 @@ data class ProjectDashboardUiState(
   val roundAmountInput: String = "",
   val roundDueOn: LocalDate? = null,
   val roundAlreadyHappened: Boolean = false,
+  val editingRoundId: String? = null,
+  val deleteRoundConfirmId: String? = null,
+  val isDeletingRound: Boolean = false,
   val roundStartedOn: LocalDate? = null,
   val roundTitleError: UiText? = null,
   val roundAmountError: UiText? = null,
@@ -121,6 +124,14 @@ sealed interface ProjectDashboardAction {
   data class OpenFeedFilterMenu(val menu: FeedFilterMenu?) : ProjectDashboardAction
 
   data class ShowCancelledEntries(val show: Boolean) : ProjectDashboardAction
+
+  data class StartEditRound(val callId: String) : ProjectDashboardAction
+
+  data class RequestDeleteRound(val callId: String) : ProjectDashboardAction
+
+  data object DismissDeleteRound : ProjectDashboardAction
+
+  data object ConfirmDeleteRound : ProjectDashboardAction
 
   data class SetRoundAlreadyHappened(val value: Boolean) : ProjectDashboardAction
 

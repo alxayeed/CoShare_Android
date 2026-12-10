@@ -222,6 +222,35 @@ fun ProjectDashboardScreen(
       CreateCollectionRoundSheet(uiState = uiState, onAction = onAction)
     }
 
+    uiState.deleteRoundConfirmId?.let { id ->
+      val round = uiState.openCapitalCalls.firstOrNull { it.call.id == id }?.call
+      val deleteColors = CoShareTheme.colors
+      androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!uiState.isDeletingRound) onAction(ProjectDashboardAction.DismissDeleteRound) },
+        containerColor = deleteColors.card,
+        titleContentColor = deleteColors.textPrimary,
+        textContentColor = deleteColors.textMuted,
+        title = { Text(text = stringResource(R.string.summary_round_delete_title, round?.title.orEmpty())) },
+        text = { Text(text = stringResource(R.string.summary_round_delete_body)) },
+        confirmButton = {
+          TextButton(
+            onClick = { onAction(ProjectDashboardAction.ConfirmDeleteRound) },
+            enabled = !uiState.isDeletingRound,
+          ) {
+            Text(text = stringResource(R.string.summary_round_delete_confirm), color = deleteColors.negative)
+          }
+        },
+        dismissButton = {
+          TextButton(
+            onClick = { onAction(ProjectDashboardAction.DismissDeleteRound) },
+            enabled = !uiState.isDeletingRound,
+          ) {
+            Text(text = stringResource(R.string.common_cancel))
+          }
+        },
+      )
+    }
+
     uiState.roundDetailsId?.let { id ->
       uiState.openCapitalCalls.firstOrNull { it.call.id == id }?.let { display ->
         RoundDetailsSheet(
@@ -242,6 +271,8 @@ fun ProjectDashboardScreen(
             onAction(ProjectDashboardAction.CloseRound(id))
             onAction(ProjectDashboardAction.DismissRoundDetails)
           },
+          onEditRound = { onAction(ProjectDashboardAction.StartEditRound(id)) },
+          onDeleteRound = { onAction(ProjectDashboardAction.RequestDeleteRound(id)) },
           onDismiss = { onAction(ProjectDashboardAction.DismissRoundDetails) },
         )
       }
@@ -1085,6 +1116,8 @@ private fun RoundDetailsSheet(
   onPayDue: () -> Unit,
   onSettleWithPartner: () -> Unit,
   onCloseRound: () -> Unit,
+  onEditRound: () -> Unit,
+  onDeleteRound: () -> Unit,
   onDismiss: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -1231,6 +1264,20 @@ private fun RoundDetailsSheet(
               text = stringResource(R.string.summary_close_round),
               style = MaterialTheme.typography.labelLarge,
               color = colors.textMuted,
+            )
+          }
+          CoShareOutlinedButton(onClick = onEditRound, modifier = Modifier.fillMaxWidth()) {
+            Text(
+              text = stringResource(R.string.summary_round_edit),
+              style = MaterialTheme.typography.labelLarge,
+              color = colors.textPrimary,
+            )
+          }
+          TextButton(onClick = onDeleteRound, modifier = Modifier.fillMaxWidth()) {
+            Text(
+              text = stringResource(R.string.summary_round_delete),
+              style = MaterialTheme.typography.labelLarge,
+              color = colors.negative,
             )
           }
         }
@@ -2060,7 +2107,9 @@ private fun CreateCollectionRoundSheet(
     onDismiss = { onAction(ProjectDashboardAction.DismissCreateRoundSheet) },
     footer = {
       CoSharePrimaryButton(
-        text = stringResource(R.string.summary_round_submit),
+        text = stringResource(
+          if (uiState.editingRoundId != null) R.string.summary_round_save_changes else R.string.summary_round_submit,
+        ),
         onClick = { onAction(ProjectDashboardAction.SubmitCreateRound) },
         isLoading = uiState.isCreatingRound,
         useProjectAccent = true,
@@ -2069,7 +2118,9 @@ private fun CreateCollectionRoundSheet(
     },
   ) {
     Text(
-      text = stringResource(R.string.summary_round_sheet_title),
+      text = stringResource(
+        if (uiState.editingRoundId != null) R.string.summary_round_edit_title else R.string.summary_round_sheet_title,
+      ),
       style = MaterialTheme.typography.titleMedium,
       color = colors.textPrimary,
     )
@@ -2102,7 +2153,7 @@ private fun CreateCollectionRoundSheet(
       )
     }
 
-    Row(
+    if (uiState.editingRoundId == null) Row(
       modifier = Modifier.fillMaxWidth(),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(12.dp),

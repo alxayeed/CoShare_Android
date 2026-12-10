@@ -317,6 +317,15 @@
     <string name="summary_held_banner_title">%1$d Held Submission(s)</string>
     <string name="summary_held_banner_subtitle">Entries submitted while offline or archived need Organizer review.</string>
     <string name="summary_held_banner_cta">Review</string>
+    <string name="summary_round_edit">Edit this round</string>
+    <string name="summary_round_edit_title">Edit Collection Round</string>
+    <string name="summary_round_save_changes">Save Changes</string>
+    <string name="summary_round_updated_success">Round updated.</string>
+    <string name="summary_round_delete">Delete this round</string>
+    <string name="summary_round_delete_title">Delete %1$s?</string>
+    <string name="summary_round_delete_body">The round disappears and everyone\'s amounts are worked out again without it. Money already recorded stays.</string>
+    <string name="summary_round_delete_confirm">Delete</string>
+    <string name="summary_round_deleted_success">Round deleted.</string>
     <string name="summary_round_sheet_title">New Collection Round</string>
     <string name="summary_round_title_label">Round Title</string>
     <string name="summary_round_title_placeholder">e.g. Feed &amp; Fertilizer Call</string>

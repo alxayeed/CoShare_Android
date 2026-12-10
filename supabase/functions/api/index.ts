@@ -595,6 +595,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
+    match = path.match(/^\/v1\/projects\/([^/]+)\/capital-calls\/([^/]+)$/);
+    if (match) {
+      if (method === "PATCH") {
+        const body = await parseJson<{ title?: string; amount_per_member?: number | string; due_on?: string | null }>(req);
+        await callRpc(client, "update_capital_call", {
+          p_project_id: match[1],
+          p_call_id: match[2],
+          p_title: body.title ?? "",
+          p_amount_per_member: body.amount_per_member ?? 0,
+          p_due_on: body.due_on ?? null,
+        });
+        return json(null, 204);
+      }
+      if (method === "DELETE") {
+        await callRpc(client, "delete_capital_call", { p_project_id: match[1], p_call_id: match[2] });
+        return json(null, 204);
+      }
+    }
+
     match = path.match(/^\/v1\/projects\/([^/]+)\/capital-calls\/([^/]+)\/close$/);
     if (method === "POST" && match) {
       await callRpc(client, "close_capital_call", { p_project_id: match[1], p_call_id: match[2] });

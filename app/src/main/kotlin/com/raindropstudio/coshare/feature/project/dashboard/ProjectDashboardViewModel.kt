@@ -138,6 +138,32 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       is ProjectDashboardAction.SelectFeedViewMode -> {
         _uiState.update { it.copy(feedViewMode = action.mode) }
       }
+      is ProjectDashboardAction.StartEditRound -> {
+        val call = _uiState.value.openCapitalCalls.firstOrNull { it.call.id == action.callId }?.call
+        if (call != null) {
+          _uiState.update {
+            it.copy(
+              roundDetailsId = null,
+              showCreateRoundSheet = true,
+              editingRoundId = call.id,
+              roundTitleInput = call.title,
+              roundAmountInput = call.amountPerMember.stripTrailingZeros().toPlainString(),
+              roundDueOn = call.dueOn,
+              roundAlreadyHappened = false,
+              roundStartedOn = null,
+              roundTitleError = null,
+              roundAmountError = null,
+            )
+          }
+        }
+      }
+      is ProjectDashboardAction.RequestDeleteRound -> {
+        _uiState.update { it.copy(roundDetailsId = null, deleteRoundConfirmId = action.callId) }
+      }
+      ProjectDashboardAction.DismissDeleteRound -> {
+        _uiState.update { it.copy(deleteRoundConfirmId = null) }
+      }
+      ProjectDashboardAction.ConfirmDeleteRound -> deleteRound()
       is ProjectDashboardAction.ShowCancelledEntries -> {
         val nextFilter = _uiState.value.feedFilter.copy(includeVoided = action.show)
         _uiState.update { it.copy(feedFilter = nextFilter) }
@@ -208,6 +234,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
             roundDueOn = null,
             roundAlreadyHappened = false,
             roundStartedOn = null,
+            editingRoundId = null,
             roundTitleError = null,
             roundAmountError = null,
           )
@@ -220,7 +247,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         _uiState.update { it.copy(roundDetailsId = null) }
       }
       ProjectDashboardAction.DismissCreateRoundSheet -> {
-        _uiState.update { it.copy(showCreateRoundSheet = false) }
+        _uiState.update { it.copy(showCreateRoundSheet = false, editingRoundId = null) }
       }
       is ProjectDashboardAction.UpdateRoundTitle -> {
         _uiState.update { it.copy(roundTitleInput = action.title, roundTitleError = null) }
@@ -546,6 +573,32 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     }
     if (hasError || amount == null) return
 
+    val editingId = state.editingRoundId
+    if (editingId != null) {
+      viewModelScope.launch {
+        _uiState.update { it.copy(isCreatingRound = true) }
+        when (
+          val res = ledgerRepository.updateCapitalCall(
+            projectId = projectId,
+            callId = editingId,
+            input = CreateCapitalCallInput(title = title, amountPerMember = amount, dueOn = state.roundDueOn),
+          )
+        ) {
+          is AppResult.Success -> {
+            _uiState.update { it.copy(isCreatingRound = false, showCreateRoundSheet = false, editingRoundId = null) }
+            _events.tryEmit(
+              ProjectDashboardEvent.ShowMessage(UiText.StringResource(R.string.summary_round_updated_success)),
+            )
+          }
+          is AppResult.Error -> {
+            _uiState.update { it.copy(isCreatingRound = false) }
+            _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
+          }
+        }
+      }
+      return
+    }
+
     viewModelScope.launch {
       _uiState.update { it.copy(isCreatingRound = true) }
       when (
@@ -570,6 +623,25 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         }
         is AppResult.Error -> {
           _uiState.update { it.copy(isCreatingRound = false) }
+          _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun deleteRound() {
+    val callId = _uiState.value.deleteRoundConfirmId ?: return
+    viewModelScope.launch {
+      _uiState.update { it.copy(isDeletingRound = true) }
+      when (val res = ledgerRepository.deleteCapitalCall(projectId, callId)) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(isDeletingRound = false, deleteRoundConfirmId = null) }
+          _events.tryEmit(
+            ProjectDashboardEvent.ShowMessage(UiText.StringResource(R.string.summary_round_deleted_success)),
+          )
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(isDeletingRound = false) }
           _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
         }
       }

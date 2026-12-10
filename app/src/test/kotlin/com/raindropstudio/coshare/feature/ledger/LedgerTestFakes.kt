@@ -112,6 +112,15 @@ internal class FakeLedgerRepo : LedgerRepository {
     return AppResult.Success(Unit)
   }
 
+  override suspend fun updateCapitalCall(
+    projectId: String,
+    callId: String,
+    input: CreateCapitalCallInput,
+  ): AppResult<Unit> = AppResult.Success(Unit)
+
+  override suspend fun deleteCapitalCall(projectId: String, callId: String): AppResult<Unit> =
+    AppResult.Success(Unit)
+
   override fun observePendingOutboxEntries(projectId: String): Flow<List<LedgerEntry>> = outboxFlow
   override fun observeCachedFeedEntries(projectId: String): Flow<List<LedgerEntry>> = cachedFeedFlow
 

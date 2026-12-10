@@ -28,6 +28,10 @@ interface LedgerRepository {
 
   suspend fun closeCapitalCall(projectId: String, callId: String): AppResult<Unit>
 
+  suspend fun updateCapitalCall(projectId: String, callId: String, input: CreateCapitalCallInput): AppResult<Unit>
+
+  suspend fun deleteCapitalCall(projectId: String, callId: String): AppResult<Unit>
+
   fun observePendingOutboxEntries(projectId: String): Flow<List<LedgerEntry>>
 
   fun observeCachedFeedEntries(projectId: String): Flow<List<LedgerEntry>>

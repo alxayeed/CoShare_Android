@@ -96,6 +96,13 @@ data class CreateCapitalCallRequest(
 )
 
 @Serializable
+data class UpdateCapitalCallRequest(
+  val title: String,
+  @SerialName("amount_per_member") val amountPerMember: String,
+  @SerialName("due_on") val dueOn: String? = null,
+)
+
+@Serializable
 data class CreateCapitalCallResponseDto(
   val id: String,
 )

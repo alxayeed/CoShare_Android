@@ -111,6 +111,19 @@ class CoShareApiClient @Inject constructor(
     }
   }.decodeOrThrow(json)
 
+  suspend inline fun <reified Req> patchUnit(
+    path: String,
+    body: Req,
+  ) {
+    executeAuthorized { token ->
+      httpClient.patch(buildUrl(path)) {
+        applyStandardHeaders(token)
+        contentType(ContentType.Application.Json)
+        setBody(body)
+      }
+    }.ensureSuccess(json)
+  }
+
   suspend inline fun <reified Req> putUnit(
     path: String,
     body: Req,
