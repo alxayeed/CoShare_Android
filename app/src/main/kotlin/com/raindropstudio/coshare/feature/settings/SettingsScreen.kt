@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
+import com.raindropstudio.coshare.core.ui.component.AppVersionLabel
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
@@ -152,6 +153,8 @@ fun SettingsScreen(
             onAction = onAction,
           )
         }
+
+        AppVersionLabel()
       }
     }
   }

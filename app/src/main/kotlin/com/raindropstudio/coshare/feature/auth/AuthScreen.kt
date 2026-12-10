@@ -56,6 +56,7 @@ import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
+import com.raindropstudio.coshare.core.ui.component.AppVersionLabel
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
@@ -285,6 +286,8 @@ fun AuthScreen(
             modifier = Modifier.fillMaxWidth(),
           )
         }
+
+        AppVersionLabel()
       }
     }
   }
