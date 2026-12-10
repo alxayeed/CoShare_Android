@@ -177,6 +177,17 @@ class ChatViewModelTest {
   }
 
   @Test
+  fun unreadMessages_areOthersMessagesNotYetReadByMe() {
+    val others = sampleMessages()[0] // from u-2
+    val mine = sampleMessages()[1].copy(senderId = "u-1")
+    val alreadyRead = others.copy(readBy = listOf(com.raindropstudio.coshare.domain.model.ChatReader("u-1", "Me")))
+    assertTrue(others.isUnreadFor("u-1"))
+    assertTrue(!mine.isUnreadFor("u-1"))
+    assertTrue(!alreadyRead.isUnreadFor("u-1"))
+    assertTrue(!others.copy(isPendingLocal = true).isUnreadFor("u-1"))
+  }
+
+  @Test
   fun sendMessage_trimsClearsComposer_passesReferencedEntryId_andMarksRead() = runTest {
     val chatRepo = FakeChatRepository(sampleMessages())
 
@@ -190,7 +201,9 @@ class ChatViewModelTest {
       checkPermissionUseCase = checkPermission,
     )
 
-    // Initial load already marks latest synced message as read
+    // Opening the chat does not mark anything read; the screen does that once the newest message is visible.
+    assertTrue(chatRepo.markedReadIds.isEmpty())
+    viewModel.onAction(ChatAction.MarkVisibleRead)
     assertTrue(chatRepo.markedReadIds.contains("m-txt-1"))
 
     val entryOption = viewModel.uiState.value.recentEntries.first()
@@ -202,6 +215,7 @@ class ChatViewModelTest {
     assertEquals(entryOption.id, chatRepo.sentReferencedEntryId)
     assertEquals("", viewModel.uiState.value.composerText)
     assertNull(viewModel.uiState.value.selectedAttachment)
+    viewModel.onAction(ChatAction.MarkVisibleRead)
     assertTrue(chatRepo.markedReadIds.last().startsWith("msg-new-"))
   }
 

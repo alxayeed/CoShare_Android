@@ -61,6 +61,11 @@ data class ChatMessage(
       return if (recipientCount > 0) reached >= recipientCount else reached > 0
     }
 
+  /** Someone else's message that this person has not read yet. */
+  fun isUnreadFor(userId: String): Boolean =
+    userId.isNotBlank() && senderId != userId && !isPendingLocal && !isFailedLocal &&
+      readBy.none { it.userId == userId }
+
   val deliveryStatus: ChatDeliveryStatus
     get() = when {
       isFailedLocal -> ChatDeliveryStatus.FAILED

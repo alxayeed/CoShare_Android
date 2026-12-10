@@ -61,7 +61,7 @@ class ChatViewModel @AssistedInject constructor(
     ): ChatViewModel
   }
 
-  private val _uiState = MutableStateFlow(ChatTabUiState(projectId = projectId))
+  private val _uiState = MutableStateFlow(ChatTabUiState(projectId = projectId, isReady = false))
   val uiState: StateFlow<ChatTabUiState> = _uiState.asStateFlow()
 
   private val _events = MutableSharedFlow<ChatEvent>(extraBufferCapacity = 8)
@@ -73,6 +73,10 @@ class ChatViewModel @AssistedInject constructor(
   private var currentUserId: String = ""
   private var currentUserName: String = "Partner"
   private var lastMarkedReadMessageId: String? = null
+
+  /** Which message was the first unread one when this chat was opened, and how many were unread. */
+  private data class UnreadAnchor(val firstUnreadMessageId: String?, val count: Int)
+  private val anchor = MutableStateFlow<UnreadAnchor?>(null)
   private var appliedInitialEntryId: String? = null
   private var skipNextResumeRefresh = true
 
@@ -92,7 +96,6 @@ class ChatViewModel @AssistedInject constructor(
         } else {
           refreshIncremental()
         }
-        markLatestMessageReadIfNeeded()
         resolvePhotoUrls(latestMessages)
       }
       ChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
@@ -138,8 +141,9 @@ class ChatViewModel @AssistedInject constructor(
         projectRepository.observeProjectDetails(projectId),
         ledgerRepository.observeCachedFeedEntries(projectId),
         authRepository.authState,
-      ) { messages, details, feedEntries, auth ->
-        StreamSnapshot(messages, details, feedEntries, auth)
+        anchor,
+      ) { messages, details, feedEntries, auth, unreadAnchor ->
+        StreamSnapshot(messages, details, feedEntries, auth, unreadAnchor)
       }.collect { snap ->
         latestMessages = snap.messages
         latestCachedEntries = snap.feedEntries
@@ -179,6 +183,8 @@ class ChatViewModel @AssistedInject constructor(
           currency = latestCurrency,
           currentUserId = currentUserId,
           organizerUserIds = organizerIds,
+          unreadDividerBeforeMessageId = snap.anchor?.firstUnreadMessageId,
+          unreadCount = snap.anchor?.count ?: 0,
         )
 
         _uiState.update { state ->
@@ -204,9 +210,9 @@ class ChatViewModel @AssistedInject constructor(
             selectedAttachment = initialMatch ?: state.selectedAttachment,
             canSend = canSend,
             isLoading = if (snap.messages.isNotEmpty()) false else state.isLoading,
+            isReady = snap.anchor != null,
           )
         }
-        markLatestMessageReadIfNeeded()
         resolvePhotoUrls(snap.messages)
       }
     }
@@ -246,8 +252,9 @@ class ChatViewModel @AssistedInject constructor(
         if (isManual) it.copy(isRefreshing = true) else it.copy(isLoading = latestMessages.isEmpty())
       }
       when (val result = chatRepository.refreshMessages(projectId = projectId, afterMessageId = null)) {
-        is AppResult.Success -> markLatestMessageReadIfNeeded(result.data)
+        is AppResult.Success -> decideUnreadAnchor(result.data)
         is AppResult.Error -> {
+          decideUnreadAnchor(latestMessages)
           if (isManual) {
             _events.tryEmit(ChatEvent.ShowMessage(result.error.toUiText()))
           }
@@ -263,23 +270,23 @@ class ChatViewModel @AssistedInject constructor(
       ?.id
     viewModelScope.launch {
       when (val result = chatRepository.refreshMessages(projectId = projectId, afterMessageId = latestSyncedId)) {
-        is AppResult.Success -> {
-          if (result.data.isNotEmpty()) {
-            markLatestMessageReadIfNeeded(result.data)
-          }
-        }
-        is AppResult.Error -> Unit
+        is AppResult.Success, is AppResult.Error -> Unit
       }
     }
   }
 
   private fun refreshReceipts() {
     viewModelScope.launch {
-      when (val result = chatRepository.refreshMessages(projectId = projectId, afterMessageId = null)) {
-        is AppResult.Success -> markLatestMessageReadIfNeeded(result.data)
-        is AppResult.Error -> Unit
-      }
+      chatRepository.refreshMessages(projectId = projectId, afterMessageId = null)
     }
+  }
+
+  /** Fixed once per visit, so the divider stays put while the person reads down through it. */
+  private fun decideUnreadAnchor(messages: List<ChatMessage>) {
+    if (anchor.value != null) return
+    val me = currentUserId.ifBlank { (authRepository.authState.value as? AuthState.Authenticated)?.user?.id.orEmpty() }
+    val unread = messages.filter { it.isUnreadFor(me) }
+    anchor.value = UnreadAnchor(unread.firstOrNull()?.id, unread.size)
   }
 
   private fun resolveInitialReferencedEntry(entryId: String?) {
@@ -357,7 +364,13 @@ class ChatViewModel @AssistedInject constructor(
     if (latestSynced.id == lastMarkedReadMessageId) return
     lastMarkedReadMessageId = latestSynced.id
     viewModelScope.launch {
-      chatRepository.markMessagesRead(projectId = projectId, lastReadMessageId = latestSynced.id)
+      val result = chatRepository.markMessagesRead(projectId = projectId, lastReadMessageId = latestSynced.id)
+      if (result is AppResult.Success) {
+        // Pull the new receipts so the project screen's unread badge clears.
+        chatRepository.refreshMessages(projectId = projectId, afterMessageId = null)
+      } else {
+        lastMarkedReadMessageId = null
+      }
     }
   }
 
@@ -368,6 +381,8 @@ class ChatViewModel @AssistedInject constructor(
     organizerUserIds: Set<String>,
     today: LocalDate = LocalDate.now(),
     zoneId: ZoneId = ZoneId.systemDefault(),
+    unreadDividerBeforeMessageId: String? = null,
+    unreadCount: Int = 0,
   ): List<ChatTimelineItem> {
     if (messages.isEmpty()) return emptyList()
 
@@ -382,6 +397,10 @@ class ChatViewModel @AssistedInject constructor(
           stableKey = "date:$localDate",
           label = formatDateLabel(localDate, today),
         )
+      }
+
+      if (msg.id == unreadDividerBeforeMessageId) {
+        result += ChatTimelineItem.UnreadDivider(count = unreadCount)
       }
 
       val timeLabel = msg.createdAt.atZone(zoneId).format(TIME_FORMATTER)
@@ -511,6 +530,7 @@ class ChatViewModel @AssistedInject constructor(
     val details: ProjectDetails?,
     val feedEntries: List<LedgerEntry>,
     val auth: AuthState,
+    val anchor: UnreadAnchor?,
   )
 
   private companion object {

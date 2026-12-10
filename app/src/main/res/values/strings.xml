@@ -492,6 +492,11 @@
     <string name="chat_status_sent">Sent</string>
     <string name="chat_status_delivered">Delivered</string>
     <string name="chat_status_failed">Failed · Tap to retry</string>
+    <plurals name="chat_new_messages">
+        <item quantity="one">%d new message</item>
+        <item quantity="other">%d new messages</item>
+    </plurals>
+    <string name="chat_jump_to_latest">Jump to latest message</string>
     <string name="chat_receipts_title">Message info</string>
     <string name="chat_receipts_sent">Sent</string>
     <string name="chat_receipts_seen">Seen by</string>

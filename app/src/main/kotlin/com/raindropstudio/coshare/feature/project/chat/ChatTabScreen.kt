@@ -28,6 +28,15 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.res.pluralStringResource
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -105,14 +114,55 @@ fun ChatTabScreen(
   CoShareTheme(accentHex = uiState.colorHex) {
     val colors = CoShareTheme.colors
     val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
     // The photo shown full screen: a local file path or a signed URL (kept as text so it survives rotation).
     var viewerPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     // The message whose "who received / who saw it" list is open.
     var receiptsMessageId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(uiState.items.size) {
-      if (uiState.items.isNotEmpty()) {
-        listState.animateScrollToItem(uiState.items.lastIndex)
+    val items = uiState.items
+    var positioned by rememberSaveable { mutableStateOf(false) }
+    var previousSize by remember { mutableIntStateOf(0) }
+    val atBottom by remember {
+      derivedStateOf {
+        val info = listState.layoutInfo
+        val last = info.visibleItemsInfo.lastOrNull()
+        info.totalItemsCount == 0 ||
+          (last != null && last.index >= info.totalItemsCount - 1 && last.offset + last.size <= info.viewportEndOffset + 8)
+      }
+    }
+    val resumed by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+
+    // Land on the first unread message (or the newest one when everything is read), once.
+    // After that, only follow new messages if the person is already at the bottom or just sent one.
+    LaunchedEffect(items.size, uiState.isReady) {
+      if (!uiState.isReady || items.isEmpty()) return@LaunchedEffect
+      if (!positioned) {
+        val divider = items.indexOfFirst { it is ChatTimelineItem.UnreadDivider }
+        listState.scrollToItem(if (divider >= 0) divider else items.lastIndex)
+        positioned = true
+      } else if (items.size > previousSize) {
+        val newest = items.last()
+        val sentByMe = newest is ChatTimelineItem.MessageItem && newest.isMine
+        val wasAtBottom = (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) >= previousSize - 1
+        if (wasAtBottom || sentByMe) listState.animateScrollToItem(items.lastIndex)
+      }
+      previousSize = items.size
+    }
+
+    // Messages count as read once the newest one is on screen, not merely because the chat opened.
+    LaunchedEffect(atBottom, positioned, items.size, resumed) {
+      if (atBottom && positioned && resumed.isAtLeast(Lifecycle.State.RESUMED)) {
+        onAction(ChatAction.MarkVisibleRead)
+      }
+    }
+
+    val unreadBelow by remember {
+      derivedStateOf {
+        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+        items.drop(lastVisible + 1).count {
+          (it is ChatTimelineItem.MessageItem && !it.isMine) || it is ChatTimelineItem.LedgerEventPill
+        }
       }
     }
 
@@ -143,7 +193,7 @@ fun ChatTabScreen(
           modifier = Modifier.fillMaxSize(),
         ) {
           when {
-            uiState.isLoading && uiState.items.isEmpty() -> ChatTabSkeleton()
+            (uiState.isLoading && uiState.items.isEmpty()) || !uiState.isReady -> ChatTabSkeleton()
             uiState.items.isEmpty() -> {
               Box(
                 modifier = Modifier
@@ -169,6 +219,7 @@ fun ChatTabScreen(
                   key = { it.stableKey },
                 ) { item ->
                   when (item) {
+                    is ChatTimelineItem.UnreadDivider -> UnreadDividerRow(count = item.count)
                     is ChatTimelineItem.DateSeparator -> {
                       DateDividerRow(label = item.label.asString())
                     }
@@ -196,6 +247,15 @@ fun ChatTabScreen(
               }
             }
           }
+        }
+        if (!atBottom && uiState.isReady && items.isNotEmpty()) {
+          JumpToLatestButton(
+            unread = unreadBelow,
+            onClick = { coroutineScope.launch { listState.animateScrollToItem(items.lastIndex) } },
+            modifier = Modifier
+              .align(Alignment.BottomEnd)
+              .padding(16.dp),
+          )
         }
       }
 
@@ -628,6 +688,61 @@ private fun ReferencedEntryCard(
         )
       },
     )
+  }
+}
+
+@Composable
+private fun UnreadDividerRow(count: Int) {
+  val colors = CoShareTheme.colors
+  Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Text(
+      text = pluralStringResource(R.plurals.chat_new_messages, count, count),
+      style = MaterialTheme.typography.labelMedium,
+      color = colors.project.primaryText,
+      fontWeight = FontWeight.SemiBold,
+      modifier = Modifier
+        .clip(RoundedCornerShape(50))
+        .background(colors.project.primarySoft)
+        .padding(horizontal = 12.dp, vertical = 5.dp),
+    )
+  }
+}
+
+@Composable
+private fun JumpToLatestButton(unread: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  val colors = CoShareTheme.colors
+  Box(modifier = modifier) {
+    Surface(
+      onClick = onClick,
+      shape = CircleShape,
+      color = colors.card,
+      shadowElevation = 6.dp,
+      border = BorderStroke(1.dp, colors.surfaceBorder),
+      modifier = Modifier.size(44.dp),
+    ) {
+      Box(contentAlignment = Alignment.Center) {
+        Icon(
+          painter = painterResource(R.drawable.ic_arrow_down),
+          contentDescription = stringResource(R.string.chat_jump_to_latest),
+          tint = colors.textPrimary,
+          modifier = Modifier.size(20.dp),
+        )
+      }
+    }
+    if (unread > 0) {
+      Text(
+        text = if (unread > 99) "99+" else unread.toString(),
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+          .align(Alignment.TopEnd)
+          .offset(x = 6.dp, y = (-6).dp)
+          .clip(RoundedCornerShape(50))
+          .background(colors.project.primary)
+          .padding(horizontal = 6.dp, vertical = 1.dp),
+      )
+    }
   }
 }
 

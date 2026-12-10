@@ -19,6 +19,12 @@ sealed interface ChatTimelineItem {
     val label: UiText,
   ) : ChatTimelineItem
 
+  /** "N new messages": placed before the first message that was unread when the chat was opened. */
+  data class UnreadDivider(
+    override val stableKey: String = "unread-divider",
+    val count: Int,
+  ) : ChatTimelineItem
+
   data class LedgerEventPill(
     override val stableKey: String,
     val entryId: String?,
@@ -64,6 +70,8 @@ data class ChatTabUiState(
   val photoUrls: Map<String, String> = emptyMap(),
   val canSend: Boolean = true,
   val isLoading: Boolean = true,
+  /** False until the first sync decides where the unread divider goes; the list waits for it. */
+  val isReady: Boolean = true,
   val isRefreshing: Boolean = false,
 )
 

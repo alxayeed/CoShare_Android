@@ -91,6 +91,16 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     observeCachedStreams()
     refreshAll()
     acknowledgeChatDelivery()
+    observeUnreadChat()
+  }
+
+  private fun observeUnreadChat() {
+    viewModelScope.launch {
+      combine(chatRepository.observeMessages(projectId), authRepository.authState) { messages, auth ->
+        val me = (auth as? AuthState.Authenticated)?.user?.id.orEmpty()
+        messages.count { it.isUnreadFor(me) }
+      }.collect { count -> _uiState.update { it.copy(unreadChatCount = count) } }
+    }
   }
 
   /** Fetching chat here records a "Delivered" receipt even if the Chat screen is never opened. */
@@ -110,6 +120,8 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         } else {
           refreshAll()
         }
+        // Coming back from the chat: pick up what was read there (or newly arrived) for the badge.
+        acknowledgeChatDelivery()
       }
       ProjectDashboardAction.OpenProjectDetails -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToSettings(projectId))

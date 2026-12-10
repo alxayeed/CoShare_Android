@@ -2,6 +2,7 @@ package com.raindropstudio.coshare.feature.project.dashboard
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -150,6 +151,7 @@ fun ProjectDashboardScreen(
         )
       },
       floatingActionButton = {
+        Box {
         FloatingActionButton(
           onClick = { onAction(ProjectDashboardAction.OpenChat) },
           shape = CircleShape,
@@ -165,6 +167,22 @@ fun ProjectDashboardScreen(
             contentDescription = stringResource(R.string.dashboard_open_chat_cd),
             modifier = Modifier.size(22.dp),
           )
+        }
+        if (uiState.unreadChatCount > 0) {
+          Text(
+            text = if (uiState.unreadChatCount > 99) "99+" else uiState.unreadChatCount.toString(),
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+              .align(Alignment.TopEnd)
+              .offset(x = 2.dp, y = (-2).dp)
+              .clip(CircleShape)
+              .background(colors.negative)
+              .border(2.dp, colors.canvas, CircleShape)
+              .padding(horizontal = 6.dp, vertical = 2.dp),
+          )
+        }
         }
       },
     ) { innerPadding ->
