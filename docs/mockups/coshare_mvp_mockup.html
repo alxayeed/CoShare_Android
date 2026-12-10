@@ -420,83 +420,193 @@
 
     // ---------------------------------------------------------------------------------------------
     // Product tour (coach marks), shown once after an account's first sign-in. Mockup only.
-    // Each step dims the screen, highlights one control and shows a tip card with small Back / Next.
-    // Rects are in phone pixels (368 x 760).
+    // Every ghost screen below is drawn from the boxes in TG, and each step's spotlight is built from
+    // the very same box (plus a small padding), so highlights always line up exactly.
+    // All content is SAMPLE data (the tour never reads or writes the user's real projects), so it also
+    // works for a brand-new account that has no projects, entries or chat yet.
+    // The real app measures the target view's bounds at runtime, so it stays exact on every phone size.
     // ---------------------------------------------------------------------------------------------
+    const TG = {
+      homeAvatar: { x: 312, y: 38, w: 40, h: 40, r: 20 },
+      homeNet:    { x: 16,  y: 98,  w: 336, h: 84,  r: 20 },
+      homeCard1:  { x: 16,  y: 196, w: 336, h: 120, r: 20 },
+      homeCard2:  { x: 16,  y: 328, w: 336, h: 96,  r: 20 },
+      homeFab:    { x: 292, y: 668, w: 56,  h: 56,  r: 28 },
+      details:    { x: 256, y: 38,  w: 96,  h: 36,  r: 18 },
+      tabs:       { x: 16,  y: 84,  w: 336, h: 40,  r: 12 },
+      filters:    { x: 16,  y: 136, w: 336, h: 34,  r: 17 },
+      totals:     { x: 16,  y: 182, w: 336, h: 112, r: 16 },
+      toggle:     { x: 28,  y: 244, w: 312, h: 38,  r: 11 },
+      entries:    { x: 16,  y: 306, w: 336, h: 232, r: 16 },
+      chatFab:    { x: 292, y: 600, w: 56,  h: 56,  r: 28 },
+      record:     { x: 16,  y: 668, w: 336, h: 52,  r: 16 },
+      cash:       { x: 16,  y: 136, w: 336, h: 148, r: 24 },
+      actions:    { x: 16,  y: 296, w: 336, h: 38,  r: 12 },
+      who:        { x: 16,  y: 346, w: 336, h: 132, r: 16 },
+      round:      { x: 16,  y: 490, w: 336, h: 96,  r: 16 },
+      chatEvent:  { x: 16,  y: 100, w: 336, h: 40,  r: 12 },
+      composer:   { x: 8,   y: 672, w: 352, h: 56,  r: 16 },
+      invite:     { x: 16,  y: 184, w: 336, h: 130, r: 16 },
+      partners:   { x: 16,  y: 326, w: 336, h: 184, r: 16 }
+    };
+
     const TOUR_STEPS = [
       { kind: 'welcome' },
-      { base: 'home', rect: { x: 286, y: 658, w: 68, h: 68, r: 34 }, place: 'above', arrow: 262,
-        title: 'Start or join a project', body: 'Tap + to start your own project, or join a partner’s project with the code they send you.' },
-      { base: 'home', rect: { x: 14, y: 206, w: 340, h: 100, r: 20 }, place: 'below', arrow: 150,
-        title: 'Your projects', body: 'Every project shows the Project Cash and your share. Tap one to open it.' },
-      { base: 'project', rect: { x: 14, y: 90, w: 340, h: 48, r: 14 }, place: 'below', arrow: 90,
-        title: 'Feed and Summary', body: 'Feed lists every entry. Summary shows the Project Cash and how much each partner has put in.' },
-      { base: 'project', rect: { x: 12, y: 666, w: 344, h: 60, r: 18 }, place: 'above', arrow: 160,
-        title: 'Record Money', body: 'Add money in or out in plain words. A receipt photo is optional.' },
-      { base: 'project', rect: { x: 286, y: 586, w: 68, h: 68, r: 34 }, place: 'above', arrow: 262,
-        title: 'Chat with partners', body: 'Talk about entries without leaving the project. You can send photos too.' },
-      { base: 'project', rect: { x: 252, y: 34, w: 106, h: 44, r: 22 }, place: 'below', arrow: 240,
-        title: 'Partners and invites', body: 'Details has your partners, the invite code, and who can do what.' },
+      { base: 'home', el: 'homeFab', place: 'above', title: 'Start or join a project',
+        body: 'Tap + to start your own project, or join a partner’s project with the code they send you.' },
+      { base: 'home', el: 'homeCard1', place: 'below', title: 'Your projects',
+        body: 'Each card shows the Project Cash and your share. Tap a project to open it.' },
+      { base: 'feed', el: 'filters', place: 'below', title: 'Find any entry',
+        body: 'The Feed lists every entry. Filter by time, partner or type.' },
+      { base: 'feed', el: 'totals', place: 'below', title: 'Money in, money out',
+        body: 'Totals for what you filtered. Switch between the Memo list and Cards.' },
+      { base: 'feed', el: 'record', place: 'above', title: 'Record Money',
+        body: 'Add money in or out in plain words. A receipt photo is optional.' },
+      { base: 'summary', el: 'cash', place: 'below', title: 'Project Cash at a glance',
+        body: 'How much cash the project holds, plus revenue, expenses and profit or loss.' },
+      { base: 'summary', el: 'who', place: 'above', title: 'Who has put in what',
+        body: 'Every partner’s total contribution, always up to date.' },
+      { base: 'summary', el: 'round', place: 'above', title: 'Collection rounds',
+        body: 'Ask everyone to add money. Tap a round to see what each partner still owes.' },
+      { base: 'chat', el: 'composer', place: 'above', title: 'Chat with partners',
+        body: 'New entries show up in the chat. Send messages and photos right next to the numbers.' },
+      { base: 'details', el: 'invite', place: 'below', title: 'Partners and invites',
+        body: 'Share the invite code or email an invite. Your partners and what each can do are listed below.' },
       { kind: 'done' }
     ];
-    const TOUR_COUNT = TOUR_STEPS.filter(x => x.rect).length;
+    const TOUR_COUNT = TOUR_STEPS.filter(x => x.el).length;
 
     function tourGo(n) { state.tourStep = Math.max(0, Math.min(TOUR_STEPS.length - 1, n)); render(); }
 
+    function tgBox(b, extra = '') {
+      return `position:absolute; left:${b.x}px; top:${b.y}px; width:${b.w}px; height:${b.h}px; border-radius:${b.r || 0}px; ${extra}`;
+    }
+
     function tourGhost(base, th) {
-      const card = state.dark ? 'bg-[#1A2030] border-white/[0.06]' : 'bg-white border-slate-200/70';
-      const soft = state.dark ? 'bg-[#22293C]' : 'bg-slate-100';
-      const bar = (w, extra = '') => `<div class="h-2 rounded-full ${state.dark ? 'bg-slate-600/60' : 'bg-slate-300/80'} ${extra}" style="width:${w}px"></div>`;
+      const d = state.dark;
+      const card = d ? 'bg-[#1A2030] border border-white/[0.06]' : 'bg-white border border-slate-200/70';
+      const pill = d ? 'bg-[#22293C] border border-white/[0.06]' : 'bg-slate-100 border border-slate-200/70';
+      const line = d ? 'border-white/[0.06]' : 'border-slate-100';
+      const money = (v, tone) => `<span class="font-bold tabular-nums ${tone === 'neg' ? 'text-rose-500' : tone === 'pos' ? 'text-violet-500' : ''}">${v}</span>`;
+      const brandGradient = 'linear-gradient(135deg,#7C3AED,#A855F7)';
+      const fab = (b, icon) => `<div style="${tgBox(b, 'background:#7C3AED;')}" class="text-white flex items-center justify-center shadow-lg text-2xl">${icon}</div>`;
+      const record = `<div style="${tgBox(TG.record, 'background:' + brandGradient + ';')}" class="text-white text-sm font-bold flex items-center justify-center">+ Record Money</div>`;
+
+      const projectHeader = (activeTab) => `
+        <div style="position:absolute; left:16px; top:40px;" class="flex items-center gap-2">
+          <span class="${th.muted} text-xl leading-none">‹</span>
+          <div><p class="text-sm font-bold leading-tight">Sylhet Eco Cottage</p><p class="text-[11px] ${th.muted}">3 partners · Organizer</p></div>
+        </div>
+        <div style="${tgBox(TG.details)}" class="${pill} flex items-center justify-center text-xs font-semibold text-violet-500">Details ›</div>
+        <div style="${tgBox(TG.tabs)}" class="${pill} flex p-1 gap-1">
+          <div class="flex-1 rounded-lg flex items-center justify-center text-xs font-bold ${activeTab === 'feed' ? (d ? 'bg-violet-500/25 text-violet-300' : 'bg-violet-100 text-violet-700') : th.muted}">Feed</div>
+          <div class="flex-1 rounded-lg flex items-center justify-center text-xs font-bold ${activeTab === 'summary' ? (d ? 'bg-violet-500/25 text-violet-300' : 'bg-violet-100 text-violet-700') : th.muted}">Summary</div>
+        </div>`;
+
+      let inner = '';
       if (base === 'home') {
-        return `
-          <div class="absolute inset-0 ${th.bg}">
-            ${statusBar()}
-            <div class="absolute left-5 right-5" style="top:40px">
-              <p class="text-xs ${th.muted}">Good evening, Al</p>
-              <h2 class="text-xl font-bold tracking-tight">Projects</h2>
-              <div class="absolute right-0 top-0 w-10 h-10 rounded-full" style="background:${th.brandGrad}"></div>
-            </div>
-            <div class="absolute rounded-2xl border ${card}" style="left:20px; right:20px; top:112px; height:80px;">
-              <div class="p-3.5 space-y-2">${bar(90)}${bar(130, 'h-3')}</div>
-            </div>
-            <div class="absolute rounded-2xl border ${card} overflow-hidden" style="left:20px; right:20px; top:208px; height:96px;">
-              <div class="h-9" style="background:linear-gradient(135deg,#7C3AED,#4C1D95)"></div>
-              <div class="p-3 flex justify-between"><div class="space-y-2">${bar(70)}${bar(90, 'h-3')}</div><div class="space-y-2 flex flex-col items-end">${bar(70)}${bar(80, 'h-3')}</div></div>
-            </div>
-            <div class="absolute rounded-2xl border ${card}" style="left:20px; right:20px; top:318px; height:84px;">
-              <div class="p-3.5 space-y-2">${bar(120, 'h-3')}${bar(60)}</div>
-            </div>
-            <div class="absolute w-14 h-14 rounded-full text-white text-3xl flex items-center justify-center shadow-lg" style="right:20px; bottom:38px; background:#7C3AED">+</div>
+        inner = `
+          <div style="position:absolute; left:20px; top:34px;"><p class="text-xs ${th.muted}">Good evening, Al</p><h2 class="text-xl font-bold tracking-tight leading-tight">Projects</h2></div>
+          <div style="${tgBox(TG.homeAvatar, 'background:' + brandGradient + ';')}" class="text-white text-sm font-bold flex items-center justify-center">A</div>
+          <div style="${tgBox(TG.homeNet)}" class="${card} px-4 py-3 flex items-center justify-between">
+            <div><p class="text-xs ${th.muted}">Total Net Position</p><p class="text-xl">${money('৳ 8,83,901')}</p></div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full ${d ? 'bg-violet-500/20 text-violet-300' : 'bg-violet-100 text-violet-700'}">4 Active</span>
+          </div>
+          <div style="${tgBox(TG.homeCard1, 'overflow:hidden;')}" class="${card}">
+            <div class="h-14 px-4 flex items-end pb-2 justify-between" style="background:linear-gradient(135deg,#7C3AED,#3B1B7A)"><span class="text-white text-sm font-bold">Sylhet Eco Cottage</span><span class="text-[10px] font-semibold text-white bg-white/20 rounded-full px-2 py-0.5">Organizer</span></div>
+            <div class="px-4 py-2.5 flex justify-between"><div><p class="text-[11px] ${th.muted}">Project Cash</p><p class="text-sm">${money('৳ 8,15,000')}</p></div><div class="text-right"><p class="text-[11px] ${th.muted}">Your Net Share</p><p class="text-sm">${money('৳ 3,66,750', 'pos')}</p></div></div>
+          </div>
+          <div style="${tgBox(TG.homeCard2, 'overflow:hidden;')}" class="${card}">
+            <div class="h-1.5 bg-amber-400"></div>
+            <div class="px-4 pt-2"><p class="text-sm font-bold">Chattogram Logistics Van</p><p class="text-[11px] ${th.muted}">2 partners</p></div>
+            <div class="px-4 pt-1.5 flex justify-between"><div><p class="text-[11px] ${th.muted}">Project Cash</p><p class="text-sm">${money('৳ 5,28,000')}</p></div><div class="text-right"><p class="text-[11px] ${th.muted}">Your Net Share</p><p class="text-sm">${money('৳ 3,12,888')}</p></div></div>
+          </div>
+          ${fab(TG.homeFab, '+')}`;
+      } else if (base === 'feed') {
+        const rows = [
+          ['↑', 'Site grading & bamboo/timber advance', '05 Dec · Al Xayeed', '-৳ 1,85,000', 'Project Cash', 'neg'],
+          ['↓', 'Solar & interior capital (Karim)', '04 Dec · Karim Ahmed', '+৳ 2,50,000', 'Project Cash', 'pos'],
+          ['↓', 'Timber & foundation capital (Tanvir)', '03 Dec · Tanvir Hasan', '+৳ 3,00,000', 'Project Cash', 'pos']
+        ];
+        inner = `
+          ${projectHeader('feed')}
+          <div style="${tgBox(TG.filters)}" class="flex gap-2">
+            ${['This Month', 'Everyone', 'All Types'].map(l => `<div class="flex-1 ${pill} rounded-full flex items-center justify-center text-xs font-semibold">${l} ⌄</div>`).join('')}
+          </div>
+          <div style="${tgBox(TG.totals)}" class="${card} px-3.5 pt-3">
+            <div class="flex gap-3"><div class="flex-1"><p class="text-[11px] ${th.muted}">Money In</p><p class="text-base">${money('৳ 10,00,000', 'pos')}</p></div><div class="flex-1"><p class="text-[11px] ${th.muted}">Money Out</p><p class="text-base">${money('৳ 1,85,000', 'neg')}</p></div></div>
+          </div>
+          <div style="${tgBox(TG.toggle)}" class="${pill} flex p-1 gap-1">
+            <div class="flex-1 rounded-lg flex items-center justify-center text-xs font-bold ${d ? 'bg-violet-500/25 text-violet-300' : 'bg-violet-100 text-violet-700'}">Memo</div>
+            <div class="flex-1 rounded-lg flex items-center justify-center text-xs font-bold ${th.muted}">Cards</div>
+          </div>
+          <div style="${tgBox(TG.entries, 'overflow:hidden;')}" class="${card}">
+            <div class="px-3.5 py-2 flex justify-between text-[10px] font-semibold tracking-wider ${th.subtle} border-b ${line}"><span>ENTRIES</span><span>AMOUNT</span></div>
+            ${rows.map(r => `<div class="px-3.5 py-2.5 flex items-center gap-2.5 border-b ${line}"><div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm ${r[5] === 'neg' ? 'bg-rose-500/15 text-rose-500' : 'bg-violet-500/15 text-violet-500'}">${r[0]}</div><div class="flex-1 min-w-0"><p class="text-xs font-semibold leading-snug">${r[1]}</p><p class="text-[11px] ${th.muted}">${r[2]}</p></div><div class="text-right"><p class="text-xs">${money(r[3], r[5])}</p><p class="text-[10px] ${th.subtle}">${r[4]}</p></div></div>`).join('')}
+          </div>
+          ${fab(TG.chatFab, '💬')}
+          ${record}`;
+      } else if (base === 'summary') {
+        inner = `
+          ${projectHeader('summary')}
+          <div style="${tgBox(TG.cash, 'background:linear-gradient(135deg,#6D2FD9,#9B5BF5); color:#fff;')}" class="p-4 shadow-md">
+            <p class="text-[11px] font-semibold tracking-wider opacity-90">PROJECT CASH</p>
+            <p class="text-3xl font-bold tabular-nums mt-0.5">৳ 8,15,000</p>
+            <div class="mt-2.5 pt-2.5 border-t border-white/25 grid grid-cols-2 gap-y-1.5 text-xs"><div><p class="opacity-80">Revenue</p><p class="font-bold">৳ 0</p></div><div><p class="opacity-80">Expenses</p><p class="font-bold">৳ 1,85,000</p></div><div class="col-span-2"><span class="opacity-80">Profit / Loss </span><span class="font-bold">-৳ 1,85,000</span></div></div>
+          </div>
+          <div style="${tgBox(TG.actions)}" class="flex gap-3">
+            <div class="flex-1 ${pill} rounded-xl flex items-center justify-center text-xs font-semibold">+ Collection Round</div>
+            <div class="flex-1 ${pill} rounded-xl flex items-center justify-center text-xs font-semibold text-violet-500">Share Profit</div>
+          </div>
+          <div style="${tgBox(TG.who)}" class="${card} px-3.5 pt-3">
+            <p class="text-[10px] font-semibold tracking-wider ${th.subtle}">WHO HAS PUT IN WHAT</p>
+            ${[['Al Xayeed (You)', '৳ 4,50,000'], ['Tanvir Hasan', '৳ 3,00,000'], ['Karim Ahmed', '৳ 2,50,000']].map(r => `<div class="flex justify-between py-[7px] text-xs border-b last:border-0 ${line}"><span class="font-medium">${r[0]}</span>${money(r[1])}</div>`).join('')}
+          </div>
+          <div style="${tgBox(TG.round)}" class="${card} px-3.5 pt-3">
+            <div class="flex justify-between items-start"><div><p class="text-[10px] font-semibold tracking-wider text-violet-500">COLLECTION ROUND #1</p><p class="text-sm font-bold">Round 2</p></div><span class="text-[11px] font-semibold text-white rounded-lg px-3 py-1.5" style="background:${brandGradient}">Pay Due</span></div>
+            <div class="h-1.5 rounded-full ${d ? 'bg-slate-700' : 'bg-slate-200'} mt-2"><div class="h-1.5 rounded-full bg-violet-500" style="width:34%"></div></div>
+            <div class="flex justify-between text-[11px] mt-1.5"><span class="${th.muted}">Collected: ৳ 8,000 / ৳ 24,000</span><span class="font-semibold">Your due: ৳ 0</span></div>
+          </div>
+          ${fab(TG.chatFab, '💬')}
+          ${record}`;
+      } else if (base === 'chat') {
+        inner = `
+          <div style="position:absolute; left:0; right:0; top:36px; text-align:center;"><p class="text-sm font-bold leading-tight">Sylhet Eco Cottage</p><p class="text-[11px] ${th.muted}">3 partners</p></div>
+          <div style="position:absolute; left:16px; top:48px;" class="${th.muted} text-xl leading-none">‹</div>
+          <div style="${tgBox(TG.chatEvent)}" class="flex items-center justify-center text-[11px] text-center px-3 ${th.muted}"><span><b class="${th.text}">Al</b> · Land & architectural planning <b class="text-violet-500">৳ 4,50,000</b></span></div>
+          <div style="position:absolute; left:16px; right:16px; top:150px;" class="text-center text-[11px] ${th.muted}"><b class="${th.text}">Tanvir</b> · Timber & foundation capital <b class="text-violet-500">৳ 3,00,000</b></div>
+          <div style="position:absolute; right:16px; top:196px; width:236px;" class="rounded-2xl rounded-br-md px-3.5 py-2.5 text-white text-xs" ><div style="background:${brandGradient}; position:absolute; inset:0; border-radius:16px; border-bottom-right-radius:6px; z-index:0"></div><p class="relative z-[1]">Site grading is done ahead of schedule. Timber delivery starts Monday.</p><p class="relative z-[1] text-[10px] opacity-80 text-right mt-1">11:17 PM ✓✓</p></div>
+          <div style="position:absolute; left:16px; top:282px; width:220px;" class="rounded-2xl rounded-bl-md ${card} px-3 py-2.5"><p class="text-[11px] font-semibold ${th.muted}">Karim</p><div class="h-24 rounded-xl mt-1 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#C7B8F5,#8B6FE0)">🧾</div><p class="text-xs mt-1.5">Receipt for the nails</p></div>
+          <div style="${tgBox(TG.composer)}" class="${card} flex items-center gap-2 px-2.5">
+            <div class="w-10 h-10 rounded-xl ${pill} flex items-center justify-center text-lg">📎</div>
+            <div class="flex-1 h-10 rounded-xl ${pill} flex items-center px-3 text-xs ${th.subtle}">Message partners…</div>
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white text-lg" style="background:${brandGradient}">➤</div>
+          </div>`;
+      } else {
+        inner = `
+          <div style="position:absolute; left:16px; right:16px; top:40px;" class="flex items-center justify-between"><span class="text-xs ${th.muted}">Back</span><span class="text-sm font-bold">Project Details</span><span class="text-xs font-semibold text-violet-500">Edit</span></div>
+          <div style="position:absolute; left:16px; top:84px; width:336px; height:88px; border-radius:20px; overflow:hidden; background:linear-gradient(135deg,#7C3AED,#2E1065);" class="p-4 flex flex-col justify-end"><p class="text-white text-base font-bold">Sylhet Eco Cottage</p><p class="text-white/80 text-[11px]">Shared Business · BDT</p></div>
+          <div style="${tgBox(TG.invite)}" class="${card} p-3.5">
+            <div class="flex justify-between items-center"><span class="text-[10px] font-semibold tracking-wider ${th.subtle}">INVITE PARTNERS</span><span class="text-xs font-bold tracking-wider">CSH-9FA833</span></div>
+            <div class="mt-2.5 h-10 rounded-xl ${pill} flex items-center justify-center text-xs font-semibold">Copy Code</div>
+            <div class="mt-2 h-10 rounded-xl flex items-center justify-center text-xs font-semibold text-white" style="background:${brandGradient}">Invite Email</div>
+          </div>
+          <div style="${tgBox(TG.partners, 'overflow:hidden;')}" class="${card}">
+            <div class="px-3.5 py-2.5 flex justify-between border-b ${line}"><span class="text-[10px] font-semibold tracking-wider ${th.subtle}">PARTNERS (3)</span><span class="text-xs font-semibold text-violet-500">+ Invite</span></div>
+            ${[['Al Xayeed', 'You · Organizer', '৳ 4,50,000', '45%'], ['Tanvir Hasan', 'Partner', '৳ 3,00,000', '30%'], ['Karim Ahmed', 'Partner', '৳ 2,50,000', '25%']].map(r => `<div class="px-3.5 py-2 flex items-center gap-2.5 border-b last:border-0 ${line}"><div class="w-8 h-8 rounded-full text-white text-[11px] font-bold flex items-center justify-center" style="background:${brandGradient}">${r[0][0]}</div><div class="flex-1"><p class="text-xs font-semibold leading-tight">${r[0]}</p><p class="text-[10px] ${th.muted}">${r[1]}</p></div><div class="text-right"><p class="text-xs">${money(r[2])}</p><p class="text-[10px] ${th.muted}">${r[3]} share</p></div></div>`).join('')}
           </div>`;
       }
-      return `
-        <div class="absolute inset-0 ${th.bg}">
-          ${statusBar()}
-          <div class="absolute left-5 right-5 flex items-center justify-between" style="top:38px">
-            <div class="flex items-center gap-2"><span class="${th.muted} text-lg">‹</span><div><p class="text-sm font-bold">Sylhet Eco Cottage</p><p class="text-xs ${th.muted}">3 partners · Organizer</p></div></div>
-            <div class="px-3.5 py-2 rounded-full border ${th.surfaceSoft} text-xs font-semibold text-violet-500">Details ›</div>
-          </div>
-          <div class="absolute rounded-xl border ${th.surfaceSoft} flex" style="left:20px; right:20px; top:96px; height:40px">
-            <div class="flex-1 m-1 rounded-lg ${state.dark ? 'bg-violet-500/20 text-violet-300' : 'bg-violet-100 text-violet-700'} text-xs font-bold flex items-center justify-center">Feed</div>
-            <div class="flex-1 text-xs font-semibold ${th.muted} flex items-center justify-center">Summary</div>
-          </div>
-          <div class="absolute flex gap-2" style="left:20px; right:20px; top:150px">
-            ${['This Month', 'Everyone', 'All Types'].map(l => `<div class="flex-1 text-center text-xs font-semibold py-2 rounded-full border ${th.surfaceSoft}">${l}</div>`).join('')}
-          </div>
-          <div class="absolute rounded-2xl border ${card}" style="left:20px; right:20px; top:198px; height:62px"><div class="p-3 space-y-2">${bar(100)}${bar(150, 'h-3')}</div></div>
-          ${[0, 1, 2].map(i => `<div class="absolute rounded-xl border ${card}" style="left:20px; right:20px; top:${276 + i * 72}px; height:60px"><div class="p-3 space-y-2">${bar(150 - i * 20, 'h-3')}${bar(90)}</div></div>`).join('')}
-          <div class="absolute w-14 h-14 rounded-full text-white flex items-center justify-center shadow-lg" style="right:20px; bottom:106px; background:#7C3AED">💬</div>
-          <div class="absolute rounded-2xl text-white text-sm font-bold flex items-center justify-center" style="left:16px; right:16px; bottom:40px; height:52px; background:${th.brandGrad}">+ Record Money</div>
-        </div>`;
+      return `<div class="absolute inset-0 ${th.bg}">${statusBar()}${inner}</div>`;
     }
 
     function renderTour() {
       const th = t();
       const step = TOUR_STEPS[state.tourStep];
-      const base = step.base || (step.kind === 'done' ? 'project' : 'home');
+      const base = step.base || 'home';
       const cardCls = state.dark ? 'bg-[#1E2536] text-slate-100' : 'bg-white text-slate-900';
       const mutedCls = state.dark ? 'text-slate-400' : 'text-slate-500';
-      const ghost = tourGhost(base, th);
+      const ghost = tourGhost(step.kind === 'done' ? 'feed' : base, th);
+      const sampleChip = `<div class="absolute left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wide text-white/90" style="bottom:12px; background:rgba(255,255,255,.16); pointer-events:none">SAMPLE DATA · nothing here is saved</div>`;
 
       if (step.kind === 'welcome' || step.kind === 'done') {
         const welcome = step.kind === 'welcome';
@@ -508,8 +618,8 @@
               <div class="w-14 h-14 rounded-2xl text-white flex items-center justify-center mx-auto mb-3 shadow-md" style="background:${th.brandGrad}">${welcome ? coshareLogoSvg('w-8 h-8') : '<span class="text-2xl">✓</span>'}</div>
               <h3 class="text-lg font-bold tracking-tight">${welcome ? 'Welcome to CoShare, Al!' : 'You’re all set'}</h3>
               <p class="text-xs ${mutedCls} mt-1.5 leading-relaxed">${welcome
-                ? 'Take a quick tour of the main screens. It takes about a minute.'
-                : 'You can replay this tour any time from <b>Profile &amp; Settings › Take the tour</b>.'}</p>
+                ? 'Take a one-minute tour of the main screens. We’ll use sample data, so nothing in your projects changes.'
+                : 'Replay this tour any time from <b>Profile &amp; Settings › Take the tour</b>.'}</p>
               <div class="mt-4 flex gap-2.5">
                 ${welcome ? `
                   <button onclick="tourGo(${TOUR_STEPS.length - 1})" class="flex-1 py-3 rounded-2xl border ${th.pillBtn} text-sm font-semibold">Maybe later</button>
@@ -520,13 +630,19 @@
                 `}
               </div>
             </div>
+            ${sampleChip}
           </div>`;
       }
 
-      const r = step.rect;
-      const n = TOUR_STEPS.slice(0, state.tourStep + 1).filter(x => x.rect).length;
-      const tipW = 304, tipLeft = 32;
-      const tipPos = step.place === 'above' ? `bottom:${760 - r.y + 14}px;` : `top:${r.y + r.h + 14}px;`;
+      const box = TG[step.el];
+      const pad = Math.min(8, Math.max(4, Math.round(Math.min(box.w, box.h) * 0.12)));
+      const hx = Math.max(3, box.x - pad), hy = Math.max(3, box.y - pad);
+      const hw = Math.min(368 - 3, box.x + box.w + pad) - hx, hh = Math.min(760 - 3, box.y + box.h + pad) - hy;
+      const hr = (box.r || 0) + pad;
+      const n = TOUR_STEPS.slice(0, state.tourStep + 1).filter(x => x.el).length;
+      const tipW = 320, tipLeft = 24;
+      const tipPos = step.place === 'above' ? `bottom:${760 - hy + 12}px;` : `top:${hy + hh + 12}px;`;
+      const arrowX = Math.max(20, Math.min(tipW - 34, Math.round(box.x + box.w / 2 - tipLeft - 7)));
       const arrowPos = step.place === 'above'
         ? `bottom:-7px; border-right:1px solid transparent; border-bottom:1px solid transparent;`
         : `top:-7px; border-left:1px solid transparent; border-top:1px solid transparent;`;
@@ -534,13 +650,13 @@
         <div class="relative h-full overflow-hidden">
           ${ghost}
           <div class="absolute inset-0" style="pointer-events:none">
-            <div class="absolute" style="left:${r.x}px; top:${r.y}px; width:${r.w}px; height:${r.h}px; border-radius:${r.r}px; box-shadow:0 0 0 9999px rgba(8,10,20,.66); outline:2.5px solid #fff; outline-offset:3px;"></div>
+            <div class="absolute" style="left:${hx}px; top:${hy}px; width:${hw}px; height:${hh}px; border-radius:${hr}px; box-shadow:0 0 0 2px #fff, 0 0 0 9999px rgba(8,10,20,.66);"></div>
           </div>
           <div class="absolute rounded-2xl p-4 shadow-2xl ${cardCls}" style="left:${tipLeft}px; width:${tipW}px; ${tipPos}">
-            <div class="absolute w-3.5 h-3.5 rotate-45 ${state.dark ? 'bg-[#1E2536]' : 'bg-white'}" style="left:${step.arrow}px; ${arrowPos}"></div>
+            <div class="absolute w-3.5 h-3.5 rotate-45 ${state.dark ? 'bg-[#1E2536]' : 'bg-white'}" style="left:${arrowX}px; ${arrowPos}"></div>
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold uppercase tracking-wider text-violet-500">Step ${n} of ${TOUR_COUNT}</span>
-              <div class="flex items-center gap-1">${TOUR_STEPS.filter(x => x.rect).map((_, i) => `<span class="h-1.5 rounded-full ${i + 1 === n ? 'w-4 bg-violet-600' : `w-1.5 ${state.dark ? 'bg-slate-600' : 'bg-slate-300'}`}"></span>`).join('')}</div>
+              <div class="flex items-center gap-1">${TOUR_STEPS.filter(x => x.el).map((_, i) => `<span class="h-1.5 rounded-full ${i + 1 === n ? 'w-4 bg-violet-600' : `w-1.5 ${state.dark ? 'bg-slate-600' : 'bg-slate-300'}`}"></span>`).join('')}</div>
             </div>
             <h3 class="text-base font-bold tracking-tight mt-1.5">${step.title}</h3>
             <p class="text-xs ${mutedCls} mt-1 leading-relaxed">${step.body}</p>
@@ -552,6 +668,7 @@
               </div>
             </div>
           </div>
+          ${sampleChip}
         </div>`;
     }
 

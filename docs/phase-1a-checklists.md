@@ -133,6 +133,14 @@ browser (it loads its styling from the internet) and step through it.
   replayable from Profile & Settings, "Take the tour".
 - Remembered on the **server** against the account (for example a `tour_completed_at` on the user), so it
   follows the person across phones and never repeats after a reinstall.
-- Steps (spotlight on one control, short tip, small Back / Next, Skip tour): welcome, the `+` button, a project
-  card, Feed and Summary tabs, Record Money, Chat, Details.
-- Keep the intro slides as they are (short, before sign-in); the tour teaches the real screens after sign-in.
+- **Ten steps** (spotlight on one control, short tip, small Back / Next, Skip tour): the `+` button, a project
+  card, Feed filters, totals with Memo | Cards, Record Money, Project Cash, who has put in what, collection
+  rounds, chat, and Details (invite code and partners). Welcome card first, "You're all set" last.
+- **Sample data, never the user's data:** each step is drawn on built-in sample screens (sample project,
+  entries, partners, chat). A new account with no projects sees a full, realistic screen, not an empty or
+  loading one, and the tour never reads or writes real data.
+- **Highlights are exact:** in the real app the spotlight is measured from the target view's bounds at runtime,
+  so it lines up on every phone size, font size and language.
+- **Intro slides stay** (short, before sign-in, skippable); the tour teaches the screens after sign-in and shows
+  once per account. They are separate on purpose: the slides sell the idea to someone who has no account yet,
+  the tour teaches how to use the app. If it feels too long, the slides can be cut to one screen later.
