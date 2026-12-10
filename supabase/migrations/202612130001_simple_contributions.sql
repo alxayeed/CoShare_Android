@@ -5,9 +5,9 @@
 --   * Project Cash paying a partner back reduces what that partner has put in.
 --   * A partner paying another partner directly is the existing capital_settlement entry.
 --   * Old "owed back" balances are moved into contributions once, as normal audited entries.
---   * Collection rounds count entries tagged to them first (capital_call_id), then fill the
---     oldest unpaid round from everything else the partner has put in. Rounds can be created
---     for an earlier date and already closed, so earlier rounds can be recorded after the fact.
+--   * Collection rounds are always settled oldest-first: everything a partner has put in fills
+--     their oldest unpaid round before any later one. Rounds can be created for an earlier date and
+--     already closed, so earlier rounds can be recorded after the fact.
 
 create or replace function public.internal_insert_ledger_entry(
     p_project_id uuid,
@@ -280,9 +280,9 @@ end;
 $$;
 
 -- ----------------------------------------------------------------------------
--- Round progress: entries tagged to a round count for that round first; everything else a
--- partner has put in (untagged entries, extra from tagged ones, payments between partners)
--- fills the oldest unpaid round. Nothing is stored; it is computed on read.
+-- Round progress: everything a partner has put in (money in, pocket spending, payments between
+-- partners) fills their OLDEST unpaid round first, then the next. A tag on an entry only means it
+-- belongs to the project from that round's start. Nothing is stored; it is computed on read.
 -- ----------------------------------------------------------------------------
 create or replace function public.get_capital_calls(p_project_id uuid)
 returns jsonb
@@ -305,28 +305,16 @@ begin
     with first_call as (
         select min(created_at) as t from public.capital_calls where project_id = p_project_id
     ),
-    live as (
-        select je.id, je.capital_call_id, je.created_at
-        from public.journal_entries je
-        where je.project_id = p_project_id
-          and je.entry_type <> 'reversal'
-          and not exists (select 1 from public.journal_entries r where r.reverses_entry_id = je.id)
-    ),
     pool as (
         select jel.member_id, sum(jel.credit - jel.debit) as p
-        from live
-        join public.journal_entry_lines jel on jel.journal_entry_id = live.id
+        from public.journal_entries je
+        join public.journal_entry_lines jel on jel.journal_entry_id = je.id
         join public.accounts a on a.id = jel.account_id and a.code = '3010'
-        where live.created_at >= (select t from first_call) or live.capital_call_id is not null
+        where je.project_id = p_project_id
+          and je.entry_type <> 'reversal'
+          and (je.created_at >= (select t from first_call) or je.capital_call_id is not null)
+          and not exists (select 1 from public.journal_entries r where r.reverses_entry_id = je.id)
         group by jel.member_id
-    ),
-    tagged as (
-        select jel.member_id, live.capital_call_id as call_id, sum(jel.credit - jel.debit) as t
-        from live
-        join public.journal_entry_lines jel on jel.journal_entry_id = live.id
-        join public.accounts a on a.id = jel.account_id and a.code = '3010'
-        where live.capital_call_id is not null
-        group by jel.member_id, live.capital_call_id
     ),
     rounds as (
         select
@@ -339,41 +327,25 @@ begin
         cross join lateral jsonb_array_elements(cc.member_dues) e
         where cc.project_id = p_project_id
     ),
-    stage1 as (
+    alloc as (
         select
             r.*,
             greatest(coalesce(p.p, 0), 0) as pool_amt,
-            least(r.due, greatest(coalesce(t.t, 0), 0)) as direct
+            coalesce(sum(r.due) over (
+                partition by r.member_id order by r.call_created_at, r.call_id
+                rows between unbounded preceding and 1 preceding
+            ), 0) as prior_due,
+            sum(r.due) over (partition by r.member_id) as total_due
         from rounds r
         left join pool p on p.member_id = r.member_id
-        left join tagged t on t.member_id = r.member_id and t.call_id = r.call_id
-    ),
-    stage2 as (
-        select
-            s.*,
-            s.due - s.direct as need,
-            greatest(s.pool_amt - sum(s.direct) over (partition by s.member_id), 0) as free,
-            coalesce(sum(s.due - s.direct) over (
-                partition by s.member_id order by s.call_created_at, s.call_id
-                rows between unbounded preceding and 1 preceding
-            ), 0) as prior_need
-        from stage1 s
-    ),
-    stage3 as (
-        select
-            s.*,
-            s.direct + least(s.need, greatest(0, s.free - s.prior_need)) as paid
-        from stage2 s
     ),
     computed as (
         select
-            s.*,
-            coalesce(sum(s.due - s.paid) over (
-                partition by s.member_id order by s.call_created_at, s.call_id
-                rows between unbounded preceding and 1 preceding
-            ), 0) as carried_in,
-            greatest(0, s.pool_amt - sum(s.paid) over (partition by s.member_id)) as extra
-        from stage3 s
+            a.*,
+            least(a.due, greatest(0, a.pool_amt - a.prior_due)) as paid,
+            greatest(0, a.prior_due - a.pool_amt) as carried_in,
+            greatest(0, a.pool_amt - a.total_due) as extra
+        from alloc a
     )
     select coalesce(jsonb_agg(
         jsonb_build_object(

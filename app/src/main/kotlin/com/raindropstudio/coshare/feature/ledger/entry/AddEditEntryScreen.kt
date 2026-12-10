@@ -498,7 +498,6 @@ private fun RoundLinkSection(
   uiState: AddEditEntryUiState,
   onAction: (AddEditEntryAction) -> Unit,
 ) {
-  val colors = CoShareTheme.colors
   val openCall = uiState.openCapitalCall ?: return
   CapitalCallLinkCard(
     call = openCall,
@@ -508,41 +507,6 @@ private fun RoundLinkSection(
     linked = uiState.linkOpenCapitalCall,
     onToggle = { onAction(AddEditEntryAction.ToggleLinkCapitalCall(it)) },
   )
-  if (uiState.allRounds.size > 1) {
-    Text(
-      text = stringResource(R.string.add_entry_other_round),
-      style = MaterialTheme.typography.labelMedium,
-      color = colors.textMuted,
-    )
-    Row(
-      modifier = Modifier.horizontalScroll(rememberScrollState()),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      uiState.allRounds.forEachIndexed { index, round ->
-        val chosen = round.id == openCall.id
-        Surface(
-          shape = RoundedCornerShape(50),
-          color = if (chosen) colors.project.primarySoft else colors.surfaceSoft,
-          border = BorderStroke(
-            width = 1.dp,
-            color = if (chosen) colors.project.primaryBorder else colors.surfaceBorder,
-          ),
-          modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .clickable(role = Role.Button) { onAction(AddEditEntryAction.SelectRound(round.id)) },
-        ) {
-          Text(
-            text = "Round ${index + 1} · ${round.title}",
-            style = MaterialTheme.typography.labelMedium,
-            color = if (chosen) colors.project.primaryText else colors.textMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-          )
-        }
-      }
-    }
-  }
 }
 
 @Composable

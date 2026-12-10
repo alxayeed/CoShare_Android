@@ -147,19 +147,6 @@ class AddEditEntryViewModel @AssistedInject constructor(
       is AddEditEntryAction.SelectRepayMode -> {
         _uiState.update { it.copy(selectedRepayMode = action.entryType, activeSheet = null) }
       }
-      is AddEditEntryAction.SelectRound -> {
-        _uiState.update { state ->
-          val ordered = state.allRounds.sortedBy { it.createdAt }
-          val chosen = ordered.firstOrNull { it.id == action.roundId } ?: return@update state
-          state.copy(
-            selectedRoundId = chosen.id,
-            linkOpenCapitalCall = true,
-            openCapitalCall = chosen,
-            openRoundIndex = ordered.indexOf(chosen) + 1,
-            openRoundMyRemainingDue = chosen.members.firstOrNull { it.userId == state.currentUserId }?.remaining,
-          )
-        }
-      }
       is AddEditEntryAction.ToggleLinkCapitalCall -> {
         _uiState.update { it.copy(linkOpenCapitalCall = action.link) }
       }
@@ -237,10 +224,15 @@ class AddEditEntryViewModel @AssistedInject constructor(
         val isOrganizer = details?.isMyRoleOrganizer ?: false
         val canDistribute = isOrganizer || permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
 
+        // Money always settles the oldest round first, so the round named here is the oldest open
+        // one this person still owes something on (or the newest open one when they owe nothing).
         val orderedCalls = calls.sortedBy { it.createdAt }
-        val openCallEntry = orderedCalls.mapIndexedNotNull { idx, call ->
-          if (call.status == CapitalCallStatus.OPEN) call to (idx + 1) else null
-        }.lastOrNull()
+        val openCalls = orderedCalls.filter { it.status == CapitalCallStatus.OPEN }
+        val openCallEntry = (
+          openCalls.firstOrNull { call ->
+            (call.members.firstOrNull { it.userId == userId }?.remaining ?: BigDecimal.ZERO) > BigDecimal.ZERO
+          } ?: openCalls.lastOrNull()
+          )?.let { it to (orderedCalls.indexOf(it) + 1) }
 
         val activeMembers: List<MemberSummary> = summary?.members
           ?.filter { it.status == MembershipStatus.ACTIVE }
@@ -265,12 +257,10 @@ class AddEditEntryViewModel @AssistedInject constructor(
             }.orEmpty()
 
         _uiState.update { state ->
-          val picked = orderedCalls.firstOrNull { it.id == state.selectedRoundId }
-          val openCall: CapitalCall? = picked ?: openCallEntry?.first
-          val openIndex = if (picked != null) orderedCalls.indexOf(picked) + 1 else openCallEntry?.second ?: 1
+          val openCall: CapitalCall? = openCallEntry?.first
+          val openIndex = openCallEntry?.second ?: 1
           val myRemaining = openCall?.members?.firstOrNull { it.userId == userId }?.remaining
           val nextState = state.copy(
-            allRounds = orderedCalls,
             colorHex = details?.colorHex ?: state.colorHex,
             currency = summary?.currency ?: details?.currency ?: state.currency,
             canDistributeProfit = canDistribute,
@@ -344,7 +334,6 @@ class AddEditEntryViewModel @AssistedInject constructor(
           LedgerEntryType.ADVANCE_REPAYMENT
         },
         linkOpenCapitalCall = entry.capitalCallId != null,
-        selectedRoundId = entry.capitalCallId,
         selectedTargetPartnerId = entry.attributedMemberId,
         occurredOn = entry.occurredOn,
         descriptionInput = entry.description,
