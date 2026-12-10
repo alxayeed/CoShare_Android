@@ -31,7 +31,7 @@ Supabase-specific is added.** Last updated: 2026-12-10.
 - Receipt photos (`journal_entries.photo_key`) are kept at full quality forever.
 - Chat photos (`project_messages.photo_key`) older than 30 days are shrunk in place to a 320 px
   thumbnail by `archive-photos`; `photo_archived_at` marks it done. The key never changes.
-- The bucket accepts only jpeg, png and webp, up to 2 MB.
+- The bucket accepts only jpeg, png and webp, up to 10 MB (loose on purpose: builds before 3 could upload full-size photos; tighten to 2 MB once everyone has build 3).
 
 ## Export everything (run this any time, it only reads)
 
