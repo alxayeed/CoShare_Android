@@ -24,6 +24,7 @@ Supabase-specific is added.** Last updated: 2026-12-10.
 | Photo archive job | `functions/archive-photos/` | Only `object_store.ts` is Supabase-specific. Re-implement it with the S3 API. | Low |
 | Realtime chat signal | `supabase_realtime` publication on `project_messages` | WebSocket or Postgres LISTEN/NOTIFY in the backend. The app also refreshes on resume. | Medium |
 | Edge function `api` (Deno) | `functions/api/` | The Rust backend (phase 1B). Routes are listed in `docs/API_ENDPOINTS.md`. | High, but already planned |
+| Monthly schedule (`pg_cron` + `pg_net`) | `supabase/scripts/schedule_photo_archive.sql` | Any scheduler that sends the same POST (Cloudflare Worker cron, GitHub Actions, system cron). Delete the cron job from Supabase. | Low |
 | Bucket size and type limits | migration `202612110001` (`storage.buckets`) | A rule in the new storage or upload endpoint. | Low |
 
 ## Photo rules (kept in the database, so they move with it)
@@ -31,6 +32,7 @@ Supabase-specific is added.** Last updated: 2026-12-10.
 - Receipt photos (`journal_entries.photo_key`) are kept at full quality forever.
 - Chat photos (`project_messages.photo_key`) older than 30 days are shrunk in place to a 320 px
   thumbnail by `archive-photos`; `photo_archived_at` marks it done. The key never changes.
+- Runs automatically on the 1st of each month; every run is recorded in `photo_archive_runs` (checked, shrunk, bytes saved, failures, photos still waiting). Read it with `select * from photo_archive_runs order by started_at desc;`.
 - The bucket accepts only jpeg, png and webp, up to 10 MB (loose on purpose: builds before 3 could upload full-size photos; tighten to 2 MB once everyone has build 3).
 
 ## Export everything (run this any time, it only reads)
