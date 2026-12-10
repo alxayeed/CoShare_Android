@@ -665,6 +665,11 @@ private fun VaultHeroCard(
           tone = MoneyTone.ON_HERO,
           style = CoShareTextStyles.displayAmount,
         )
+        Text(
+          text = stringResource(R.string.summary_pool_hint),
+          style = MaterialTheme.typography.labelMedium,
+          color = Color.White.copy(alpha = 0.78f),
+        )
 
         Spacer(modifier = Modifier.height(14.dp))
         Box(
@@ -675,14 +680,19 @@ private fun VaultHeroCard(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        val vaultMetrics = listOf(
-          Triple(stringResource(R.string.summary_revenue), summary.totalRevenue, false),
-          Triple(stringResource(R.string.summary_expenses), summary.totalExpenses, false),
-          Triple(stringResource(R.string.summary_net_profit), summary.netProfit, true),
-        )
+        // Total spent always shows. Earned / profit only appear once there are sales, so a group
+        // that only shares costs sees one clear number instead of a row of zeros.
+        val hasSales = summary.totalRevenue.signum() != 0
+        val vaultMetrics = buildList {
+          add(Triple(stringResource(R.string.summary_expenses), summary.totalExpenses, false))
+          if (hasSales) {
+            add(Triple(stringResource(R.string.summary_revenue), summary.totalRevenue, false))
+            add(Triple(stringResource(R.string.summary_net_profit), summary.netProfit, true))
+          }
+        }
         CoShareAdaptiveMetricGrid(
           itemCount = vaultMetrics.size,
-          maxColumns = 3,
+          maxColumns = vaultMetrics.size,
           minColumnWidth = 96.dp,
           horizontalSpacing = 10.dp,
           verticalSpacing = 8.dp,
@@ -727,6 +737,12 @@ private fun VaultHeroCard(
             }
           }
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+          text = stringResource(R.string.summary_spent_hint),
+          style = MaterialTheme.typography.labelMedium,
+          color = Color.White.copy(alpha = 0.78f),
+        )
       }
     }
   }
