@@ -82,8 +82,6 @@ import com.raindropstudio.coshare.domain.model.UserPreferences
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.Duration
-import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -299,11 +297,10 @@ class MainActivity : FragmentActivity() {
             val top = navigator.backStack.lastOrNull()
             if (top == null || top == AuthKey) {
               navigator.replaceAll(HomeKey)
-              // A brand-new account gets the guided tour once; anyone can replay it from Settings.
+              // Each account gets the guided tour once after sign-in; anyone can replay it from Settings.
               val account = (authState as AuthState.Authenticated).user
-              val isNewAccount = account.createdAt.isAfter(Instant.now().minus(Duration.ofMinutes(15)))
               val prefsNow = prefsOrNull
-              if (isNewAccount && prefsNow != null && account.id !in prefsNow.completedTourUserIds && pendingDeepLink.isNullOrEmpty()) {
+              if (prefsNow != null && account.id !in prefsNow.completedTourUserIds && pendingDeepLink.isNullOrEmpty()) {
                 navigator.navigate(TourKey)
               }
             }

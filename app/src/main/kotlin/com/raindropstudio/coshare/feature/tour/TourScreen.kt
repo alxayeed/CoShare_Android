@@ -3,6 +3,7 @@ package com.raindropstudio.coshare.feature.tour
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,11 +141,11 @@ private fun TourOverlay(
         origin = it.positionInRoot()
         size = Size(it.size.width.toFloat(), it.size.height.toFloat())
       }
-      // Swallow every touch so the sample screens underneath cannot be used.
+      // Swallow touches the card did not use, so the sample screens underneath cannot be used.
       .pointerInput(Unit) {
         awaitPointerEventScope {
           while (true) {
-            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            awaitPointerEvent(PointerEventPass.Final).changes.forEach { it.consume() }
           }
         }
       },
@@ -188,14 +189,16 @@ private fun TourOverlay(
         onPrimary = onNext,
         secondary = stringResource(R.string.tour_maybe_later),
         onSecondary = onSkip,
+        secondaryOutlined = true,
       )
       isDone -> CenterCard(
         title = stringResource(R.string.tour_done_title),
         body = stringResource(R.string.tour_done_body),
         primary = stringResource(R.string.tour_done_button),
         onPrimary = onNext,
-        secondary = null,
-        onSecondary = {},
+        secondary = stringResource(R.string.tour_back),
+        onSecondary = onBack,
+        secondaryOutlined = false,
       )
       step != null -> {
         val below = hole == null || hole.center.y < size.height / 2f
@@ -291,6 +294,7 @@ private fun CenterCard(
   onPrimary: () -> Unit,
   secondary: String?,
   onSecondary: () -> Unit,
+  secondaryOutlined: Boolean,
 ) {
   val colors = CoShareTheme.colors
   Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -301,20 +305,27 @@ private fun CenterCard(
         .clip(RoundedCornerShape(20.dp))
         .background(colors.card)
         .padding(22.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Text(text = title, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary, fontWeight = FontWeight.Bold)
       Text(text = body, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
-      Spacer(Modifier.height(4.dp))
-      PillButton(text = primary, onClick = onPrimary, modifier = Modifier.fillMaxWidth())
-      if (secondary != null) {
-        Text(
-          text = secondary,
-          style = MaterialTheme.typography.labelLarge,
-          color = colors.textMuted,
-          modifier = Modifier.clickable(onClick = onSecondary).padding(8.dp),
-        )
+      Spacer(Modifier.height(10.dp))
+      Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (secondary != null) {
+          val shape = RoundedCornerShape(50)
+          Box(
+            modifier = Modifier
+              .then(if (secondaryOutlined) Modifier.weight(1f) else Modifier)
+              .clip(shape)
+              .then(if (secondaryOutlined) Modifier.border(1.dp, colors.surfaceBorder, shape) else Modifier)
+              .clickable(onClick = onSecondary)
+              .padding(horizontal = 18.dp, vertical = 11.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(text = secondary, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
+          }
+        }
+        PillButton(text = primary, onClick = onPrimary, modifier = Modifier.weight(1f))
       }
     }
   }
