@@ -417,7 +417,7 @@ private fun BubbleMessageRow(
 ) {
   val colors = CoShareTheme.colors
   val hasReceipts = item.isMine &&
-    (item.deliveryStatus == ChatDeliveryStatus.DELIVERED || item.deliveryStatus == ChatDeliveryStatus.SEEN)
+    item.deliveryStatus in setOf(ChatDeliveryStatus.SENT, ChatDeliveryStatus.DELIVERED, ChatDeliveryStatus.SEEN)
 
   if (item.isMine) {
     Column(
@@ -706,6 +706,7 @@ private fun DeliveryCaption(
         text = stringResource(R.string.chat_status_sent),
         style = MaterialTheme.typography.labelSmall,
         color = colors.textSubtle,
+        modifier = tap,
       )
     }
   }
