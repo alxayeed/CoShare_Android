@@ -271,8 +271,6 @@
 
     <!-- Summary Hub (Screen 5) -->
     <string name="summary_vault_label">PROJECT CASH</string>
-    <string name="summary_pool_hint">Cash in the shared pool right now</string>
-    <string name="summary_spent_hint">Total spent includes what partners paid from their own pockets, so it can grow even when the pool is empty.</string>
     <string name="summary_vault_deficit_badge">Cash below zero</string>
     <string name="summary_revenue">Earned from sales</string>
     <string name="summary_expenses">Total spent</string>

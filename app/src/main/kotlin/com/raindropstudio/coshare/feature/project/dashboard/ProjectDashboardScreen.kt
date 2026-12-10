@@ -665,11 +665,6 @@ private fun VaultHeroCard(
           tone = MoneyTone.ON_HERO,
           style = CoShareTextStyles.displayAmount,
         )
-        Text(
-          text = stringResource(R.string.summary_pool_hint),
-          style = MaterialTheme.typography.labelMedium,
-          color = Color.White.copy(alpha = 0.78f),
-        )
 
         Spacer(modifier = Modifier.height(14.dp))
         Box(
@@ -737,12 +732,6 @@ private fun VaultHeroCard(
             }
           }
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-          text = stringResource(R.string.summary_spent_hint),
-          style = MaterialTheme.typography.labelMedium,
-          color = Color.White.copy(alpha = 0.78f),
-        )
       }
     }
   }
