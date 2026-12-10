@@ -533,7 +533,12 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         entry.createdBy == filter.memberUserId ||
         entry.attributedMemberId == filter.memberUserId
       val matchesType = filter.entryType == null || entry.entryType == filter.entryType
-      val matchesVoid = filter.includeVoided || (!entry.isVoided && entry.entryType != LedgerEntryType.REVERSAL)
+      val matchesVoid = filter.includeVoided || (
+        !entry.isVoided &&
+          entry.entryType != LedgerEntryType.REVERSAL &&
+          // automatic bookkeeping move (pocket spending counted as contribution); kept in the audit trail only
+          entry.entryType != LedgerEntryType.ADVANCE_TO_CAPITAL
+        )
       afterFrom && beforeTo && matchesMember && matchesType && matchesVoid
     }
   }

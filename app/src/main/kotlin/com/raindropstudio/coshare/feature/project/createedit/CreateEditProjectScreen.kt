@@ -441,6 +441,16 @@ private fun CreateEditFormBody(
           },
         )
 
+        CoShareTextField(
+          label = stringResource(R.string.create_project_partner_count_label),
+          value = uiState.partnerCountInput,
+          onValueChange = { onAction(CreateEditProjectAction.UpdatePartnerCount(it)) },
+          placeholder = stringResource(R.string.create_project_partner_count_placeholder),
+          errorText = uiState.partnerCountError?.asString(),
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          modifier = Modifier.fillMaxWidth(),
+        )
+
         val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
           val stackInputs = maxWidth < (300.dp * fontScale)

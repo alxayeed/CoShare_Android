@@ -87,6 +87,7 @@ data class ProjectRowDto(
   @Serializable(with = NullableDecimalStringSerializer::class)
   @SerialName("target_capital") val targetCapital: String? = null,
   @SerialName("target_end_date") val targetEndDate: String? = null,
+  @SerialName("partner_count") val partnerCount: Int? = null,
   @SerialName("invite_code") val inviteCode: String = "",
   val status: String = "active",
   @SerialName("created_by") val createdBy: String = "",
@@ -102,6 +103,7 @@ data class CreateProjectRequest(
   @SerialName("cover_photo_key") val coverPhotoKey: String? = null,
   @SerialName("target_capital") val targetCapital: String? = null,
   @SerialName("target_end_date") val targetEndDate: String? = null,
+  @SerialName("partner_count") val partnerCount: Int? = null,
 )
 
 @Serializable
@@ -118,6 +120,7 @@ data class UpdateProjectRequest(
   @SerialName("cover_photo_key") val coverPhotoKey: String? = null,
   @SerialName("target_capital") val targetCapital: String? = null,
   @SerialName("target_end_date") val targetEndDate: String? = null,
+  @SerialName("partner_count") val partnerCount: Int? = null,
 )
 
 @Serializable

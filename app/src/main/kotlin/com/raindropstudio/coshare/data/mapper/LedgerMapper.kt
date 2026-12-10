@@ -107,6 +107,7 @@ fun CapitalCallMemberDueDto.toDomain(): CapitalCallMemberDue = CapitalCallMember
   carriedIn = MoneyFormatter.parseOrZero(carriedIn),
   toPayNow = toPayNow?.let { MoneyFormatter.parseOrZero(it) } ?: MoneyFormatter.parseOrZero(remaining),
   extra = MoneyFormatter.parseOrZero(extra),
+  isPlaceholder = isPlaceholder,
 )
 
 fun CapitalCallDto.toDomain(): CapitalCall = CapitalCall(

@@ -124,6 +124,7 @@ class ProjectRepositoryImpl @Inject constructor(
           coverPhotoKey = input.coverPhotoKey,
           targetCapital = input.targetCapital?.toPlainString(),
           targetEndDate = input.targetEndDate?.toString(),
+          partnerCount = input.partnerCount,
         ),
       )
       created.toDomain()
@@ -144,6 +145,7 @@ class ProjectRepositoryImpl @Inject constructor(
           coverPhotoKey = input.coverPhotoKey,
           targetCapital = input.targetCapital?.toPlainString(),
           targetEndDate = input.targetEndDate?.toString(),
+          partnerCount = input.partnerCount,
         ),
       )
       Unit

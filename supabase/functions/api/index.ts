@@ -420,8 +420,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         cover_photo_key?: string;
         target_capital?: number | string;
         target_end_date?: string;
+        partner_count?: number;
       }>(req);
-      const created = await callRpc(client, "create_project", {
+      const created = await callRpc<{ id: string }>(client, "create_project", {
         p_name: body.name ?? "",
         p_description: body.description ?? null,
         p_project_type: body.project_type ?? "shared_business",
@@ -431,6 +432,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         p_target_capital: body.target_capital ?? null,
         p_target_end_date: body.target_end_date ?? null,
       });
+      if (body.partner_count != null) {
+        await callRpc(client, "update_project", { p_project_id: created.id, p_partner_count: body.partner_count });
+      }
       return json(created, 201);
     }
 
@@ -460,6 +464,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           cover_photo_key?: string;
           target_capital?: number | string;
           target_end_date?: string;
+          partner_count?: number;
         }>(req);
         return json(
           await callRpc(client, "update_project", {
@@ -470,6 +475,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             p_cover_photo_key: body.cover_photo_key ?? null,
             p_target_capital: body.target_capital ?? null,
             p_target_end_date: body.target_end_date ?? null,
+            p_partner_count: body.partner_count ?? null,
           }),
         );
       }

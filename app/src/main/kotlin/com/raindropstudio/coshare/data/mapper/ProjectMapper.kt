@@ -195,6 +195,7 @@ fun ProjectRowDto.toEditableDomain(): ProjectEditable =
     } else {
       ProjectStatus.ACTIVE
     },
+    partnerCount = partnerCount,
   )
 
 fun CreateProjectResponseDto.toDomain(): CreatedProjectResult =

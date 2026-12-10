@@ -19,6 +19,8 @@ data class CreateEditProjectUiState(
   val targetCapitalInput: String = "",
   val targetCapitalError: UiText? = null,
   val targetEndDate: LocalDate? = null,
+  val partnerCountInput: String = "",
+  val partnerCountError: UiText? = null,
   val showCurrencyPicker: Boolean = false,
   val showDatePicker: Boolean = false,
   val showCustomColorDialog: Boolean = false,
@@ -36,6 +38,7 @@ sealed interface CreateEditProjectAction {
   data object DismissCurrencyPicker : CreateEditProjectAction
   data class SelectCurrency(val currency: String) : CreateEditProjectAction
   data class UpdateTargetCapital(val value: String) : CreateEditProjectAction
+  data class UpdatePartnerCount(val value: String) : CreateEditProjectAction
   data object OpenDatePicker : CreateEditProjectAction
   data object DismissDatePicker : CreateEditProjectAction
   data class SelectTargetEndDate(val date: LocalDate) : CreateEditProjectAction

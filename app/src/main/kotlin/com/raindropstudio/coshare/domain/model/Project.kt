@@ -95,6 +95,7 @@ data class ProjectEditable(
   val targetCapital: BigDecimal?,
   val targetEndDate: LocalDate?,
   val status: ProjectStatus,
+  val partnerCount: Int? = null,
 )
 
 data class CreateProjectInput(
@@ -106,6 +107,7 @@ data class CreateProjectInput(
   val coverPhotoKey: String? = null,
   val targetCapital: BigDecimal? = null,
   val targetEndDate: LocalDate? = null,
+  val partnerCount: Int? = null,
 )
 
 data class UpdateProjectInput(
@@ -115,6 +117,7 @@ data class UpdateProjectInput(
   val coverPhotoKey: String? = null,
   val targetCapital: BigDecimal? = null,
   val targetEndDate: LocalDate? = null,
+  val partnerCount: Int? = null,
 )
 
 data class CreatedProjectResult(

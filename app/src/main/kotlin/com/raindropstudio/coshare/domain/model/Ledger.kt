@@ -133,6 +133,8 @@ data class CapitalCallMemberDue(
   val toPayNow: BigDecimal = remaining,
   /** Credit left after all rounds are covered; applied automatically to the next round. */
   val extra: BigDecimal = BigDecimal.ZERO,
+  /** A partner seat nobody has taken yet; shown as "Partner #n". */
+  val isPlaceholder: Boolean = false,
 )
 
 data class CapitalCall(

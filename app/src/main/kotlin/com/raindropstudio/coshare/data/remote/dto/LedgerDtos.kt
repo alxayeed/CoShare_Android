@@ -70,6 +70,7 @@ data class CapitalCallMemberDueDto(
   @SerialName("to_pay_now") val toPayNow: String? = null,
   @Serializable(with = DecimalStringSerializer::class)
   val extra: String = "0",
+  @SerialName("is_placeholder") val isPlaceholder: Boolean = false,
 )
 
 @Serializable

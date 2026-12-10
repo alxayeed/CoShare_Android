@@ -78,6 +78,7 @@ class CreateEditProjectViewModelTest {
     vm.init(null)
     vm.onAction(CreateEditProjectAction.UpdateName("Bogra Agro Batch 01"))
     vm.onAction(CreateEditProjectAction.UpdateTargetCapital("100000"))
+    vm.onAction(CreateEditProjectAction.UpdatePartnerCount("3"))
     vm.onAction(CreateEditProjectAction.SelectPresetColor("#4F46E5"))
     vm.onAction(CreateEditProjectAction.SelectTargetEndDate(LocalDate.of(2027, 4, 30)))
     vm.onAction(CreateEditProjectAction.Submit)

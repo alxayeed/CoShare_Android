@@ -79,6 +79,9 @@ class CreateEditProjectViewModel @Inject constructor(
       is CreateEditProjectAction.UpdateTargetCapital -> {
         _uiState.update { it.copy(targetCapitalInput = action.value, targetCapitalError = null) }
       }
+      is CreateEditProjectAction.UpdatePartnerCount -> {
+        _uiState.update { it.copy(partnerCountInput = action.value.filter(Char::isDigit).take(3), partnerCountError = null) }
+      }
       CreateEditProjectAction.OpenDatePicker -> {
         _uiState.update { it.copy(showDatePicker = true) }
       }
@@ -155,6 +158,7 @@ class CreateEditProjectViewModel @Inject constructor(
               existingCoverPhotoKey = editable.coverPhotoKey,
               targetCapitalInput = editable.targetCapital?.stripTrailingZeros()?.toPlainString().orEmpty(),
               targetEndDate = editable.targetEndDate,
+              partnerCountInput = editable.partnerCount?.toString().orEmpty(),
             )
           }
           val key = editable.coverPhotoKey
@@ -196,6 +200,14 @@ class CreateEditProjectViewModel @Inject constructor(
       parsed
     }
 
+    val partners: Int? = state.partnerCountInput.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+    if (partners == null || partners < 1) {
+      _uiState.update {
+        it.copy(partnerCountError = UiText.StringResource(R.string.create_project_partner_count_error))
+      }
+      return
+    }
+
     val bytesToUpload = pendingCoverBytes
     viewModelScope.launch {
       _uiState.update { it.copy(isSaving = true) }
@@ -207,6 +219,7 @@ class CreateEditProjectViewModel @Inject constructor(
           colorHex = state.colorHex,
           targetCapital = parsedCapital,
           targetEndDate = state.targetEndDate,
+          partnerCount = partners,
           pendingBytes = bytesToUpload,
         )
       } else {
@@ -218,6 +231,7 @@ class CreateEditProjectViewModel @Inject constructor(
           colorHex = state.colorHex,
           targetCapital = parsedCapital,
           targetEndDate = state.targetEndDate,
+          partnerCount = partners,
           pendingBytes = bytesToUpload,
         )
       }
@@ -231,6 +245,7 @@ class CreateEditProjectViewModel @Inject constructor(
     colorHex: String,
     targetCapital: BigDecimal?,
     targetEndDate: LocalDate?,
+    partnerCount: Int,
     pendingBytes: ByteArray?,
   ) {
     val createResult = projectRepository.createProject(
@@ -241,6 +256,7 @@ class CreateEditProjectViewModel @Inject constructor(
         colorHex = colorHex,
         targetCapital = targetCapital,
         targetEndDate = targetEndDate,
+        partnerCount = partnerCount,
       ),
     )
 
@@ -276,6 +292,7 @@ class CreateEditProjectViewModel @Inject constructor(
     colorHex: String,
     targetCapital: BigDecimal?,
     targetEndDate: LocalDate?,
+    partnerCount: Int,
     pendingBytes: ByteArray?,
   ) {
     var uploadedKey: String? = null
@@ -299,6 +316,7 @@ class CreateEditProjectViewModel @Inject constructor(
         coverPhotoKey = uploadedKey,
         targetCapital = targetCapital,
         targetEndDate = targetEndDate,
+        partnerCount = partnerCount,
       ),
     )
     when (updateRes) {

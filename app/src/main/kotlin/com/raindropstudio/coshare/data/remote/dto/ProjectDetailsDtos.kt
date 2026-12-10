@@ -56,6 +56,7 @@ data class ProjectDetailsDto(
   @Serializable(with = NullableDecimalStringSerializer::class)
   @SerialName("target_capital") val targetCapital: String? = null,
   @SerialName("target_end_date") val targetEndDate: String? = null,
+  @SerialName("partner_count") val partnerCount: Int? = null,
   @SerialName("invite_code") val inviteCode: String = "",
   @SerialName("invite_code_expires_at") val inviteCodeExpiresAt: String? = null,
   val status: String = "active",

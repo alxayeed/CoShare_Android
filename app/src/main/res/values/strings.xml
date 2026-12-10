@@ -163,6 +163,9 @@
     <string name="create_project_currency_picker_title">Project Currency</string>
     <string name="create_project_financial_plan_title">Financial Plan (Optional)</string>
     <string name="create_project_pro_rata_badge">Pro-rata split</string>
+    <string name="create_project_partner_count_label">Number of partners (everyone, even if not joined yet)</string>
+    <string name="create_project_partner_count_placeholder">e.g. 5</string>
+    <string name="create_project_partner_count_error">Enter how many partners there are (at least 1).</string>
     <string name="create_project_target_capital_label">Target Capital</string>
     <string name="create_project_target_capital_placeholder">0</string>
     <string name="create_project_target_capital_error">Enter a valid positive amount.</string>
