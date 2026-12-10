@@ -295,7 +295,7 @@
     <string name="round_details_paid_so_far">paid %1$s so far</string>
     <string name="round_details_extra">%1$s extra, counts toward the next round</string>
     <string name="round_details_got_back">Got extra back from a partner</string>
-    <string name="summary_you_paid">You've paid ✓</string>
+    <string name="summary_you_paid">You paid ✓</string>
     <string name="summary_round_total_format">To collect %1$s · collected %2$s</string>
     <string name="summary_pay_due">Pay Due</string>
     <string name="summary_round_each_paid_format">%1$s each · %2$d of %3$d paid</string>
