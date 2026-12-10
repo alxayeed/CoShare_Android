@@ -57,6 +57,7 @@ import coil3.compose.AsyncImage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -771,8 +772,7 @@ private fun ChatComposerBar(
         Surface(
           onClick = { onAction(ChatAction.OpenAttachSheet(true)) },
           shape = RoundedCornerShape(12.dp),
-          color = colors.card,
-          border = BorderStroke(1.dp, colors.surfaceBorder),
+          color = colors.surfaceSoft,
           modifier = Modifier.size(40.dp),
         ) {
           Box(contentAlignment = Alignment.Center) {
@@ -824,9 +824,8 @@ private fun ChatComposerBar(
           modifier = Modifier
             .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(
-              if (canSubmit) colors.project.buttonGradient else SolidColor(colors.surfaceSoft),
-            )
+            .background(colors.project.buttonGradient)
+            .alpha(if (canSubmit) 1f else 0.45f)
             .clickable(enabled = canSubmit, role = Role.Button) {
               onAction(ChatAction.SendMessage)
             },
@@ -835,7 +834,7 @@ private fun ChatComposerBar(
           Icon(
             painter = painterResource(R.drawable.ic_send),
             contentDescription = stringResource(R.string.chat_send_button),
-            tint = if (canSubmit) Color.White else colors.textSubtle,
+            tint = Color.White,
             modifier = Modifier.size(20.dp),
           )
         }

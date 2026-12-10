@@ -442,12 +442,14 @@
       record:     { x: 16,  y: 668, w: 336, h: 52,  r: 16 },
       cash:       { x: 16,  y: 136, w: 336, h: 148, r: 24 },
       actions:    { x: 16,  y: 296, w: 336, h: 38,  r: 12 },
-      who:        { x: 16,  y: 346, w: 336, h: 132, r: 16 },
-      round:      { x: 16,  y: 490, w: 336, h: 96,  r: 16 },
+      goal:       { x: 16,  y: 346, w: 336, h: 74,  r: 16 },
+      round:      { x: 16,  y: 432, w: 336, h: 96,  r: 16 },
+      who:        { x: 16,  y: 540, w: 336, h: 122, r: 16 },
       chatEvent:  { x: 16,  y: 100, w: 336, h: 40,  r: 12 },
       composer:   { x: 8,   y: 672, w: 352, h: 56,  r: 16 },
-      invite:     { x: 16,  y: 184, w: 336, h: 130, r: 16 },
-      partners:   { x: 16,  y: 326, w: 336, h: 184, r: 16 }
+      cover:      { x: 16,  y: 84,  w: 336, h: 136, r: 20 },
+      invite:     { x: 16,  y: 232, w: 336, h: 130, r: 16 },
+      partners:   { x: 16,  y: 374, w: 336, h: 184, r: 16 }
     };
 
     const TOUR_STEPS = [
@@ -464,10 +466,10 @@
         body: 'Add money in or out in plain words. A receipt photo is optional.' },
       { base: 'summary', el: 'cash', place: 'below', title: 'Project Cash at a glance',
         body: 'How much cash the project holds, plus revenue, expenses and profit or loss.' },
-      { base: 'summary', el: 'who', place: 'above', title: 'Who has put in what',
-        body: 'Every partner’s total contribution, always up to date.' },
       { base: 'summary', el: 'round', place: 'above', title: 'Collection rounds',
         body: 'Ask everyone to add money. Tap a round to see what each partner still owes.' },
+      { base: 'summary', el: 'who', place: 'above', title: 'Who has put in what',
+        body: 'Every partner’s total contribution, always up to date.' },
       { base: 'chat', el: 'composer', place: 'above', title: 'Chat with partners',
         body: 'New entries show up in the chat. Send messages and photos right next to the numbers.' },
       { base: 'details', el: 'invite', place: 'below', title: 'Partners and invites',
@@ -558,14 +560,19 @@
             <div class="flex-1 ${pill} rounded-xl flex items-center justify-center text-xs font-semibold">+ Collection Round</div>
             <div class="flex-1 ${pill} rounded-xl flex items-center justify-center text-xs font-semibold text-violet-500">Share Profit</div>
           </div>
-          <div style="${tgBox(TG.who)}" class="${card} px-3.5 pt-3">
-            <p class="text-[10px] font-semibold tracking-wider ${th.subtle}">WHO HAS PUT IN WHAT</p>
-            ${[['Al Xayeed (You)', '৳ 4,50,000'], ['Tanvir Hasan', '৳ 3,00,000'], ['Karim Ahmed', '৳ 2,50,000']].map(r => `<div class="flex justify-between py-[7px] text-xs border-b last:border-0 ${line}"><span class="font-medium">${r[0]}</span>${money(r[1])}</div>`).join('')}
+          <div style="${tgBox(TG.goal)}" class="${card} px-3.5 pt-3">
+            <div class="flex justify-between"><span class="text-[10px] font-semibold tracking-wider ${th.subtle}">CAPITAL GOAL PROGRESS</span><span class="text-xs font-bold text-violet-500">66.7%</span></div>
+            <div class="h-1.5 rounded-full ${d ? 'bg-slate-700' : 'bg-slate-200'} mt-2"><div class="h-1.5 rounded-full bg-violet-500" style="width:66.7%"></div></div>
+            <p class="text-[11px] ${th.muted} mt-1.5">Raised: ৳ 10,00,000 / ৳ 15,00,000</p>
           </div>
           <div style="${tgBox(TG.round)}" class="${card} px-3.5 pt-3">
             <div class="flex justify-between items-start"><div><p class="text-[10px] font-semibold tracking-wider text-violet-500">COLLECTION ROUND #1</p><p class="text-sm font-bold">Round 2</p></div><span class="text-[11px] font-semibold text-white rounded-lg px-3 py-1.5" style="background:${brandGradient}">Pay Due</span></div>
             <div class="h-1.5 rounded-full ${d ? 'bg-slate-700' : 'bg-slate-200'} mt-2"><div class="h-1.5 rounded-full bg-violet-500" style="width:34%"></div></div>
             <div class="flex justify-between text-[11px] mt-1.5"><span class="${th.muted}">Collected: ৳ 8,000 / ৳ 24,000</span><span class="font-semibold">Your due: ৳ 0</span></div>
+          </div>
+          <div style="${tgBox(TG.who)}" class="${card} px-3.5 pt-3">
+            <p class="text-[10px] font-semibold tracking-wider ${th.subtle}">WHO HAS PUT IN WHAT</p>
+            ${[['Al Xayeed (You)', '৳ 4,50,000'], ['Tanvir Hasan', '৳ 3,00,000'], ['Karim Ahmed', '৳ 2,50,000']].map(r => `<div class="flex justify-between py-[7px] text-xs border-b last:border-0 ${line}"><span class="font-medium">${r[0]}</span>${money(r[1])}</div>`).join('')}
           </div>
           ${fab(TG.chatFab, '💬')}
           ${record}`;
@@ -573,10 +580,11 @@
         inner = `
           <div style="position:absolute; left:0; right:0; top:36px; text-align:center;"><p class="text-sm font-bold leading-tight">Sylhet Eco Cottage</p><p class="text-[11px] ${th.muted}">3 partners</p></div>
           <div style="position:absolute; left:16px; top:48px;" class="${th.muted} text-xl leading-none">‹</div>
-          <div style="${tgBox(TG.chatEvent)}" class="flex items-center justify-center text-[11px] text-center px-3 ${th.muted}"><span><b class="${th.text}">Al</b> · Land & architectural planning <b class="text-violet-500">৳ 4,50,000</b></span></div>
-          <div style="position:absolute; left:16px; right:16px; top:150px;" class="text-center text-[11px] ${th.muted}"><b class="${th.text}">Tanvir</b> · Timber & foundation capital <b class="text-violet-500">৳ 3,00,000</b></div>
+          <div style="${tgBox(TG.chatEvent)}" class="flex items-center justify-center text-[11px] text-center px-3 ${th.muted}"><span><b class="${th.text}">Al</b> · Land & architectural planning <b class="text-violet-500">৳ 4,50,000</b> <span class="${th.subtle}">· 1:23 AM</span></span></div>
+          <div style="position:absolute; left:16px; right:16px; top:150px;" class="text-center text-[11px] ${th.muted}"><b class="${th.text}">Tanvir</b> · Timber & foundation capital <b class="text-violet-500">৳ 3,00,000</b> <span class="${th.subtle}">· 1:23 AM</span></div>
           <div style="position:absolute; right:16px; top:196px; width:236px;" class="rounded-2xl rounded-br-md px-3.5 py-2.5 text-white text-xs" ><div style="background:${brandGradient}; position:absolute; inset:0; border-radius:16px; border-bottom-right-radius:6px; z-index:0"></div><p class="relative z-[1]">Site grading is done ahead of schedule. Timber delivery starts Monday.</p><p class="relative z-[1] text-[10px] opacity-80 text-right mt-1">11:17 PM ✓✓</p></div>
-          <div style="position:absolute; left:16px; top:282px; width:220px;" class="rounded-2xl rounded-bl-md ${card} px-3 py-2.5"><p class="text-[11px] font-semibold ${th.muted}">Karim</p><div class="h-24 rounded-xl mt-1 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#C7B8F5,#8B6FE0)">🧾</div><p class="text-xs mt-1.5">Receipt for the nails</p></div>
+          <div style="position:absolute; right:18px; top:262px;" class="text-[11px] font-semibold ${th.subtle}">Delivered</div>
+          <div style="position:absolute; left:16px; top:292px; width:220px;" class="rounded-2xl rounded-bl-md ${card} px-3 py-2.5"><p class="text-[11px] font-semibold text-violet-500">Karim</p><div class="h-24 rounded-xl mt-1 flex items-center justify-center text-3xl" style="background:linear-gradient(135deg,#C7B8F5,#8B6FE0)">🧾</div><p class="text-xs mt-1.5">Receipt for the nails</p></div>
           <div style="${tgBox(TG.composer)}" class="${card} flex items-center gap-2 px-2.5">
             <div class="w-10 h-10 rounded-xl ${pill} flex items-center justify-center text-lg">📎</div>
             <div class="flex-1 h-10 rounded-xl ${pill} flex items-center px-3 text-xs ${th.subtle}">Message partners…</div>
@@ -585,7 +593,11 @@
       } else {
         inner = `
           <div style="position:absolute; left:16px; right:16px; top:40px;" class="flex items-center justify-between"><span class="text-xs ${th.muted}">Back</span><span class="text-sm font-bold">Project Details</span><span class="text-xs font-semibold text-violet-500">Edit</span></div>
-          <div style="position:absolute; left:16px; top:84px; width:336px; height:88px; border-radius:20px; overflow:hidden; background:linear-gradient(135deg,#7C3AED,#2E1065);" class="p-4 flex flex-col justify-end"><p class="text-white text-base font-bold">Sylhet Eco Cottage</p><p class="text-white/80 text-[11px]">Shared Business · BDT</p></div>
+          <div style="${tgBox(TG.cover, 'overflow:hidden;')}" class="${card}">
+            <div class="h-[60px] px-4 flex items-end pb-2 justify-between" style="background:linear-gradient(135deg,#7C3AED,#2E1065)"><div><p class="text-white text-sm font-bold leading-tight">Sylhet Eco Cottage</p><p class="text-white/80 text-[10px]">Shared Business · BDT</p></div><span class="text-[10px] font-semibold text-white bg-white/20 rounded-full px-2 py-0.5">Active</span></div>
+            <p class="px-4 pt-2 text-[11px] ${th.muted} leading-snug">Boutique hillside A-frame eco stay near Sreemangal tea gardens.</p>
+            <div class="px-4 pt-1.5 flex gap-6 text-[11px]"><div><span class="${th.muted}">Target Capital</span><p class="font-bold">৳ 15,00,000</p></div><div><span class="${th.muted}">Target End</span><p class="font-bold">15 Jan 2028</p></div></div>
+          </div>
           <div style="${tgBox(TG.invite)}" class="${card} p-3.5">
             <div class="flex justify-between items-center"><span class="text-[10px] font-semibold tracking-wider ${th.subtle}">INVITE PARTNERS</span><span class="text-xs font-bold tracking-wider">CSH-9FA833</span></div>
             <div class="mt-2.5 h-10 rounded-xl ${pill} flex items-center justify-center text-xs font-semibold">Copy Code</div>
