@@ -169,6 +169,21 @@ fun ProjectDashboardScreen(
             modifier = Modifier.size(22.dp),
           )
         }
+        if (uiState.unreadMentionCount > 0) {
+          Text(
+            text = "@",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.project.primaryText,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+              .align(Alignment.TopStart)
+              .offset(x = (-4).dp, y = (-2).dp)
+              .clip(CircleShape)
+              .background(colors.project.primarySoft)
+              .border(2.dp, colors.canvas, CircleShape)
+              .padding(horizontal = 6.dp, vertical = 2.dp),
+          )
+        }
         if (uiState.unreadChatCount > 0) {
           Text(
             text = if (uiState.unreadChatCount > 99) "99+" else uiState.unreadChatCount.toString(),

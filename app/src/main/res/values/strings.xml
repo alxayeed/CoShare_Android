@@ -557,6 +557,11 @@
     <string name="chat_date_today">Today, %1$s</string>
     <string name="chat_date_yesterday">Yesterday, %1$s</string>
     <string name="chat_send_failed">Could not send message. Tap the message to retry.</string>
+    <string name="chat_mention_all_title">All</string>
+    <string name="chat_mention_all_sub">Notify all %1$d partners</string>
+    <string name="chat_mention_you_pill">\@ you</string>
+    <string name="chat_jump_to_mention">Jump to unread mention</string>
+    <string name="dashboard_unread_mention_cd">Unread mention in chat</string>
 
     <!-- Notifications -->
     <string name="notif_channel_name">CoShare Updates</string>

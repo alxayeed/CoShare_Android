@@ -11,6 +11,25 @@ data class ChatReferencedEntryUi(
   val isPositive: Boolean,
 )
 
+sealed interface ChatMentionSuggestionUi {
+  val stableKey: String
+
+  data class All(
+    val partnerCount: Int,
+  ) : ChatMentionSuggestionUi {
+    override val stableKey: String = "mention:all"
+  }
+
+  data class Member(
+    val userId: String,
+    val fullName: String,
+    val avatarUrl: String?,
+    val roleName: String,
+  ) : ChatMentionSuggestionUi {
+    override val stableKey: String = "mention:$userId"
+  }
+}
+
 sealed interface ChatTimelineItem {
   val stableKey: String
 
@@ -52,6 +71,11 @@ sealed interface ChatTimelineItem {
     val referencedEntry: ChatReferencedEntryUi?,
     val photoKey: String? = null,
     val localPhotoPath: String? = null,
+    val mentionsMe: Boolean = false,
+    val isUnreadMentionForMe: Boolean = false,
+    val mentionHighlightNames: List<String> = emptyList(),
+    val mentionsAll: Boolean = false,
+    val myFullName: String? = null,
   ) : ChatTimelineItem
 }
 
@@ -63,6 +87,11 @@ data class ChatTabUiState(
   val currency: String = "BDT",
   val items: List<ChatTimelineItem> = emptyList(),
   val composerText: String = "",
+  val composerCursorPosition: Int = 0,
+  val composerEditNonce: Int = 0,
+  val mentionSuggestions: List<ChatMentionSuggestionUi> = emptyList(),
+  val mentionHighlightNames: List<String> = emptyList(),
+  val unreadMentionMessageIds: List<String> = emptyList(),
   val selectedAttachment: ChatReferencedEntryUi? = null,
   val recentEntries: List<ChatReferencedEntryUi> = emptyList(),
   val showAttachSheet: Boolean = false,
@@ -79,7 +108,8 @@ sealed interface ChatAction {
   data object Refresh : ChatAction
   data object ScreenResumed : ChatAction
   data object MarkVisibleRead : ChatAction
-  data class UpdateComposer(val text: String) : ChatAction
+  data class UpdateComposer(val text: String, val cursorPosition: Int = text.length) : ChatAction
+  data class SelectMention(val suggestion: ChatMentionSuggestionUi) : ChatAction
   data object SendMessage : ChatAction
   data class RetryFailedMessage(val messageId: String) : ChatAction
   data class OpenAttachSheet(val show: Boolean) : ChatAction

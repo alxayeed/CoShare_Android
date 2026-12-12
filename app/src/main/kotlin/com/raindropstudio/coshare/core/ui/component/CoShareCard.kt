@@ -23,10 +23,11 @@ fun CoShareCard(
   shape: Shape = RoundedCornerShape(16.dp),
   onClick: (() -> Unit)? = null,
   elevation: Dp = if (CoShareTheme.colors.isDark) 4.dp else 2.dp,
+  border: BorderStroke? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val colors = CoShareTheme.colors
-  val border = BorderStroke(1.dp, colors.cardBorder)
+  val resolvedBorder = border ?: BorderStroke(1.dp, colors.cardBorder)
   if (onClick != null) {
     Surface(
       onClick = onClick,
@@ -34,7 +35,7 @@ fun CoShareCard(
       shape = shape,
       color = colors.card,
       contentColor = colors.textPrimary,
-      border = border,
+      border = resolvedBorder,
       shadowElevation = elevation,
     ) {
       Column(content = content)
@@ -45,7 +46,7 @@ fun CoShareCard(
       shape = shape,
       color = colors.card,
       contentColor = colors.textPrimary,
-      border = border,
+      border = resolvedBorder,
       shadowElevation = elevation,
     ) {
       Column(content = content)

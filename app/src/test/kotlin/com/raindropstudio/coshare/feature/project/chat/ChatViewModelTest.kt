@@ -57,6 +57,8 @@ class ChatViewModelTest {
     val messagesFlow = MutableStateFlow(initialMessages)
     var sentContent: String? = null
     var sentReferencedEntryId: String? = null
+    var sentMentionedUserIds: List<String> = emptyList()
+    var sentMentionsAll: Boolean = false
     val markedReadIds = mutableListOf<String>()
 
     override fun observeMessages(projectId: String): Flow<List<ChatMessage>> = messagesFlow
@@ -77,9 +79,13 @@ class ChatViewModelTest {
       actorName: String,
       referencedEntry: ReferencedEntrySummary?,
       photoPath: String?,
+      mentionedUserIds: List<String>,
+      mentionsAll: Boolean,
     ): AppResult<ChatMessage> {
       sentContent = content
       sentReferencedEntryId = referencedEntryId
+      sentMentionedUserIds = mentionedUserIds
+      sentMentionsAll = mentionsAll
       val message = ChatMessage(
         id = "msg-new-${messagesFlow.value.size + 1}",
         projectId = projectId,
@@ -89,6 +95,8 @@ class ChatViewModelTest {
         content = content,
         referencedEntryId = referencedEntryId,
         referencedEntry = referencedEntry,
+        mentionedUserIds = mentionedUserIds,
+        mentionsAll = mentionsAll,
         createdAt = Instant.parse("2026-12-06T12:15:00Z"),
       )
       messagesFlow.update { it + message }
@@ -255,5 +263,105 @@ class ChatViewModelTest {
       permissions = setOf(ProjectPermissionKey.CHAT_SEND),
     )
     assertTrue(viewModel.uiState.value.canSend)
+  }
+
+  @Test
+  fun mentionAutocomplete_excludesSelf_includesAll_andResolvesMentionsOnSend() = runTest {
+    val chatRepo = FakeChatRepository(sampleMessages())
+    val details = sampleProjectDetails(myUserId = "u-1").copy(
+      members = listOf(
+        com.raindropstudio.coshare.domain.model.ProjectMember(
+          memberId = "pm-1",
+          userId = "u-1",
+          fullName = "Tanvir Rahman",
+          email = "tanvir@example.com",
+          avatarUrl = null,
+          roleId = "r-1",
+          roleName = "Organizer",
+          status = com.raindropstudio.coshare.domain.model.MembershipStatus.ACTIVE,
+          joinedAt = Instant.parse("2026-12-01T00:00:00Z"),
+        ),
+        com.raindropstudio.coshare.domain.model.ProjectMember(
+          memberId = "pm-2",
+          userId = "u-2",
+          fullName = "Rahim Uddin",
+          email = "rahim@example.com",
+          avatarUrl = null,
+          roleId = "r-2",
+          roleName = "Partner",
+          status = com.raindropstudio.coshare.domain.model.MembershipStatus.ACTIVE,
+          joinedAt = Instant.parse("2026-12-01T00:00:00Z"),
+        ),
+      ),
+    )
+
+    val viewModel = ChatViewModel(
+      projectId = "p-1",
+      initialReferencedEntryId = null,
+      chatRepository = chatRepo,
+      projectRepository = FakeLedgerProjectRepo(details = details),
+      ledgerRepository = FakeLedgerRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      checkPermissionUseCase = checkPermission,
+    )
+
+    assertEquals(listOf("Rahim Uddin"), viewModel.uiState.value.mentionHighlightNames)
+    viewModel.onAction(ChatAction.UpdateComposer("@", 1))
+    val suggestions = viewModel.uiState.value.mentionSuggestions
+    assertEquals(2, suggestions.size)
+    assertTrue(suggestions[0] is ChatMentionSuggestionUi.All)
+    val rahimOption = suggestions[1] as ChatMentionSuggestionUi.Member
+    assertEquals("u-2", rahimOption.userId)
+    assertFalse(suggestions.filterIsInstance<ChatMentionSuggestionUi.Member>().any { it.userId == "u-1" })
+
+    viewModel.onAction(ChatAction.SelectMention(rahimOption))
+    assertEquals("@Rahim Uddin ", viewModel.uiState.value.composerText)
+    assertTrue(viewModel.uiState.value.mentionSuggestions.isEmpty())
+
+    viewModel.onAction(ChatAction.UpdateComposer("@Rahim Uddin check @al", 22))
+    assertTrue(viewModel.uiState.value.mentionSuggestions.single() is ChatMentionSuggestionUi.All)
+    viewModel.onAction(ChatAction.SelectMention(viewModel.uiState.value.mentionSuggestions.single()))
+    assertEquals("@Rahim Uddin check @All ", viewModel.uiState.value.composerText)
+
+    viewModel.onAction(ChatAction.SendMessage)
+    assertEquals(listOf("u-2"), chatRepo.sentMentionedUserIds)
+    assertTrue(chatRepo.sentMentionsAll)
+  }
+
+  @Test
+  fun unreadMentionMessageIds_tracksUnreadMentionsAndClearsWhenRead() = runTest {
+    val unreadMention = ChatMessage(
+      id = "m-mention-1",
+      projectId = "p-1",
+      senderId = "u-2",
+      senderName = "Rahim Uddin",
+      messageType = ChatMessageType.TEXT,
+      content = "@Tanvir Rahman please check",
+      mentionedUserIds = listOf("u-1"),
+      createdAt = Instant.parse("2026-12-06T12:00:00Z"),
+    )
+    val chatRepo = FakeChatRepository(listOf(unreadMention))
+    val viewModel = ChatViewModel(
+      projectId = "p-1",
+      initialReferencedEntryId = null,
+      chatRepository = chatRepo,
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      checkPermissionUseCase = checkPermission,
+    )
+
+    assertEquals(listOf("m-mention-1"), viewModel.uiState.value.unreadMentionMessageIds)
+    val msgItem = viewModel.uiState.value.items.filterIsInstance<ChatTimelineItem.MessageItem>().single()
+    assertTrue(msgItem.mentionsMe)
+    assertTrue(msgItem.isUnreadMentionForMe)
+
+    // Once read receipt lands, unreadMentionMessageIds clears.
+    chatRepo.messagesFlow.value = listOf(
+      unreadMention.copy(
+        readBy = listOf(com.raindropstudio.coshare.domain.model.ChatReader("u-1", "Tanvir Rahman")),
+      ),
+    )
+    assertTrue(viewModel.uiState.value.unreadMentionMessageIds.isEmpty())
   }
 }

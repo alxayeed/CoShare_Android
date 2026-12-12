@@ -6,14 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.error.toUiText
+import com.raindropstudio.coshare.domain.model.ActiveMentionQuery
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.ChatMentionMember
+import com.raindropstudio.coshare.domain.model.ChatMentions
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
 import com.raindropstudio.coshare.domain.model.CustodyType
 import com.raindropstudio.coshare.domain.model.LedgerEntry
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
-import com.raindropstudio.coshare.domain.model.LedgerFeedFilter
 import com.raindropstudio.coshare.domain.model.MembershipStatus
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import com.raindropstudio.coshare.domain.model.ProjectDetails
@@ -70,10 +72,13 @@ class ChatViewModel @AssistedInject constructor(
 
   private var latestMessages: List<ChatMessage> = emptyList()
   private var latestCachedEntries: List<LedgerEntry> = emptyList()
+  private var latestMembers: List<ChatMentionMember> = emptyList()
   private var latestCurrency: String = "BDT"
   private var currentUserId: String = ""
   private var currentUserName: String = "Partner"
   private var lastMarkedReadMessageId: String? = null
+  private var activeMentionQuery: ActiveMentionQuery? = null
+  private val trackedMentions = mutableMapOf<String, String>()
 
   /** Which message was the first unread one when this chat was opened, and how many were unread. */
   private data class UnreadAnchor(val firstUnreadMessageId: String?, val count: Int)
@@ -101,9 +106,8 @@ class ChatViewModel @AssistedInject constructor(
       }
       ChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
       is ChatAction.PhotoLoadFailed -> renewPhotoUrl(action.photoKey)
-      is ChatAction.UpdateComposer -> {
-        _uiState.update { it.copy(composerText = action.text) }
-      }
+      is ChatAction.UpdateComposer -> updateComposer(action.text, action.cursorPosition)
+      is ChatAction.SelectMention -> selectMention(action.suggestion)
       ChatAction.SendMessage -> sendMessage()
       is ChatAction.RetryFailedMessage -> retryFailedMessage(action.messageId)
       is ChatAction.OpenAttachSheet -> {
@@ -171,9 +175,19 @@ class ChatViewModel @AssistedInject constructor(
           ?.toSet()
           .orEmpty()
 
-        val activeMemberCount = snap.details?.members
-          ?.count { it.status == MembershipStatus.ACTIVE }
-          ?: 0
+        val activeMembers = snap.details?.members
+          ?.filter { it.status == MembershipStatus.ACTIVE }
+          .orEmpty()
+        val activeMemberCount = activeMembers.size
+        latestMembers = activeMembers.map {
+          ChatMentionMember(
+            userId = it.userId,
+            fullName = it.fullName,
+            avatarUrl = it.avatarUrl,
+            roleName = it.roleName,
+          )
+        }
+        val memberNamesById = activeMembers.associate { it.userId to it.fullName }
 
         val recentUiEntries = snap.feedEntries
           .filter { !it.isVoided }
@@ -185,9 +199,13 @@ class ChatViewModel @AssistedInject constructor(
           currency = latestCurrency,
           currentUserId = currentUserId,
           organizerUserIds = organizerIds,
+          memberNamesById = memberNamesById,
           unreadDividerBeforeMessageId = snap.anchor?.firstUnreadMessageId,
           unreadCount = snap.anchor?.count ?: 0,
         )
+        val unreadMentionIds = snap.messages
+          .filter { it.isUnreadMentionFor(currentUserId) }
+          .map { it.id }
 
         _uiState.update { state ->
           val initialMatch = if (
@@ -202,12 +220,26 @@ class ChatViewModel @AssistedInject constructor(
             appliedInitialEntryId = initialReferencedEntryId
           }
 
+          val refreshedSuggestions = refreshSuggestionsForCurrentQuery(
+            text = state.composerText,
+            cursor = state.composerCursorPosition,
+          )
+          val mentionHighlightNames = activeMembers
+            .asSequence()
+            .filter { it.userId != currentUserId && it.fullName.isNotBlank() }
+            .map { it.fullName }
+            .distinct()
+            .toList()
+
           state.copy(
             projectName = snap.details?.name ?: state.projectName,
             memberCount = if (activeMemberCount > 0) activeMemberCount else state.memberCount,
             colorHex = snap.details?.colorHex ?: state.colorHex,
             currency = latestCurrency,
             items = timeline,
+            mentionSuggestions = refreshedSuggestions,
+            mentionHighlightNames = mentionHighlightNames,
+            unreadMentionMessageIds = unreadMentionIds,
             recentEntries = recentUiEntries,
             selectedAttachment = initialMatch ?: state.selectedAttachment,
             canSend = canSend,
@@ -285,9 +317,7 @@ class ChatViewModel @AssistedInject constructor(
       .lastOrNull { !it.isPendingLocal && !it.isFailedLocal }
       ?.id
     viewModelScope.launch {
-      when (val result = chatRepository.refreshMessages(projectId = projectId, afterMessageId = latestSyncedId)) {
-        is AppResult.Success, is AppResult.Error -> Unit
-      }
+      chatRepository.refreshMessages(projectId = projectId, afterMessageId = latestSyncedId)
     }
   }
 
@@ -326,12 +356,98 @@ class ChatViewModel @AssistedInject constructor(
     }
   }
 
+  private fun updateComposer(text: String, cursorPosition: Int) {
+    val clampedCursor = cursorPosition.coerceIn(0, text.length)
+    val suggestions = refreshSuggestionsForCurrentQuery(text, clampedCursor)
+    _uiState.update {
+      it.copy(
+        composerText = text,
+        composerCursorPosition = clampedCursor,
+        mentionSuggestions = suggestions,
+      )
+    }
+  }
+
+  private fun refreshSuggestionsForCurrentQuery(
+    text: String,
+    cursor: Int,
+  ): List<ChatMentionSuggestionUi> {
+    val query = ChatMentions.extractActiveQuery(
+      text = text,
+      cursorIndex = cursor,
+      members = latestMembers,
+      currentUserId = currentUserId,
+    )
+    activeMentionQuery = query
+    if (query == null) return emptyList()
+    val (includeAll, matchedMembers) = ChatMentions.filterCandidates(
+      query = query.query,
+      members = latestMembers,
+      currentUserId = currentUserId,
+    )
+    val partnerCount = latestMembers.count { it.userId != currentUserId }
+    return buildList {
+      if (includeAll && partnerCount > 0) {
+        add(ChatMentionSuggestionUi.All(partnerCount = partnerCount))
+      }
+      matchedMembers.forEach { member ->
+        add(
+          ChatMentionSuggestionUi.Member(
+            userId = member.userId,
+            fullName = member.fullName,
+            avatarUrl = member.avatarUrl,
+            roleName = member.roleName,
+          ),
+        )
+      }
+    }
+  }
+
+  private fun selectMention(suggestion: ChatMentionSuggestionUi) {
+    val state = _uiState.value
+    val currentText = state.composerText
+    val query = activeMentionQuery ?: ActiveMentionQuery(
+      atIndex = currentText.length,
+      cursorIndex = currentText.length,
+      query = "",
+    )
+    val insertToken = when (suggestion) {
+      is ChatMentionSuggestionUi.All -> ChatMentions.ALL_HANDLE
+      is ChatMentionSuggestionUi.Member -> {
+        val token = "@${suggestion.fullName.trim()}"
+        trackedMentions[suggestion.userId] = token
+        token
+      }
+    }
+    val (newText, newCursor) = ChatMentions.applyMentionInsertion(
+      text = currentText,
+      activeQuery = query,
+      insertToken = insertToken,
+    )
+    activeMentionQuery = null
+    _uiState.update {
+      it.copy(
+        composerText = newText,
+        composerCursorPosition = newCursor,
+        composerEditNonce = it.composerEditNonce + 1,
+        mentionSuggestions = emptyList(),
+      )
+    }
+  }
+
   private fun sendMessage() {
     val state = _uiState.value
     if (!state.canSend) return
     val text = state.composerText.trim()
     val photoPath = state.pendingPhotoPath
     if (text.isEmpty() && photoPath == null) return
+
+    val resolvedMentions = ChatMentions.resolveMentionsForSend(
+      content = text,
+      trackedMentions = trackedMentions,
+      members = latestMembers,
+      currentUserId = currentUserId,
+    )
 
     val attachment = state.selectedAttachment
     val matchedEntry = attachment?.let { att ->
@@ -346,7 +462,18 @@ class ChatViewModel @AssistedInject constructor(
       )
     }
 
-    _uiState.update { it.copy(composerText = "", selectedAttachment = null, pendingPhotoPath = null) }
+    trackedMentions.clear()
+    activeMentionQuery = null
+    _uiState.update {
+      it.copy(
+        composerText = "",
+        composerCursorPosition = 0,
+        composerEditNonce = it.composerEditNonce + 1,
+        mentionSuggestions = emptyList(),
+        selectedAttachment = null,
+        pendingPhotoPath = null,
+      )
+    }
 
     viewModelScope.launch {
       val result = chatRepository.sendMessage(
@@ -357,6 +484,8 @@ class ChatViewModel @AssistedInject constructor(
         actorName = currentUserName,
         referencedEntry = refSummary,
         photoPath = photoPath,
+        mentionedUserIds = resolvedMentions.mentionedUserIds,
+        mentionsAll = resolvedMentions.mentionsAll,
       )
       if (result is AppResult.Error) {
         _events.tryEmit(
@@ -395,6 +524,7 @@ class ChatViewModel @AssistedInject constructor(
     currency: String,
     currentUserId: String,
     organizerUserIds: Set<String>,
+    memberNamesById: Map<String, String> = emptyMap(),
     today: LocalDate = LocalDate.now(),
     zoneId: ZoneId = ZoneId.systemDefault(),
     unreadDividerBeforeMessageId: String? = null,
@@ -465,6 +595,10 @@ class ChatViewModel @AssistedInject constructor(
         } else {
           null
         }
+        val mentionNames = buildList {
+          msg.mentionedUserIds.mapNotNullTo(this) { memberNamesById[it] }
+          memberNamesById.values.forEach { add(it) }
+        }.distinct()
         result += ChatTimelineItem.MessageItem(
           stableKey = "msg:${msg.id}",
           id = msg.id,
@@ -484,6 +618,11 @@ class ChatViewModel @AssistedInject constructor(
           referencedEntry = refUi,
           photoKey = msg.photoKey,
           localPhotoPath = msg.localPhotoPath,
+          mentionsMe = msg.isMentioning(currentUserId),
+          isUnreadMentionForMe = msg.isUnreadMentionFor(currentUserId),
+          mentionHighlightNames = mentionNames,
+          mentionsAll = msg.mentionsAll,
+          myFullName = memberNamesById[currentUserId],
         )
       }
     }
