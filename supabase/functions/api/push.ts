@@ -11,38 +11,92 @@ export type ChatPushTarget = {
   content: string;
   has_photo: boolean;
   recipient_ids: string[];
+  mentioned_user_ids?: string[];
+  mentions_all?: boolean;
 };
 
 export type OneSignalConfig = { appId: string; apiKey: string };
 
 const MAX_BODY_CHARS = 140;
 
-/** "Name: message", shortened. A photo-only message reads "Name sent a photo". */
-export function chatPushBody(t: Pick<ChatPushTarget, "sender_name" | "content" | "has_photo">): string {
+/**
+ * Formats push text:
+ * - Normal: "Name: message" (or "Name sent a photo")
+ * - Mention: "Name mentioned you: message" / "Name mentioned everyone: message"
+ */
+export function chatPushBody(
+  t: Pick<ChatPushTarget, "sender_name" | "content" | "has_photo" | "mentions_all">,
+  isMention = false,
+): string {
   const text = t.content.trim().replace(/\s+/g, " ");
+  if (isMention) {
+    const target = t.mentions_all ? "everyone" : "you";
+    if (!text) return `${t.sender_name} mentioned ${target} in a photo`;
+    const cut = text.length > MAX_BODY_CHARS ? `${text.slice(0, MAX_BODY_CHARS - 1).trimEnd()}…` : text;
+    return `${t.sender_name} mentioned ${target}: ${cut}`;
+  }
   if (!text) return `${t.sender_name} sent a photo`;
   const cut = text.length > MAX_BODY_CHARS ? `${text.slice(0, MAX_BODY_CHARS - 1).trimEnd()}…` : text;
   return `${t.sender_name}: ${cut}`;
 }
 
-/** The OneSignal "create notification" request for one chat message. null when nobody needs telling. */
-export function buildChatPush(t: ChatPushTarget, appId: string): Record<string, unknown> | null {
-  const recipients = (t.recipient_ids ?? []).filter((id) => id && id !== t.sender_id);
-  if (recipients.length === 0) return null;
+function createPayload(
+  t: ChatPushTarget,
+  appId: string,
+  recipients: string[],
+  isMention: boolean,
+): Record<string, unknown> {
   return {
     app_id: appId,
     target_channel: "push",
     // People, not devices: the app signs each user in to OneSignal with their CoShare user id.
     include_aliases: { external_id: recipients },
     headings: { en: t.project_name },
-    contents: { en: chatPushBody(t) },
+    contents: { en: chatPushBody(t, isMention) },
     // Read by the app to open the right chat when the notification is tapped.
-    data: { type: "chat", project_id: t.project_id, message_id: t.message_id },
+    data: {
+      type: "chat",
+      project_id: t.project_id,
+      message_id: t.message_id,
+      is_mention: isMention,
+    },
     // Several messages from one project stack in one group instead of flooding the shade.
     android_group: t.project_id,
     ttl: 60 * 60 * 24,
     priority: 10,
   };
+}
+
+/**
+ * Splits recipients into mentioned vs regular partners so mentioned users receive a Telegram-style
+ * "mentioned you / everyone" notification while other partners receive the standard message push.
+ */
+export function buildChatPushPayloads(t: ChatPushTarget, appId: string): Record<string, unknown>[] {
+  const recipients = (t.recipient_ids ?? []).filter((id) => id && id !== t.sender_id);
+  if (recipients.length === 0) return [];
+
+  const mentionedSet = new Set(
+    (t.mentioned_user_ids ?? []).filter((id) => id && id !== t.sender_id),
+  );
+  const mentionedRecipients = t.mentions_all
+    ? recipients
+    : recipients.filter((id) => mentionedSet.has(id));
+  const mentionedLookup = new Set(mentionedRecipients);
+  const regularRecipients = recipients.filter((id) => !mentionedLookup.has(id));
+
+  const payloads: Record<string, unknown>[] = [];
+  if (mentionedRecipients.length > 0) {
+    payloads.push(createPayload(t, appId, mentionedRecipients, true));
+  }
+  if (regularRecipients.length > 0) {
+    payloads.push(createPayload(t, appId, regularRecipients, false));
+  }
+  return payloads;
+}
+
+/** The primary OneSignal request for one chat message. null when nobody needs telling. */
+export function buildChatPush(t: ChatPushTarget, appId: string): Record<string, unknown> | null {
+  return buildChatPushPayloads(t, appId)[0] ?? null;
 }
 
 export async function sendOneSignal(
@@ -67,10 +121,16 @@ export async function notifyChatMessage(
   try {
     if (!cfg) return "push disabled (OneSignal not configured)";
     if (!t) return "no message found";
-    const payload = buildChatPush(t, cfg.appId);
-    if (!payload) return "no recipients";
-    const r = await sendOneSignal(payload, cfg, fetchImpl);
-    return r.ok ? "sent" : `OneSignal error ${r.status}: ${r.body}`;
+    const payloads = buildChatPushPayloads(t, cfg.appId);
+    if (payloads.length === 0) return "no recipients";
+    const errors: string[] = [];
+    for (const payload of payloads) {
+      const r = await sendOneSignal(payload, cfg, fetchImpl);
+      if (!r.ok) {
+        errors.push(`OneSignal error ${r.status}: ${r.body}`);
+      }
+    }
+    return errors.length === 0 ? "sent" : errors.join("; ");
   } catch (e) {
     return `push failed: ${e instanceof Error ? e.message : String(e)}`;
   }

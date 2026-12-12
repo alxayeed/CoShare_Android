@@ -890,12 +890,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
           content?: string;
           referenced_entry_id?: string;
           photo_key?: string;
+          mentioned_user_ids?: string[];
+          mentions_all?: boolean;
         }>(req);
         const sent = await callRpc<{ id: string }>(client, "send_chat_message", {
           p_project_id: projectId,
           p_content: body.content ?? "",
           p_referenced_entry_id: body.referenced_entry_id ?? null,
           p_photo_key: body.photo_key ?? null,
+          p_mentioned_user_ids: Array.isArray(body.mentioned_user_ids) ? body.mentioned_user_ids : [],
+          p_mentions_all: Boolean(body.mentions_all),
         });
         // Tell the other partners. Runs after the reply is on its way and can never fail the send.
         runInBackground(pushChatMessage(sent.id));
