@@ -3,7 +3,9 @@ package com.raindropstudio.coshare.data.repository
 import com.raindropstudio.coshare.core.media.ReceiptFileStorage
 import com.raindropstudio.coshare.core.media.StoredReceiptPhoto
 import com.raindropstudio.coshare.data.local.db.dao.ChatDao
+import com.raindropstudio.coshare.data.local.db.entity.ChatInboxEntity
 import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
+import com.raindropstudio.coshare.data.remote.dto.ChatInboxItemDto
 import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
@@ -37,6 +39,29 @@ class ChatRepositoryImplTest {
 
   private class FakeChatDao : ChatDao {
     private val items = MutableStateFlow<List<ChatMessageEntity>>(emptyList())
+    private val inboxItems = MutableStateFlow<List<ChatInboxEntity>>(emptyList())
+
+    override fun observeChatInbox(): Flow<List<ChatInboxEntity>> =
+      inboxItems.map { list ->
+        list.filter { it.lastMessageId.isNotBlank() }
+          .sortedWith(compareByDescending<ChatInboxEntity> { it.lastCreatedAtIso }.thenByDescending { it.lastMessageId })
+      }
+
+    override suspend fun upsertInboxItems(items: List<ChatInboxEntity>) {
+      val map = inboxItems.value.associateBy { it.projectId }.toMutableMap()
+      items.forEach { map[it.projectId] = it }
+      inboxItems.value = map.values.toList()
+    }
+
+    override suspend fun clearChatInbox() {
+      inboxItems.value = emptyList()
+    }
+
+    override suspend fun markInboxProjectRead(projectId: String) {
+      inboxItems.value = inboxItems.value.map {
+        if (it.projectId == projectId) it.copy(unreadCount = 0, unreadMentionCount = 0) else it
+      }
+    }
 
     override fun observeMessages(projectId: String): Flow<List<ChatMessageEntity>> =
       items.map { list ->
@@ -72,6 +97,7 @@ class ChatRepositoryImplTest {
   }
 
   private class FakeChatRemoteDataSource : ChatRemoteDataSource {
+    var inboxToReturn: List<ChatInboxItemDto> = emptyList()
     var messagesToReturn: List<ChatMessageDto> = emptyList()
     var lastAfterId: String? = null
     var sendResponse: (() -> ChatMessageDto)? = null
@@ -79,6 +105,8 @@ class ChatRepositoryImplTest {
     var lastReadRequest: MarkMessagesReadRequest? = null
     val deliveredRequests = mutableListOf<MarkMessagesDeliveredRequest>()
     val uploadedKeys = mutableListOf<String>()
+
+    override suspend fun getChatInbox(): List<ChatInboxItemDto> = inboxToReturn
 
     override suspend fun getMessages(
       projectId: String,
@@ -294,5 +322,51 @@ class ChatRepositoryImplTest {
     assertTrue(result is AppResult.Success)
     assertEquals(listOf("u-2"), remote.lastSendRequest?.mentionedUserIds)
     assertEquals(true, remote.lastSendRequest?.mentionsAll)
+  }
+
+  @Test
+  fun refreshChatInbox_filtersEmptyAndMarkMessagesReadClearsUnreadCounts() = runTest {
+    val dao = FakeChatDao()
+    val remote = FakeChatRemoteDataSource().apply {
+      inboxToReturn = listOf(
+        ChatInboxItemDto(
+          projectId = "p-1",
+          projectName = "Active Project",
+          lastMessageId = "msg-1",
+          lastSenderId = "u-2",
+          lastSenderName = "Rahim",
+          lastMessageType = "text",
+          lastContent = "Hello",
+          lastCreatedAt = "2026-12-12T10:00:00Z",
+          unreadCount = 3,
+          unreadMentionCount = 1,
+        ),
+        ChatInboxItemDto(
+          projectId = "p-empty",
+          projectName = "Empty Project",
+          lastMessageId = "",
+          lastSenderId = "",
+          lastSenderName = "",
+          lastMessageType = "text",
+          lastContent = "",
+          lastCreatedAt = "2026-12-12T09:00:00Z",
+          unreadCount = 0,
+          unreadMentionCount = 0,
+        ),
+      )
+    }
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
+
+    val result = repo.refreshChatInbox()
+    assertTrue(result is AppResult.Success)
+    val cached = repo.observeChatInbox().first()
+    assertEquals(listOf("p-1"), cached.map { it.projectId })
+    assertEquals(3, cached.single().unreadCount)
+    assertEquals(1, cached.single().unreadMentionCount)
+
+    repo.markMessagesRead("p-1", "msg-1")
+    val afterRead = repo.observeChatInbox().first()
+    assertEquals(0, afterRead.single().unreadCount)
+    assertEquals(0, afterRead.single().unreadMentionCount)
   }
 }

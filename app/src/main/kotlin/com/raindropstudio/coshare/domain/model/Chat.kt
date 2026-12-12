@@ -85,3 +85,22 @@ data class ChatMessage(
       else -> ChatDeliveryStatus.SENT
     }
 }
+
+data class ChatInboxItem(
+  val projectId: String,
+  val projectName: String,
+  val colorHex: String? = null,
+  val coverPhotoKey: String? = null,
+  val projectStatus: ProjectStatus = ProjectStatus.ACTIVE,
+  val memberCount: Int = 0,
+  val lastMessageId: String,
+  val lastSenderId: String,
+  val lastSenderName: String,
+  val lastMessageType: ChatMessageType,
+  val lastContent: String,
+  val lastHasPhoto: Boolean = false,
+  val lastMentionedMe: Boolean = false,
+  val lastCreatedAt: Instant,
+  val unreadCount: Int = 0,
+  val unreadMentionCount: Int = 0,
+)

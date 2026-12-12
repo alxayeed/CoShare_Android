@@ -1,6 +1,7 @@
 package com.raindropstudio.coshare.data.remote.source
 
 import com.raindropstudio.coshare.data.remote.CoShareApiClient
+import com.raindropstudio.coshare.data.remote.dto.ChatInboxItemDto
 import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
@@ -13,6 +14,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 interface ChatRemoteDataSource {
+  suspend fun getChatInbox(): List<ChatInboxItemDto>
+
   suspend fun getMessages(
     projectId: String,
     afterMessageId: String? = null,
@@ -42,6 +45,9 @@ interface ChatRemoteDataSource {
 class CoShareChatRemoteDataSource @Inject constructor(
   private val apiClient: CoShareApiClient,
 ) : ChatRemoteDataSource {
+
+  override suspend fun getChatInbox(): List<ChatInboxItemDto> =
+    apiClient.get("/v1/chat/inbox")
 
   override suspend fun getMessages(
     projectId: String,

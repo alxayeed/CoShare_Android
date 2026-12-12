@@ -1,11 +1,13 @@
 package com.raindropstudio.coshare.data.mapper
 
+import com.raindropstudio.coshare.data.remote.dto.ChatInboxItemDto
 import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
 import com.raindropstudio.coshare.data.remote.dto.ChatReaderDto
 import com.raindropstudio.coshare.data.remote.dto.ReferencedEntryDto
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
 import com.raindropstudio.coshare.domain.model.ChatMessageType
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
+import com.raindropstudio.coshare.domain.model.ProjectStatus
 import java.math.BigDecimal
 import java.time.Instant
 import kotlinx.serialization.json.Json
@@ -98,5 +100,39 @@ class ChatMapperTest {
 
     assertEquals(listOf("u-2"), domain.mentionedUserIds)
     assertEquals(true, domain.mentionsAll)
+  }
+
+  @Test
+  fun chatInboxDtoRoundTripMapsCountsAndStatus() {
+    val dto = ChatInboxItemDto(
+      projectId = "p-1",
+      projectName = "Bogra Agro",
+      colorHex = "#0891B2",
+      coverPhotoKey = "covers/1.jpg",
+      projectStatus = "archived",
+      memberCount = 4,
+      lastMessageId = "msg-9",
+      lastSenderId = "u-2",
+      lastSenderName = "Rahim Uddin",
+      lastMessageType = "text",
+      lastContent = "@Tanvir Rahman check this",
+      lastHasPhoto = false,
+      lastMentionedMe = true,
+      lastCreatedAt = "2026-12-12T10:15:30Z",
+      unreadCount = 3,
+      unreadMentionCount = 1,
+    )
+
+    val domain = dto.toEntity().toDomain()
+
+    assertEquals("p-1", domain.projectId)
+    assertEquals("Bogra Agro", domain.projectName)
+    assertEquals(ProjectStatus.ARCHIVED, domain.projectStatus)
+    assertEquals(4, domain.memberCount)
+    assertEquals("msg-9", domain.lastMessageId)
+    assertEquals(true, domain.lastMentionedMe)
+    assertEquals(3, domain.unreadCount)
+    assertEquals(1, domain.unreadMentionCount)
+    assertEquals(Instant.parse("2026-12-12T10:15:30Z"), domain.lastCreatedAt)
   }
 }

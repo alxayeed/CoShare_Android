@@ -6,6 +6,7 @@ import com.raindropstudio.coshare.data.local.db.dao.ChatDao
 import com.raindropstudio.coshare.data.local.db.dao.LedgerDao
 import com.raindropstudio.coshare.data.local.db.dao.ProjectDao
 import com.raindropstudio.coshare.data.local.db.entity.CapitalCallEntity
+import com.raindropstudio.coshare.data.local.db.entity.ChatInboxEntity
 import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
 import com.raindropstudio.coshare.data.local.db.entity.EntrySubmissionEntity
 import com.raindropstudio.coshare.data.local.db.entity.LedgerEntryEntity
@@ -30,8 +31,9 @@ import com.raindropstudio.coshare.data.local.db.entity.ProjectSummaryEntity
     OutboxEntryEntity::class,
     EntrySubmissionEntity::class,
     ChatMessageEntity::class,
+    ChatInboxEntity::class,
   ],
-  version = 8,
+  version = 9,
   exportSchema = true,
 )
 abstract class CoShareDatabase : RoomDatabase() {

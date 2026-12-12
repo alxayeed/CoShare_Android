@@ -58,3 +58,23 @@ data class MarkMessagesReadRequest(
 data class MarkMessagesDeliveredRequest(
   @SerialName("last_delivered_message_id") val lastDeliveredMessageId: String,
 )
+
+@Serializable
+data class ChatInboxItemDto(
+  @SerialName("project_id") val projectId: String,
+  @SerialName("project_name") val projectName: String,
+  @SerialName("color_hex") val colorHex: String? = null,
+  @SerialName("cover_photo_key") val coverPhotoKey: String? = null,
+  @SerialName("project_status") val projectStatus: String = "active",
+  @SerialName("member_count") val memberCount: Int = 0,
+  @SerialName("last_message_id") val lastMessageId: String,
+  @SerialName("last_sender_id") val lastSenderId: String,
+  @SerialName("last_sender_name") val lastSenderName: String = "Partner",
+  @SerialName("last_message_type") val lastMessageType: String = "text",
+  @SerialName("last_content") val lastContent: String = "",
+  @SerialName("last_has_photo") val lastHasPhoto: Boolean = false,
+  @SerialName("last_mentioned_me") val lastMentionedMe: Boolean = false,
+  @SerialName("last_created_at") val lastCreatedAt: String,
+  @SerialName("unread_count") val unreadCount: Int = 0,
+  @SerialName("unread_mention_count") val unreadMentionCount: Int = 0,
+)
