@@ -1,11 +1,16 @@
 package com.raindropstudio.coshare.domain.repository
 
 import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.ChatInboxItem
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import kotlinx.coroutines.flow.Flow
 
 interface ChatRepository {
+  fun observeChatInbox(): Flow<List<ChatInboxItem>>
+
+  suspend fun refreshChatInbox(): AppResult<List<ChatInboxItem>>
+
   fun observeMessages(projectId: String): Flow<List<ChatMessage>>
 
   fun observeRealtimeSignals(projectId: String): Flow<Unit>
@@ -24,6 +29,8 @@ interface ChatRepository {
     actorName: String,
     referencedEntry: ReferencedEntrySummary? = null,
     photoPath: String? = null,
+    mentionedUserIds: List<String> = emptyList(),
+    mentionsAll: Boolean = false,
   ): AppResult<ChatMessage>
 
   suspend fun retryFailedMessage(

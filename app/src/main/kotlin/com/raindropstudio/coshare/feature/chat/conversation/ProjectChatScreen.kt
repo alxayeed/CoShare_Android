@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.conversation
 
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -38,7 +39,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -78,10 +78,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -98,17 +106,19 @@ import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.core.ui.theme.CoShareColors
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
 import com.raindropstudio.coshare.feature.tour.TourTarget
 import com.raindropstudio.coshare.feature.tour.tourTarget
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
+import com.raindropstudio.coshare.domain.model.ChatMentions
 
 @Composable
-fun ChatTabScreen(
-  uiState: ChatTabUiState,
-  onAction: (ChatAction) -> Unit,
+fun ProjectChatScreen(
+  uiState: ProjectChatUiState,
+  onAction: (ProjectChatAction) -> Unit,
   onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -154,7 +164,7 @@ fun ChatTabScreen(
     // Messages count as read once the newest one is on screen, not merely because the chat opened.
     LaunchedEffect(atBottom, positioned, items.size, resumed) {
       if (atBottom && positioned && resumed.isAtLeast(Lifecycle.State.RESUMED)) {
-        onAction(ChatAction.MarkVisibleRead)
+        onAction(ProjectChatAction.MarkVisibleRead)
       }
     }
 
@@ -184,7 +194,7 @@ fun ChatTabScreen(
 
       PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
-        onRefresh = { onAction(ChatAction.Refresh) },
+        onRefresh = { onAction(ProjectChatAction.Refresh) },
         modifier = Modifier
           .weight(1f)
           .fillMaxWidth(),
@@ -194,7 +204,7 @@ fun ChatTabScreen(
           modifier = Modifier.fillMaxSize(),
         ) {
           when {
-            (uiState.isLoading && uiState.items.isEmpty()) || !uiState.isReady -> ChatTabSkeleton()
+            (uiState.isLoading && uiState.items.isEmpty()) || !uiState.isReady -> ProjectChatSkeleton()
             uiState.items.isEmpty() -> {
               Box(
                 modifier = Modifier
@@ -227,7 +237,7 @@ fun ChatTabScreen(
                     is ChatTimelineItem.LedgerEventPill -> {
                       LedgerEventPillItem(
                         item = item,
-                      ) { item.entryId?.let { onAction(ChatAction.ClickEntry(it)) } }
+                      ) { item.entryId?.let { onAction(ProjectChatAction.ClickEntry(it)) } }
                     }
                     is ChatTimelineItem.MessageItem -> {
                       val photoModel = item.localPhotoPath?.let(::File)
@@ -235,12 +245,12 @@ fun ChatTabScreen(
                       BubbleMessageRow(
                         item = item,
                         photoModel = photoModel,
-                        onPhotoFailed = { item.photoKey?.let { onAction(ChatAction.PhotoLoadFailed(it)) } },
+                        onPhotoFailed = { item.photoKey?.let { onAction(ProjectChatAction.PhotoLoadFailed(it)) } },
                         onPhotoClick = {
                           viewerPhoto = (photoModel as? File)?.absolutePath ?: photoModel as? String
                         },
-                        onEntryClick = { onAction(ChatAction.ClickEntry(it)) },
-                        onRetryClick = { onAction(ChatAction.RetryFailedMessage(item.id)) },
+                        onEntryClick = { onAction(ProjectChatAction.ClickEntry(it)) },
+                        onRetryClick = { onAction(ProjectChatAction.RetryFailedMessage(item.id)) },
                         onReceiptsClick = { receiptsMessageId = item.id },
                       )
                     }
@@ -250,14 +260,35 @@ fun ChatTabScreen(
             }
           }
         }
-        if (!atBottom && uiState.isReady && items.isNotEmpty()) {
-          JumpToLatestButton(
-            unread = unreadBelow,
-            onClick = { coroutineScope.launch { listState.animateScrollToItem(items.lastIndex) } },
+        val showJumpToMention = uiState.isReady && uiState.unreadMentionMessageIds.isNotEmpty()
+        val showJumpToLatest = !atBottom && uiState.isReady && items.isNotEmpty()
+        if (showJumpToMention || showJumpToLatest) {
+          Column(
             modifier = Modifier
               .align(Alignment.BottomEnd)
               .padding(16.dp),
-          )
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            if (showJumpToMention) {
+              JumpToMentionButton(
+                count = uiState.unreadMentionMessageIds.size,
+                onClick = {
+                  val targetId = uiState.unreadMentionMessageIds.firstOrNull()
+                  val idx = items.indexOfFirst { it is ChatTimelineItem.MessageItem && it.id == targetId }
+                  if (idx >= 0) {
+                    coroutineScope.launch { listState.animateScrollToItem(idx) }
+                  }
+                },
+              )
+            }
+            if (showJumpToLatest) {
+              JumpToLatestButton(
+                unread = unreadBelow,
+                onClick = { coroutineScope.launch { listState.animateScrollToItem(items.lastIndex) } },
+              )
+            }
+          }
         }
       }
 
@@ -304,9 +335,9 @@ ChatComposerBar(
         ),
         selectedKey = "",
         onSelect = { key ->
-          onAction(if (key == "camera") ChatAction.AttachFromCamera else ChatAction.AttachFromGallery)
+          onAction(if (key == "camera") ProjectChatAction.AttachFromCamera else ProjectChatAction.AttachFromGallery)
         },
-        onDismiss = { onAction(ChatAction.OpenAttachSheet(show = false)) },
+        onDismiss = { onAction(ProjectChatAction.OpenAttachSheet(show = false)) },
       )
     }
   }
@@ -547,7 +578,14 @@ private fun BubbleMessageRow(
           }
           if (item.content.isNotBlank()) {
             Text(
-              text = item.content,
+              text = buildMentionAnnotatedText(
+                content = item.content,
+                knownNames = item.mentionHighlightNames,
+                myFullName = item.myFullName,
+                highlightAll = item.mentionsAll || item.content.contains("@all", ignoreCase = true),
+                isMine = true,
+                colors = colors,
+              ),
               style = MaterialTheme.typography.bodyMedium,
               color = Color.White,
             )
@@ -600,19 +638,39 @@ private fun BubbleMessageRow(
         modifier = Modifier.widthIn(max = 300.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
-        Text(
-          text = item.senderShortName,
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textMuted,
-          fontWeight = FontWeight.Medium,
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Text(
+            text = item.senderShortName,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+            fontWeight = FontWeight.Medium,
+          )
+          if (item.mentionsMe) {
+            Text(
+              text = stringResource(R.string.chat_mention_you_pill),
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.project.primaryText,
+              fontWeight = FontWeight.SemiBold,
+              modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(colors.project.primarySoft)
+                .padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+          }
+        }
         val shape = RoundedCornerShape(
           topStart = 18.dp,
           topEnd = 18.dp,
           bottomEnd = 18.dp,
           bottomStart = 4.dp,
         )
-        CoShareCard(shape = shape) {
+        CoShareCard(
+          shape = shape,
+          border = if (item.mentionsMe) BorderStroke(1.5.dp, colors.project.primaryBorder) else null,
+        ) {
           Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -622,7 +680,14 @@ private fun BubbleMessageRow(
             }
             if (item.content.isNotBlank()) {
               Text(
-                text = item.content,
+                text = buildMentionAnnotatedText(
+                  content = item.content,
+                  knownNames = item.mentionHighlightNames,
+                  myFullName = item.myFullName,
+                  highlightAll = item.mentionsAll || item.content.contains("@all", ignoreCase = true),
+                  isMine = false,
+                  colors = colors,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary,
               )
@@ -727,6 +792,47 @@ private fun UnreadDividerRow(count: Int) {
         .background(colors.project.primarySoft)
         .padding(horizontal = 12.dp, vertical = 5.dp),
     )
+  }
+}
+
+@Composable
+private fun JumpToMentionButton(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  val colors = CoShareTheme.colors
+  val cd = stringResource(R.string.chat_jump_to_mention)
+  Box(modifier = modifier) {
+    Surface(
+      onClick = onClick,
+      shape = CircleShape,
+      color = colors.project.primarySoft,
+      shadowElevation = 6.dp,
+      border = BorderStroke(1.5.dp, colors.project.primaryBorder),
+      modifier = Modifier
+        .size(44.dp)
+        .semantics { contentDescription = cd },
+    ) {
+      Box(contentAlignment = Alignment.Center) {
+        Text(
+          text = "@",
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Bold,
+          color = colors.project.primaryText,
+        )
+      }
+    }
+    if (count > 0) {
+      Text(
+        text = if (count > 99) "99+" else count.toString(),
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+          .align(Alignment.TopEnd)
+          .offset(x = 6.dp, y = (-6).dp)
+          .clip(RoundedCornerShape(50))
+          .background(colors.project.primary)
+          .padding(horizontal = 6.dp, vertical = 1.dp),
+      )
+    }
   }
 }
 
@@ -872,10 +978,44 @@ private fun deliveryTick(status: ChatDeliveryStatus): String = when (status) {
 
 @Composable
 private fun ChatComposerBar(
-  uiState: ChatTabUiState,
-  onAction: (ChatAction) -> Unit,
+  uiState: ProjectChatUiState,
+  onAction: (ProjectChatAction) -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  var textFieldValue by remember {
+    mutableStateOf(
+      TextFieldValue(
+        text = uiState.composerText,
+        selection = TextRange(uiState.composerCursorPosition.coerceIn(0, uiState.composerText.length)),
+      ),
+    )
+  }
+  LaunchedEffect(uiState.composerEditNonce) {
+    if (uiState.composerEditNonce > 0 || textFieldValue.text != uiState.composerText) {
+      val clamped = uiState.composerCursorPosition.coerceIn(0, uiState.composerText.length)
+      textFieldValue = TextFieldValue(
+        text = uiState.composerText,
+        selection = TextRange(clamped),
+      )
+    }
+  }
+  val mentionVisualTransformation = remember(
+    uiState.mentionHighlightNames,
+    colors.project.primaryText,
+    colors.project.primarySoft,
+  ) {
+    VisualTransformation { input ->
+      TransformedText(
+        text = buildComposerMentionAnnotatedText(
+          input = input,
+          knownNames = uiState.mentionHighlightNames,
+          colors = colors,
+        ),
+        offsetMapping = OffsetMapping.Identity,
+      )
+    }
+  }
+
   Surface(
     color = colors.header,
     modifier = Modifier.fillMaxWidth(),
@@ -886,6 +1026,19 @@ private fun ChatComposerBar(
         .navigationBarsPadding()
         .imePadding(),
     ) {
+      if (uiState.canSend && uiState.mentionSuggestions.isNotEmpty()) {
+        CoShareAdaptiveContainer(
+          maxContentWidth = 960.dp,
+          fillHeight = false,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          MentionSuggestionsCard(
+            suggestions = uiState.mentionSuggestions,
+            onSelect = { onAction(ProjectChatAction.SelectMention(it)) },
+          )
+        }
+      }
+
       CoShareDivider()
 
       CoShareAdaptiveContainer(
@@ -940,7 +1093,7 @@ private fun ChatComposerBar(
                 modifier = Modifier
                   .size(18.dp)
                   .clip(CircleShape)
-                  .clickable(role = Role.Button) { onAction(ChatAction.SelectAttachment(null)) },
+                  .clickable(role = Role.Button) { onAction(ProjectChatAction.SelectAttachment(null)) },
               )
             }
           }
@@ -975,7 +1128,7 @@ private fun ChatComposerBar(
             modifier = Modifier
               .size(24.dp)
               .clip(CircleShape)
-              .clickable(role = Role.Button) { onAction(ChatAction.RemovePendingPhoto) }
+              .clickable(role = Role.Button) { onAction(ProjectChatAction.RemovePendingPhoto) }
               .padding(3.dp),
           )
         }
@@ -989,7 +1142,7 @@ private fun ChatComposerBar(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         Surface(
-          onClick = { onAction(ChatAction.OpenAttachSheet(true)) },
+          onClick = { onAction(ProjectChatAction.OpenAttachSheet(true)) },
           shape = RoundedCornerShape(12.dp),
           color = colors.surfaceSoft,
           modifier = Modifier.size(40.dp),
@@ -1016,7 +1169,7 @@ private fun ChatComposerBar(
               .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = Alignment.CenterStart,
           ) {
-            if (uiState.composerText.isEmpty()) {
+            if (textFieldValue.text.isEmpty()) {
               Text(
                 text = stringResource(R.string.chat_composer_placeholder),
                 style = MaterialTheme.typography.bodyMedium,
@@ -1026,13 +1179,17 @@ private fun ChatComposerBar(
               )
             }
             BasicTextField(
-              value = uiState.composerText,
-              onValueChange = { onAction(ChatAction.UpdateComposer(it)) },
+              value = textFieldValue,
+              onValueChange = { next ->
+                textFieldValue = next
+                onAction(ProjectChatAction.UpdateComposer(next.text, next.selection.end))
+              },
               textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
               cursorBrush = SolidColor(colors.project.primary),
+              visualTransformation = mentionVisualTransformation,
               maxLines = 4,
               keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-              keyboardActions = KeyboardActions(onSend = { onAction(ChatAction.SendMessage) }),
+              keyboardActions = KeyboardActions(onSend = { onAction(ProjectChatAction.SendMessage) }),
               modifier = Modifier.fillMaxWidth(),
             )
           }
@@ -1046,7 +1203,7 @@ private fun ChatComposerBar(
             .background(colors.project.buttonGradient)
             .alpha(if (canSubmit) 1f else 0.45f)
             .clickable(enabled = canSubmit, role = Role.Button) {
-              onAction(ChatAction.SendMessage)
+              onAction(ProjectChatAction.SendMessage)
             },
           contentAlignment = Alignment.Center,
         ) {
@@ -1065,7 +1222,184 @@ private fun ChatComposerBar(
 }
 
 @Composable
-private fun ChatTabSkeleton() {
+private fun MentionSuggestionsCard(
+  suggestions: List<ChatMentionSuggestionUi>,
+  onSelect: (ChatMentionSuggestionUi) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    shape = RoundedCornerShape(14.dp),
+    color = colors.card,
+    border = BorderStroke(1.dp, colors.cardBorder),
+    shadowElevation = 4.dp,
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = 10.dp, vertical = 6.dp),
+  ) {
+    LazyColumn(
+      modifier = Modifier
+        .fillMaxWidth()
+        .heightIn(max = 200.dp),
+      contentPadding = PaddingValues(vertical = 4.dp),
+    ) {
+      items(
+        items = suggestions,
+        key = { it.stableKey },
+      ) { suggestion ->
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { onSelect(suggestion) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          when (suggestion) {
+            is ChatMentionSuggestionUi.All -> {
+              Box(
+                modifier = Modifier
+                  .size(32.dp)
+                  .clip(CircleShape)
+                  .background(colors.project.primarySoft),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = "@",
+                  style = MaterialTheme.typography.labelLarge,
+                  fontWeight = FontWeight.Bold,
+                  color = colors.project.primaryText,
+                )
+              }
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = stringResource(R.string.chat_mention_all_title),
+                  style = MaterialTheme.typography.bodyMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = colors.textPrimary,
+                )
+                Text(
+                  text = stringResource(R.string.chat_mention_all_sub, suggestion.partnerCount),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.textMuted,
+                )
+              }
+              Text(
+                text = ChatMentions.ALL_HANDLE,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.project.primaryText,
+              )
+            }
+            is ChatMentionSuggestionUi.Member -> {
+              PartnerAvatar(
+                name = suggestion.fullName,
+                avatarUrl = suggestion.avatarUrl,
+                size = 32.dp,
+              )
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = suggestion.fullName,
+                  style = MaterialTheme.typography.bodyMedium,
+                  fontWeight = FontWeight.Medium,
+                  color = colors.textPrimary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                if (suggestion.roleName.isNotBlank()) {
+                  Text(
+                    text = suggestion.roleName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+private fun buildMentionAnnotatedText(
+  content: String,
+  knownNames: List<String>,
+  myFullName: String?,
+  highlightAll: Boolean,
+  isMine: Boolean,
+  colors: CoShareColors,
+): AnnotatedString {
+  val spans = ChatMentions.findMentionSpans(
+    content = content,
+    knownNames = knownNames,
+    selfNames = setOfNotNull(myFullName),
+    highlightAll = highlightAll,
+  )
+  if (spans.isEmpty()) return AnnotatedString(content)
+
+  return buildAnnotatedString {
+    var cursor = 0
+    spans.forEach { span ->
+      if (span.start > cursor) {
+        append(content.substring(cursor, span.start))
+      }
+      val style = if (isMine) {
+        SpanStyle(
+          fontWeight = FontWeight.Bold,
+          color = Color.White,
+          background = Color.White.copy(alpha = 0.22f),
+        )
+      } else {
+        SpanStyle(
+          fontWeight = if (span.isSelfOrAll) FontWeight.Bold else FontWeight.SemiBold,
+          color = colors.project.primaryText,
+          background = colors.project.primarySoft,
+        )
+      }
+      withStyle(style) {
+        append(content.substring(span.start, span.end))
+      }
+      cursor = span.end
+    }
+    if (cursor < content.length) {
+      append(content.substring(cursor))
+    }
+  }
+}
+
+internal fun buildComposerMentionAnnotatedText(
+  input: AnnotatedString,
+  knownNames: List<String>,
+  colors: CoShareColors,
+): AnnotatedString {
+  val spans = ChatMentions.findMentionSpans(
+    content = input.text,
+    knownNames = knownNames,
+    selfNames = emptySet(),
+    highlightAll = true,
+  )
+  if (spans.isEmpty()) return input
+
+  return buildAnnotatedString {
+    append(input)
+    spans.forEach { span ->
+      addStyle(
+        style = SpanStyle(
+          fontWeight = if (span.isSelfOrAll) FontWeight.Bold else FontWeight.SemiBold,
+          color = colors.project.primaryText,
+          background = colors.project.primarySoft,
+        ),
+        start = span.start,
+        end = span.end,
+      )
+    }
+  }
+}
+
+@Composable
+private fun ProjectChatSkeleton() {
   Column(
     modifier = Modifier
       .fillMaxSize()
@@ -1111,9 +1445,9 @@ private fun ChatTabSkeleton() {
 
 @PreviewLightDark
 @Composable
-private fun ChatTabBlendedPreview() {
+private fun ProjectChatBlendedPreview() {
   CoShareTheme(accentHex = "#0891B2") {
-    ChatTabScreen(
+    ProjectChatScreen(
       uiState = sampleChatPreviewState(),
       onAction = {},
       onBackClick = {},
@@ -1121,7 +1455,38 @@ private fun ChatTabBlendedPreview() {
   }
 }
 
-private fun sampleChatPreviewState(): ChatTabUiState {
+@PreviewLightDark
+@Composable
+private fun ProjectChatMentionPickerPreview() {
+  CoShareTheme(accentHex = "#0891B2") {
+    ProjectChatScreen(
+      uiState = sampleChatPreviewState().copy(
+        composerText = "Hey @Rahim Uddin and @",
+        composerCursorPosition = 22,
+        mentionHighlightNames = listOf("Rahim Uddin", "Karim Mia"),
+        mentionSuggestions = listOf(
+          ChatMentionSuggestionUi.All(partnerCount = 2),
+          ChatMentionSuggestionUi.Member(
+            userId = "u2",
+            fullName = "Rahim Uddin",
+            avatarUrl = null,
+            roleName = "Partner",
+          ),
+          ChatMentionSuggestionUi.Member(
+            userId = "u3",
+            fullName = "Karim Mia",
+            avatarUrl = null,
+            roleName = "Partner",
+          ),
+        ),
+      ),
+      onAction = {},
+      onBackClick = {},
+    )
+  }
+}
+
+private fun sampleChatPreviewState(): ProjectChatUiState {
   val items = listOf(
     ChatTimelineItem.DateSeparator("d1", UiText.DynamicString("Today, 6 Dec")),
     ChatTimelineItem.LedgerEventPill(
@@ -1150,10 +1515,14 @@ private fun sampleChatPreviewState(): ChatTabUiState {
       senderAvatarUrl = null,
       isOrganizerSender = false,
       isMine = false,
-      content = "Uploaded the receipt above—let me know when we settle pocket spends.",
+      content = "@Tanvir Rahman Uploaded the receipt above—let me know when we settle pocket spends.",
       timeLabel = "6:42 PM",
       deliveryStatus = ChatDeliveryStatus.SENT,
       seenByNames = null,
+      mentionsMe = true,
+      isUnreadMentionForMe = true,
+      mentionHighlightNames = listOf("Tanvir Rahman", "Rahim Uddin"),
+      myFullName = "Tanvir Rahman",
       referencedEntry = ChatReferencedEntryUi(
         id = "e1",
         title = "Urea Fertilizer",
@@ -1170,19 +1539,23 @@ private fun sampleChatPreviewState(): ChatTabUiState {
       senderAvatarUrl = null,
       isOrganizerSender = true,
       isMine = true,
-      content = "Just deposited Round #2! We can pay back your pocket spend this Friday.",
+      content = "@All Just deposited Round #2! We can pay back your pocket spend this Friday.",
       timeLabel = "10:18 AM",
       deliveryStatus = ChatDeliveryStatus.SEEN,
       seenByNames = "Rahim, Karim",
+      mentionsAll = true,
+      mentionHighlightNames = listOf("Tanvir Rahman", "Rahim Uddin"),
+      myFullName = "Tanvir Rahman",
       referencedEntry = null,
     ),
   )
-  return ChatTabUiState(
+  return ProjectChatUiState(
     projectId = "p-1",
     projectName = "Sylhet Eco Cottage",
     memberCount = 3,
     colorHex = "#0891B2",
     items = items,
+    unreadMentionMessageIds = listOf("m1"),
     isLoading = false,
   )
 }

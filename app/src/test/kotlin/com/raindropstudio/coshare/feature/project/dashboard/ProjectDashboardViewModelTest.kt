@@ -10,6 +10,7 @@ import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import com.raindropstudio.coshare.domain.repository.ChatRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerAuthRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerPreferencesRepo
@@ -34,6 +35,10 @@ import org.junit.Before
 import org.junit.Test
 
 private object FakeChatRepo : ChatRepository {
+  override fun observeChatInbox(): Flow<List<com.raindropstudio.coshare.domain.model.ChatInboxItem>> =
+    emptyFlow()
+  override suspend fun refreshChatInbox() =
+    AppResult.Success(emptyList<com.raindropstudio.coshare.domain.model.ChatInboxItem>())
   override fun observeMessages(projectId: String): Flow<List<ChatMessage>> = emptyFlow()
   override fun observeRealtimeSignals(projectId: String): Flow<Unit> = emptyFlow()
   override suspend fun refreshMessages(projectId: String, afterMessageId: String?, limit: Int) =
@@ -46,6 +51,8 @@ private object FakeChatRepo : ChatRepository {
     actorName: String,
     referencedEntry: ReferencedEntrySummary?,
     photoPath: String?,
+    mentionedUserIds: List<String>,
+    mentionsAll: Boolean,
   ): AppResult<ChatMessage> = AppResult.Error(AppError.NotFound())
   override suspend fun retryFailedMessage(projectId: String, localMessageId: String): AppResult<ChatMessage> =
     AppResult.Error(AppError.NotFound())
@@ -235,5 +242,57 @@ class ProjectDashboardViewModelTest {
     viewModel.onAction(ProjectDashboardAction.OpenChat)
     assertEquals(listOf(ProjectDashboardEvent.NavigateToChat("p-1")), events)
     job.cancel()
+  }
+
+  @Test
+  fun unreadMentionCount_tracksUnreadMentionsAndAllSeparatelyFromTotalUnread() = runTest {
+    val messagesFlow = MutableStateFlow(
+      listOf(
+        ChatMessage(
+          id = "m1",
+          projectId = "p-1",
+          senderId = "u-2",
+          senderName = "Rahim Uddin",
+          messageType = com.raindropstudio.coshare.domain.model.ChatMessageType.TEXT,
+          content = "Plain message",
+          createdAt = java.time.Instant.parse("2026-12-06T10:00:00Z"),
+        ),
+        ChatMessage(
+          id = "m2",
+          projectId = "p-1",
+          senderId = "u-2",
+          senderName = "Rahim Uddin",
+          messageType = com.raindropstudio.coshare.domain.model.ChatMessageType.TEXT,
+          content = "@Tanvir Rahman check this",
+          mentionedUserIds = listOf("u-1"),
+          createdAt = java.time.Instant.parse("2026-12-06T10:01:00Z"),
+        ),
+        ChatMessage(
+          id = "m3",
+          projectId = "p-1",
+          senderId = "u-2",
+          senderName = "Rahim Uddin",
+          messageType = com.raindropstudio.coshare.domain.model.ChatMessageType.TEXT,
+          content = "@All meeting at 5",
+          mentionsAll = true,
+          createdAt = java.time.Instant.parse("2026-12-06T10:02:00Z"),
+        ),
+      ),
+    )
+    val chatRepo = object : ChatRepository by FakeChatRepo {
+      override fun observeMessages(projectId: String): Flow<List<ChatMessage>> = messagesFlow
+    }
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "feed",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      chatRepository = chatRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertEquals(3, viewModel.uiState.value.unreadChatCount)
+    assertEquals(2, viewModel.uiState.value.unreadMentionCount)
   }
 }

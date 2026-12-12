@@ -58,4 +58,4 @@ Before creating any UI component, scan `core/ui/component/` and `feature/<name>/
 4. **Implement Scoped Compose UI:** Build `<Name>Screen.kt` (stateless + shimmers + `@PreviewLightDark`), `<Name>Route.kt`, and any scoped components.
 5. **Render Previews:** Call `studio_render_compose_preview` on Light and Dark previews to verify layout, typography (`tnum`), padding, and contrast before running on device.
 6. **Verify Build & Tests:** Run `./gradlew lintDebug testDebugUnitTest` (plus `ComposeTestRule` UI tests for critical interactive flows).
-7. **Live Emulator Verification:** Call `studio_deploy`, navigate to the screen, inspect with `studio_ui_state` + `studio_take_screenshot`, and verify clean logs via `studio_read_logcat`.
+7. **Live Emulator Verification:** Call `studio_deploy`, navigate to the screen, inspect exclusively with `studio_ui_state` (without calling `studio_take_screenshot`), and verify clean logs via `studio_read_logcat`.

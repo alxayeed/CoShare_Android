@@ -14,6 +14,7 @@ import com.raindropstudio.coshare.data.remote.source.ChatRealtimeSource
 import com.raindropstudio.coshare.data.remote.source.ChatRemoteDataSource
 import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.ChatInboxItem
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
@@ -37,6 +38,20 @@ class ChatRepositoryImpl @Inject constructor(
 ) : ChatRepository {
 
   private val lastDeliveredAcked = ConcurrentHashMap<String, String>()
+
+  override fun observeChatInbox(): Flow<List<ChatInboxItem>> =
+    chatDao.observeChatInbox().map { entities ->
+      entities
+        .filter { it.lastMessageId.isNotBlank() }
+        .map { it.toDomain() }
+    }
+
+  override suspend fun refreshChatInbox(): AppResult<List<ChatInboxItem>> = safeCall(json) {
+    val dtos = remoteDataSource.getChatInbox()
+      .filter { it.lastMessageId.isNotBlank() }
+    chatDao.replaceChatInbox(dtos.map { it.toEntity() })
+    dtos.map { it.toDomain() }
+  }
 
   override fun observeMessages(projectId: String): Flow<List<ChatMessage>> =
     chatDao.observeMessages(projectId).map { entities ->
@@ -81,6 +96,8 @@ class ChatRepositoryImpl @Inject constructor(
     actorName: String,
     referencedEntry: ReferencedEntrySummary?,
     photoPath: String?,
+    mentionedUserIds: List<String>,
+    mentionsAll: Boolean,
   ): AppResult<ChatMessage> {
     val trimmed = content.trim()
     val localId = "local:${UUID.randomUUID()}"
@@ -100,6 +117,8 @@ class ChatRepositoryImpl @Inject constructor(
       isPendingLocal = true,
       isFailedLocal = false,
       localPhotoPath = photoPath,
+      mentionedUserIdsJson = json.encodeToString(mentionedUserIds),
+      mentionsAll = mentionsAll,
     )
     chatDao.upsertMessage(optimistic)
 
@@ -138,12 +157,17 @@ class ChatRepositoryImpl @Inject constructor(
         }
         else -> null
       }
+      val mentionedIds = runCatching {
+        json.decodeFromString<List<String>>(localEntity.mentionedUserIdsJson)
+      }.getOrDefault(emptyList())
       val serverDto = remoteDataSource.sendMessage(
         projectId = projectId,
         request = SendChatMessageRequest(
           content = localEntity.content,
           referencedEntryId = localEntity.referencedEntryId,
           photoKey = photoKey,
+          mentionedUserIds = mentionedIds,
+          mentionsAll = localEntity.mentionsAll,
         ),
       )
       val enrichedEntity = serverDto.copy(
@@ -170,6 +194,7 @@ class ChatRepositoryImpl @Inject constructor(
       projectId = projectId,
       request = MarkMessagesReadRequest(lastReadMessageId = lastReadMessageId),
     )
+    chatDao.markInboxProjectRead(projectId)
   }
 
   override suspend fun markMessagesDelivered(

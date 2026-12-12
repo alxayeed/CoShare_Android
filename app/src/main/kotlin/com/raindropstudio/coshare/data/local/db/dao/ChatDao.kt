@@ -5,11 +5,38 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import com.raindropstudio.coshare.data.local.db.entity.ChatInboxEntity
 import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ChatDao {
+
+  @Query(
+    """
+    SELECT * FROM chat_inbox_items
+    WHERE last_message_id != ''
+    ORDER BY last_created_at_iso DESC, last_message_id DESC
+    """,
+  )
+  fun observeChatInbox(): Flow<List<ChatInboxEntity>>
+
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  suspend fun upsertInboxItems(items: List<ChatInboxEntity>)
+
+  @Query("DELETE FROM chat_inbox_items")
+  suspend fun clearChatInbox()
+
+  @Transaction
+  suspend fun replaceChatInbox(items: List<ChatInboxEntity>) {
+    clearChatInbox()
+    if (items.isNotEmpty()) {
+      upsertInboxItems(items)
+    }
+  }
+
+  @Query("UPDATE chat_inbox_items SET unread_count = 0, unread_mention_count = 0 WHERE project_id = :projectId")
+  suspend fun markInboxProjectRead(projectId: String)
 
   @Query(
     """

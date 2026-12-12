@@ -98,8 +98,10 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     viewModelScope.launch {
       combine(chatRepository.observeMessages(projectId), authRepository.authState) { messages, auth ->
         val me = (auth as? AuthState.Authenticated)?.user?.id.orEmpty()
-        messages.count { it.isUnreadFor(me) }
-      }.collect { count -> _uiState.update { it.copy(unreadChatCount = count) } }
+        messages.count { it.isUnreadFor(me) } to messages.count { it.isUnreadMentionFor(me) }
+      }.collect { (count, mentionCount) ->
+        _uiState.update { it.copy(unreadChatCount = count, unreadMentionCount = mentionCount) }
+      }
     }
   }
 

@@ -89,6 +89,8 @@ data class ProjectDashboardUiState(
   val feedTotalOut: BigDecimal = BigDecimal.ZERO,
   /** Chat messages from partners that this person has not read yet (drives the chat button's badge). */
   val unreadChatCount: Int = 0,
+  /** Unread partner chat messages that mention this person or @All (Telegram-style @ badge). */
+  val unreadMentionCount: Int = 0,
   val feedHasMore: Boolean = false,
   val partnerFilterOptions: List<PartnerFilterItem> = emptyList(),
   val showCreateRoundSheet: Boolean = false,

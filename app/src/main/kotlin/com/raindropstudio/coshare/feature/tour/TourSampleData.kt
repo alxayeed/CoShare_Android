@@ -19,9 +19,9 @@ import com.raindropstudio.coshare.domain.model.ProjectRole
 import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.model.ProjectSummary
 import com.raindropstudio.coshare.feature.home.HomeUiState
-import com.raindropstudio.coshare.feature.project.chat.ChatReferencedEntryUi
-import com.raindropstudio.coshare.feature.project.chat.ChatTabUiState
-import com.raindropstudio.coshare.feature.project.chat.ChatTimelineItem
+import com.raindropstudio.coshare.feature.chat.conversation.ChatReferencedEntryUi
+import com.raindropstudio.coshare.feature.chat.conversation.ChatTimelineItem
+import com.raindropstudio.coshare.feature.chat.conversation.ProjectChatUiState
 import com.raindropstudio.coshare.feature.project.dashboard.CapitalCallDisplay
 import com.raindropstudio.coshare.feature.project.dashboard.DashboardTab
 import com.raindropstudio.coshare.feature.project.dashboard.ProjectDashboardUiState
@@ -196,7 +196,7 @@ internal object TourSampleData {
     )
   }
 
-  fun chat(): ChatTabUiState = ChatTabUiState(
+  fun chat(): ProjectChatUiState = ProjectChatUiState(
     projectId = PROJECT_ID,
     projectName = "Sylhet Eco Cottage",
     memberCount = 3,

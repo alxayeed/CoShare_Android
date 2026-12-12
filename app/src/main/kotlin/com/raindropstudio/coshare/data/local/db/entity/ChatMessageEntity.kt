@@ -45,4 +45,8 @@ data class ChatMessageEntity(
   val photoKey: String? = null,
   @ColumnInfo(name = "local_photo_path")
   val localPhotoPath: String? = null,
+  @ColumnInfo(name = "mentioned_user_ids_json", defaultValue = "[]")
+  val mentionedUserIdsJson: String = "[]",
+  @ColumnInfo(name = "mentions_all", defaultValue = "0")
+  val mentionsAll: Boolean = false,
 )

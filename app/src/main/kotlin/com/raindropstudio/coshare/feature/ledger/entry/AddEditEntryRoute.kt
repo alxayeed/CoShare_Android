@@ -22,22 +22,13 @@ import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raindropstudio.coshare.R
-import com.raindropstudio.coshare.core.media.ReceiptFileStorage
+import com.raindropstudio.coshare.core.media.MediaEntryPoint
 import com.raindropstudio.coshare.core.navigation.EntryDetailKey
 import com.raindropstudio.coshare.core.navigation.LocalSnackbarHostState
 import com.raindropstudio.coshare.core.navigation.Navigator
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import java.io.File
 import kotlinx.coroutines.launch
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-interface LedgerMediaEntryPoint {
-  fun receiptFileStorage(): ReceiptFileStorage
-}
 
 @Composable
 fun AddEditEntryRoute(
@@ -68,7 +59,7 @@ fun AddEditEntryRoute(
   val receiptStorage = remember(context.applicationContext) {
     EntryPointAccessors.fromApplication(
       context.applicationContext,
-      LedgerMediaEntryPoint::class.java,
+      MediaEntryPoint::class.java,
     ).receiptFileStorage()
   }
 

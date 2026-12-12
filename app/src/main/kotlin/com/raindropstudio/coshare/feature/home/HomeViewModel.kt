@@ -11,6 +11,7 @@ import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.ChatRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 class HomeViewModel @Inject constructor(
   private val projectRepository: ProjectRepository,
   private val authRepository: AuthRepository,
+  private val chatRepository: ChatRepository,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(HomeUiState())
@@ -35,16 +37,27 @@ class HomeViewModel @Inject constructor(
   val events = _events.receiveAsFlow()
 
   private val loadedCoverKeys = mutableMapOf<String, String>()
+  private var skipNextResumeRefresh = true
 
   init {
     observeUser()
     observeDashboard()
+    observeChatInboxSummary()
     refresh(isPullToRefresh = false)
   }
 
   fun onAction(action: HomeAction) {
     when (action) {
       HomeAction.Refresh -> refresh(isPullToRefresh = true)
+      HomeAction.ScreenResumed -> {
+        if (skipNextResumeRefresh) {
+          skipNextResumeRefresh = false
+        } else {
+          viewModelScope.launch {
+            chatRepository.refreshChatInbox()
+          }
+        }
+      }
 
       HomeAction.OpenJoinCodeSheet -> {
         _uiState.update {
@@ -75,6 +88,12 @@ class HomeViewModel @Inject constructor(
       is HomeAction.OpenProject -> {
         viewModelScope.launch {
           _events.send(HomeEvent.NavigateToProject(action.projectId))
+        }
+      }
+
+      HomeAction.OpenChatInbox -> {
+        viewModelScope.launch {
+          _events.send(HomeEvent.NavigateToChatInbox)
         }
       }
 
@@ -133,6 +152,22 @@ class HomeViewModel @Inject constructor(
     }
   }
 
+  private fun observeChatInboxSummary() {
+    viewModelScope.launch {
+      chatRepository.observeChatInbox().collect { inboxItems ->
+        val nonEmpty = inboxItems.filter { it.lastMessageId.isNotBlank() }
+        val totalUnread = nonEmpty.sumOf { it.unreadCount }
+        val totalMentions = nonEmpty.sumOf { it.unreadMentionCount }
+        _uiState.update {
+          it.copy(
+            unreadChatCount = totalUnread,
+            unreadMentionCount = totalMentions,
+          )
+        }
+      }
+    }
+  }
+
   private fun resolveCoverUrls(projects: List<ProjectOverview>) {
     projects.forEach { project ->
       val key = project.coverPhotoKey ?: return@forEach
@@ -153,6 +188,9 @@ class HomeViewModel @Inject constructor(
   }
 
   private fun refresh(isPullToRefresh: Boolean) {
+    viewModelScope.launch {
+      chatRepository.refreshChatInbox()
+    }
     viewModelScope.launch {
       _uiState.update { state ->
         state.copy(
