@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.inbox
 
 import com.raindropstudio.coshare.core.ui.error.UiText
 

@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.conversation
 
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.ChatMessage
@@ -36,7 +36,7 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ChatViewModelTest {
+class ProjectChatViewModelTest {
 
   private val dispatcher = UnconfinedTestDispatcher()
   private val checkPermission = CheckPermissionUseCase()
@@ -160,7 +160,7 @@ class ChatViewModelTest {
   fun timeline_includesDateSeparatorLedgerEventsWithTimeAndClickableEntry_andProjectHeaderMeta() = runTest {
     val chatRepo = FakeChatRepository(sampleMessages())
 
-    val viewModel = ChatViewModel(
+    val viewModel = ProjectChatViewModel(
       projectId = "p-1",
       initialReferencedEntryId = null,
       chatRepository = chatRepo,
@@ -181,12 +181,12 @@ class ChatViewModelTest {
     assertTrue(eventItem.timeLabel.isNotBlank())
     assertTrue(state.items.any { it is ChatTimelineItem.MessageItem })
 
-    val events = mutableListOf<ChatEvent>()
+    val events = mutableListOf<ProjectChatEvent>()
     val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
       viewModel.events.collect { events += it }
     }
-    viewModel.onAction(ChatAction.ClickEntry("e-1"))
-    assertEquals(listOf(ChatEvent.NavigateToEntryDetail("p-1", "e-1")), events)
+    viewModel.onAction(ProjectChatAction.ClickEntry("e-1"))
+    assertEquals(listOf(ProjectChatEvent.NavigateToEntryDetail("p-1", "e-1")), events)
     job.cancel()
   }
 
@@ -205,7 +205,7 @@ class ChatViewModelTest {
   fun sendMessage_trimsClearsComposer_passesReferencedEntryId_andMarksRead() = runTest {
     val chatRepo = FakeChatRepository(sampleMessages())
 
-    val viewModel = ChatViewModel(
+    val viewModel = ProjectChatViewModel(
       projectId = "p-1",
       initialReferencedEntryId = null,
       chatRepository = chatRepo,
@@ -217,19 +217,19 @@ class ChatViewModelTest {
 
     // Opening the chat does not mark anything read; the screen does that once the newest message is visible.
     assertTrue(chatRepo.markedReadIds.isEmpty())
-    viewModel.onAction(ChatAction.MarkVisibleRead)
+    viewModel.onAction(ProjectChatAction.MarkVisibleRead)
     assertTrue(chatRepo.markedReadIds.contains("m-txt-1"))
 
     val entryOption = viewModel.uiState.value.recentEntries.first()
-    viewModel.onAction(ChatAction.SelectAttachment(entryOption))
-    viewModel.onAction(ChatAction.UpdateComposer("  Settling this tonight  "))
-    viewModel.onAction(ChatAction.SendMessage)
+    viewModel.onAction(ProjectChatAction.SelectAttachment(entryOption))
+    viewModel.onAction(ProjectChatAction.UpdateComposer("  Settling this tonight  "))
+    viewModel.onAction(ProjectChatAction.SendMessage)
 
     assertEquals("Settling this tonight", chatRepo.sentContent)
     assertEquals(entryOption.id, chatRepo.sentReferencedEntryId)
     assertEquals("", viewModel.uiState.value.composerText)
     assertNull(viewModel.uiState.value.selectedAttachment)
-    viewModel.onAction(ChatAction.MarkVisibleRead)
+    viewModel.onAction(ProjectChatAction.MarkVisibleRead)
     assertTrue(chatRepo.markedReadIds.last().startsWith("msg-new-"))
   }
 
@@ -247,7 +247,7 @@ class ChatViewModelTest {
       ),
     )
 
-    val viewModel = ChatViewModel(
+    val viewModel = ProjectChatViewModel(
       projectId = "p-1",
       initialReferencedEntryId = "e-discuss",
       chatRepository = FakeChatRepository(sampleMessages()),
@@ -301,7 +301,7 @@ class ChatViewModelTest {
       ),
     )
 
-    val viewModel = ChatViewModel(
+    val viewModel = ProjectChatViewModel(
       projectId = "p-1",
       initialReferencedEntryId = null,
       chatRepository = chatRepo,
@@ -312,7 +312,7 @@ class ChatViewModelTest {
     )
 
     assertEquals(listOf("Rahim Uddin"), viewModel.uiState.value.mentionHighlightNames)
-    viewModel.onAction(ChatAction.UpdateComposer("@", 1))
+    viewModel.onAction(ProjectChatAction.UpdateComposer("@", 1))
     val suggestions = viewModel.uiState.value.mentionSuggestions
     assertEquals(2, suggestions.size)
     assertTrue(suggestions[0] is ChatMentionSuggestionUi.All)
@@ -320,16 +320,16 @@ class ChatViewModelTest {
     assertEquals("u-2", rahimOption.userId)
     assertFalse(suggestions.filterIsInstance<ChatMentionSuggestionUi.Member>().any { it.userId == "u-1" })
 
-    viewModel.onAction(ChatAction.SelectMention(rahimOption))
+    viewModel.onAction(ProjectChatAction.SelectMention(rahimOption))
     assertEquals("@Rahim Uddin ", viewModel.uiState.value.composerText)
     assertTrue(viewModel.uiState.value.mentionSuggestions.isEmpty())
 
-    viewModel.onAction(ChatAction.UpdateComposer("@Rahim Uddin check @al", 22))
+    viewModel.onAction(ProjectChatAction.UpdateComposer("@Rahim Uddin check @al", 22))
     assertTrue(viewModel.uiState.value.mentionSuggestions.single() is ChatMentionSuggestionUi.All)
-    viewModel.onAction(ChatAction.SelectMention(viewModel.uiState.value.mentionSuggestions.single()))
+    viewModel.onAction(ProjectChatAction.SelectMention(viewModel.uiState.value.mentionSuggestions.single()))
     assertEquals("@Rahim Uddin check @All ", viewModel.uiState.value.composerText)
 
-    viewModel.onAction(ChatAction.SendMessage)
+    viewModel.onAction(ProjectChatAction.SendMessage)
     assertEquals(listOf("u-2"), chatRepo.sentMentionedUserIds)
     assertTrue(chatRepo.sentMentionsAll)
   }
@@ -347,7 +347,7 @@ class ChatViewModelTest {
       createdAt = Instant.parse("2026-12-06T12:00:00Z"),
     )
     val chatRepo = FakeChatRepository(listOf(unreadMention))
-    val viewModel = ChatViewModel(
+    val viewModel = ProjectChatViewModel(
       projectId = "p-1",
       initialReferencedEntryId = null,
       chatRepository = chatRepo,

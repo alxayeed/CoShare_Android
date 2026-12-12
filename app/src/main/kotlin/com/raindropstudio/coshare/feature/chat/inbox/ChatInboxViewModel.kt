@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.inbox
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

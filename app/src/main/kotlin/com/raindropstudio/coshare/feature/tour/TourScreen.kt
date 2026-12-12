@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.feature.home.HomeScreen
-import com.raindropstudio.coshare.feature.project.chat.ChatTabScreen
+import com.raindropstudio.coshare.feature.chat.conversation.ProjectChatScreen
 import com.raindropstudio.coshare.feature.project.dashboard.DashboardTab
 import com.raindropstudio.coshare.feature.project.dashboard.ProjectDashboardScreen
 import com.raindropstudio.coshare.feature.project.details.ProjectDetailsScreen
@@ -96,7 +96,7 @@ fun TourScreen(
         TourScreen.SUMMARY -> ProjectDashboardScreen(
           TourSampleData.dashboard(DashboardTab.SUMMARY), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
         )
-        TourScreen.CHAT -> ChatTabScreen(TourSampleData.chat(), onAction = {}, onBackClick = {})
+        TourScreen.CHAT -> ProjectChatScreen(TourSampleData.chat(), onAction = {}, onBackClick = {})
         TourScreen.DETAILS -> ProjectDetailsScreen(TourSampleData.details(), onAction = {})
       }
     }

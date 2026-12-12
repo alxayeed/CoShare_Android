@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.inbox
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed

@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.conversation
 
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
@@ -79,7 +79,7 @@ sealed interface ChatTimelineItem {
   ) : ChatTimelineItem
 }
 
-data class ChatTabUiState(
+data class ProjectChatUiState(
   val projectId: String = "",
   val projectName: String = "",
   val memberCount: Int = 0,
@@ -104,28 +104,28 @@ data class ChatTabUiState(
   val isRefreshing: Boolean = false,
 )
 
-sealed interface ChatAction {
-  data object Refresh : ChatAction
-  data object ScreenResumed : ChatAction
-  data object MarkVisibleRead : ChatAction
-  data class UpdateComposer(val text: String, val cursorPosition: Int = text.length) : ChatAction
-  data class SelectMention(val suggestion: ChatMentionSuggestionUi) : ChatAction
-  data object SendMessage : ChatAction
-  data class RetryFailedMessage(val messageId: String) : ChatAction
-  data class OpenAttachSheet(val show: Boolean) : ChatAction
-  data class SelectAttachment(val entry: ChatReferencedEntryUi?) : ChatAction
-  data class ClickEntry(val entryId: String) : ChatAction
-  data object AttachFromCamera : ChatAction
-  data object AttachFromGallery : ChatAction
-  data class PhotoAttached(val filePath: String) : ChatAction
-  data object RemovePendingPhoto : ChatAction
+sealed interface ProjectChatAction {
+  data object Refresh : ProjectChatAction
+  data object ScreenResumed : ProjectChatAction
+  data object MarkVisibleRead : ProjectChatAction
+  data class UpdateComposer(val text: String, val cursorPosition: Int = text.length) : ProjectChatAction
+  data class SelectMention(val suggestion: ChatMentionSuggestionUi) : ProjectChatAction
+  data object SendMessage : ProjectChatAction
+  data class RetryFailedMessage(val messageId: String) : ProjectChatAction
+  data class OpenAttachSheet(val show: Boolean) : ProjectChatAction
+  data class SelectAttachment(val entry: ChatReferencedEntryUi?) : ProjectChatAction
+  data class ClickEntry(val entryId: String) : ProjectChatAction
+  data object AttachFromCamera : ProjectChatAction
+  data object AttachFromGallery : ProjectChatAction
+  data class PhotoAttached(val filePath: String) : ProjectChatAction
+  data object RemovePendingPhoto : ProjectChatAction
   /** A photo failed to load: ask for a fresh link (the old one may have expired or been refused). */
-  data class PhotoLoadFailed(val photoKey: String) : ChatAction
+  data class PhotoLoadFailed(val photoKey: String) : ProjectChatAction
 }
 
-sealed interface ChatEvent {
-  data class ShowMessage(val message: UiText) : ChatEvent
-  data class NavigateToEntryDetail(val projectId: String, val entryId: String) : ChatEvent
-  data object LaunchCamera : ChatEvent
-  data object LaunchGallery : ChatEvent
+sealed interface ProjectChatEvent {
+  data class ShowMessage(val message: UiText) : ProjectChatEvent
+  data class NavigateToEntryDetail(val projectId: String, val entryId: String) : ProjectChatEvent
+  data object LaunchCamera : ProjectChatEvent
+  data object LaunchGallery : ProjectChatEvent
 }

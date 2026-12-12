@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.conversation
 
 import androidx.compose.material3.SnackbarHostState
 import android.Manifest
@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.raindropstudio.coshare.R
-import com.raindropstudio.coshare.feature.ledger.entry.LedgerMediaEntryPoint
+import com.raindropstudio.coshare.core.media.MediaEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import kotlinx.coroutines.launch
@@ -36,13 +36,13 @@ import com.raindropstudio.coshare.core.navigation.LocalSnackbarHostState
 import com.raindropstudio.coshare.core.navigation.Navigator
 
 @Composable
-fun ChatTabRoute(
+fun ProjectChatRoute(
   projectId: String,
   initialReferencedEntryId: String?,
   navigator: Navigator,
   modifier: Modifier = Modifier,
   snackbarHostState: SnackbarHostState = LocalSnackbarHostState.current,
-  viewModel: ChatViewModel = hiltViewModel<ChatViewModel, ChatViewModel.Factory>(
+  viewModel: ProjectChatViewModel = hiltViewModel<ProjectChatViewModel, ProjectChatViewModel.Factory>(
     key = "chat:$projectId",
   ) { factory ->
     factory.create(
@@ -68,7 +68,7 @@ fun ChatTabRoute(
   val receiptStorage = remember(context.applicationContext) {
     EntryPointAccessors.fromApplication(
       context.applicationContext,
-      LedgerMediaEntryPoint::class.java,
+      MediaEntryPoint::class.java,
     ).receiptFileStorage()
   }
 
@@ -82,7 +82,7 @@ fun ChatTabRoute(
       coroutineScope.launch {
         val stored = receiptStorage.persistCompressedFromUri(uri)
         if (stored != null) {
-          viewModel.onAction(ChatAction.PhotoAttached(stored.filePath))
+          viewModel.onAction(ProjectChatAction.PhotoAttached(stored.filePath))
         } else {
           snackbarHostState.showSnackbar(photoFailedMsg)
         }
@@ -103,7 +103,7 @@ fun ChatTabRoute(
         val stored = receiptStorage.persistCompressedFromUri(captureUri)
         captureFile?.let { runCatching { it.delete() } }
         if (stored != null) {
-          viewModel.onAction(ChatAction.PhotoAttached(stored.filePath))
+          viewModel.onAction(ProjectChatAction.PhotoAttached(stored.filePath))
         } else {
           snackbarHostState.showSnackbar(photoFailedMsg)
         }
@@ -137,28 +137,28 @@ fun ChatTabRoute(
   }
 
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-    viewModel.onAction(ChatAction.ScreenResumed)
+    viewModel.onAction(ProjectChatAction.ScreenResumed)
   }
 
   LaunchedEffect(viewModel) {
     viewModel.events.collect { event ->
       when (event) {
-        is ChatEvent.ShowMessage -> {
+        is ProjectChatEvent.ShowMessage -> {
           snackbarHostState.showSnackbar(event.message.asString(context))
         }
-        ChatEvent.LaunchCamera -> {
+        ProjectChatEvent.LaunchCamera -> {
           val hasPermission = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.CAMERA,
           ) == PackageManager.PERMISSION_GRANTED
           if (hasPermission) launchCameraFlow() else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
-        ChatEvent.LaunchGallery -> {
+        ProjectChatEvent.LaunchGallery -> {
           galleryLauncher.launch(
             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
           )
         }
-        is ChatEvent.NavigateToEntryDetail -> {
+        is ProjectChatEvent.NavigateToEntryDetail -> {
           navigator.navigate(
             EntryDetailKey(
               projectId = event.projectId,
@@ -170,7 +170,7 @@ fun ChatTabRoute(
     }
   }
 
-  ChatTabScreen(
+  ProjectChatScreen(
     uiState = uiState,
     onAction = viewModel::onAction,
     onBackClick = { navigator.goBack() },

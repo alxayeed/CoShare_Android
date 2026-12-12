@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.conversation
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,7 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-class ChatMentionUiTest {
+class ProjectChatMentionUiTest {
 
   @get:Rule
   val composeRule = createAndroidComposeRule<ComponentActivity>()
@@ -40,8 +40,8 @@ class ChatMentionUiTest {
 
   @Test
   fun mentionSuggestions_showAllAndPartners_andSelectionEmitsAction() {
-    val actions = mutableListOf<ChatAction>()
-    val state = ChatTabUiState(
+    val actions = mutableListOf<ProjectChatAction>()
+    val state = ProjectChatUiState(
       projectId = "p-1",
       projectName = "Sylhet Eco Cottage",
       memberCount = 3,
@@ -83,7 +83,7 @@ class ChatMentionUiTest {
 
     composeRule.setContent {
       CoShareTheme(accentHex = "#0891B2") {
-        ChatTabScreen(
+        ProjectChatScreen(
           uiState = state,
           onAction = { actions += it },
           onBackClick = {},
@@ -98,7 +98,7 @@ class ChatMentionUiTest {
 
     composeRule.onNodeWithText("Rahim Uddin").performClick()
     assertEquals(
-      ChatAction.SelectMention(
+      ProjectChatAction.SelectMention(
         ChatMentionSuggestionUi.Member(
           userId = "u2",
           fullName = "Rahim Uddin",

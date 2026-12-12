@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.conversation
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -45,8 +45,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-@HiltViewModel(assistedFactory = ChatViewModel.Factory::class)
-class ChatViewModel @AssistedInject constructor(
+@HiltViewModel(assistedFactory = ProjectChatViewModel.Factory::class)
+class ProjectChatViewModel @AssistedInject constructor(
   @Assisted("projectId") private val projectId: String,
   @Assisted("initialReferencedEntryId") private val initialReferencedEntryId: String?,
   private val chatRepository: ChatRepository,
@@ -61,14 +61,14 @@ class ChatViewModel @AssistedInject constructor(
     fun create(
       @Assisted("projectId") projectId: String,
       @Assisted("initialReferencedEntryId") initialReferencedEntryId: String?,
-    ): ChatViewModel
+    ): ProjectChatViewModel
   }
 
-  private val _uiState = MutableStateFlow(ChatTabUiState(projectId = projectId, isReady = false))
-  val uiState: StateFlow<ChatTabUiState> = _uiState.asStateFlow()
+  private val _uiState = MutableStateFlow(ProjectChatUiState(projectId = projectId, isReady = false))
+  val uiState: StateFlow<ProjectChatUiState> = _uiState.asStateFlow()
 
-  private val _events = MutableSharedFlow<ChatEvent>(extraBufferCapacity = 8)
-  val events: SharedFlow<ChatEvent> = _events.asSharedFlow()
+  private val _events = MutableSharedFlow<ProjectChatEvent>(extraBufferCapacity = 8)
+  val events: SharedFlow<ProjectChatEvent> = _events.asSharedFlow()
 
   private var latestMessages: List<ChatMessage> = emptyList()
   private var latestCachedEntries: List<LedgerEntry> = emptyList()
@@ -93,10 +93,10 @@ class ChatViewModel @AssistedInject constructor(
     resolveInitialReferencedEntry(initialReferencedEntryId)
   }
 
-  fun onAction(action: ChatAction) {
+  fun onAction(action: ProjectChatAction) {
     when (action) {
-      ChatAction.Refresh -> refresh(isManual = true)
-      ChatAction.ScreenResumed -> {
+      ProjectChatAction.Refresh -> refresh(isManual = true)
+      ProjectChatAction.ScreenResumed -> {
         if (skipNextResumeRefresh) {
           skipNextResumeRefresh = false
         } else {
@@ -104,34 +104,34 @@ class ChatViewModel @AssistedInject constructor(
         }
         resolvePhotoUrls(latestMessages)
       }
-      ChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
-      is ChatAction.PhotoLoadFailed -> renewPhotoUrl(action.photoKey)
-      is ChatAction.UpdateComposer -> updateComposer(action.text, action.cursorPosition)
-      is ChatAction.SelectMention -> selectMention(action.suggestion)
-      ChatAction.SendMessage -> sendMessage()
-      is ChatAction.RetryFailedMessage -> retryFailedMessage(action.messageId)
-      is ChatAction.OpenAttachSheet -> {
+      ProjectChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
+      is ProjectChatAction.PhotoLoadFailed -> renewPhotoUrl(action.photoKey)
+      is ProjectChatAction.UpdateComposer -> updateComposer(action.text, action.cursorPosition)
+      is ProjectChatAction.SelectMention -> selectMention(action.suggestion)
+      ProjectChatAction.SendMessage -> sendMessage()
+      is ProjectChatAction.RetryFailedMessage -> retryFailedMessage(action.messageId)
+      is ProjectChatAction.OpenAttachSheet -> {
         _uiState.update { it.copy(showAttachSheet = action.show) }
       }
-      is ChatAction.SelectAttachment -> {
+      is ProjectChatAction.SelectAttachment -> {
         _uiState.update { it.copy(selectedAttachment = action.entry, showAttachSheet = false) }
       }
-      ChatAction.AttachFromCamera -> {
+      ProjectChatAction.AttachFromCamera -> {
         _uiState.update { it.copy(showAttachSheet = false) }
-        _events.tryEmit(ChatEvent.LaunchCamera)
+        _events.tryEmit(ProjectChatEvent.LaunchCamera)
       }
-      ChatAction.AttachFromGallery -> {
+      ProjectChatAction.AttachFromGallery -> {
         _uiState.update { it.copy(showAttachSheet = false) }
-        _events.tryEmit(ChatEvent.LaunchGallery)
+        _events.tryEmit(ProjectChatEvent.LaunchGallery)
       }
-      is ChatAction.PhotoAttached -> {
+      is ProjectChatAction.PhotoAttached -> {
         _uiState.update { it.copy(pendingPhotoPath = action.filePath) }
       }
-      ChatAction.RemovePendingPhoto -> {
+      ProjectChatAction.RemovePendingPhoto -> {
         _uiState.update { it.copy(pendingPhotoPath = null) }
       }
-      is ChatAction.ClickEntry -> {
-        _events.tryEmit(ChatEvent.NavigateToEntryDetail(projectId = projectId, entryId = action.entryId))
+      is ProjectChatAction.ClickEntry -> {
+        _events.tryEmit(ProjectChatEvent.NavigateToEntryDetail(projectId = projectId, entryId = action.entryId))
       }
     }
   }
@@ -304,7 +304,7 @@ class ChatViewModel @AssistedInject constructor(
         is AppResult.Error -> {
           decideUnreadAnchor(latestMessages)
           if (isManual) {
-            _events.tryEmit(ChatEvent.ShowMessage(result.error.toUiText()))
+            _events.tryEmit(ProjectChatEvent.ShowMessage(result.error.toUiText()))
           }
         }
       }
@@ -489,7 +489,7 @@ class ChatViewModel @AssistedInject constructor(
       )
       if (result is AppResult.Error) {
         _events.tryEmit(
-          ChatEvent.ShowMessage(UiText.StringResource(R.string.chat_send_failed)),
+          ProjectChatEvent.ShowMessage(UiText.StringResource(R.string.chat_send_failed)),
         )
       }
     }
@@ -499,7 +499,7 @@ class ChatViewModel @AssistedInject constructor(
     viewModelScope.launch {
       val result = chatRepository.retryFailedMessage(projectId, localMessageId)
       if (result is AppResult.Error) {
-        _events.tryEmit(ChatEvent.ShowMessage(result.error.toUiText()))
+        _events.tryEmit(ProjectChatEvent.ShowMessage(result.error.toUiText()))
       }
     }
   }

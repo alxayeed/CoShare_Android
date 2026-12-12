@@ -1,4 +1,4 @@
-package com.raindropstudio.coshare.feature.project.chat
+package com.raindropstudio.coshare.feature.chat.conversation
 
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
@@ -116,9 +116,9 @@ import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
 import com.raindropstudio.coshare.domain.model.ChatMentions
 
 @Composable
-fun ChatTabScreen(
-  uiState: ChatTabUiState,
-  onAction: (ChatAction) -> Unit,
+fun ProjectChatScreen(
+  uiState: ProjectChatUiState,
+  onAction: (ProjectChatAction) -> Unit,
   onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -164,7 +164,7 @@ fun ChatTabScreen(
     // Messages count as read once the newest one is on screen, not merely because the chat opened.
     LaunchedEffect(atBottom, positioned, items.size, resumed) {
       if (atBottom && positioned && resumed.isAtLeast(Lifecycle.State.RESUMED)) {
-        onAction(ChatAction.MarkVisibleRead)
+        onAction(ProjectChatAction.MarkVisibleRead)
       }
     }
 
@@ -194,7 +194,7 @@ fun ChatTabScreen(
 
       PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
-        onRefresh = { onAction(ChatAction.Refresh) },
+        onRefresh = { onAction(ProjectChatAction.Refresh) },
         modifier = Modifier
           .weight(1f)
           .fillMaxWidth(),
@@ -204,7 +204,7 @@ fun ChatTabScreen(
           modifier = Modifier.fillMaxSize(),
         ) {
           when {
-            (uiState.isLoading && uiState.items.isEmpty()) || !uiState.isReady -> ChatTabSkeleton()
+            (uiState.isLoading && uiState.items.isEmpty()) || !uiState.isReady -> ProjectChatSkeleton()
             uiState.items.isEmpty() -> {
               Box(
                 modifier = Modifier
@@ -237,7 +237,7 @@ fun ChatTabScreen(
                     is ChatTimelineItem.LedgerEventPill -> {
                       LedgerEventPillItem(
                         item = item,
-                      ) { item.entryId?.let { onAction(ChatAction.ClickEntry(it)) } }
+                      ) { item.entryId?.let { onAction(ProjectChatAction.ClickEntry(it)) } }
                     }
                     is ChatTimelineItem.MessageItem -> {
                       val photoModel = item.localPhotoPath?.let(::File)
@@ -245,12 +245,12 @@ fun ChatTabScreen(
                       BubbleMessageRow(
                         item = item,
                         photoModel = photoModel,
-                        onPhotoFailed = { item.photoKey?.let { onAction(ChatAction.PhotoLoadFailed(it)) } },
+                        onPhotoFailed = { item.photoKey?.let { onAction(ProjectChatAction.PhotoLoadFailed(it)) } },
                         onPhotoClick = {
                           viewerPhoto = (photoModel as? File)?.absolutePath ?: photoModel as? String
                         },
-                        onEntryClick = { onAction(ChatAction.ClickEntry(it)) },
-                        onRetryClick = { onAction(ChatAction.RetryFailedMessage(item.id)) },
+                        onEntryClick = { onAction(ProjectChatAction.ClickEntry(it)) },
+                        onRetryClick = { onAction(ProjectChatAction.RetryFailedMessage(item.id)) },
                         onReceiptsClick = { receiptsMessageId = item.id },
                       )
                     }
@@ -335,9 +335,9 @@ ChatComposerBar(
         ),
         selectedKey = "",
         onSelect = { key ->
-          onAction(if (key == "camera") ChatAction.AttachFromCamera else ChatAction.AttachFromGallery)
+          onAction(if (key == "camera") ProjectChatAction.AttachFromCamera else ProjectChatAction.AttachFromGallery)
         },
-        onDismiss = { onAction(ChatAction.OpenAttachSheet(show = false)) },
+        onDismiss = { onAction(ProjectChatAction.OpenAttachSheet(show = false)) },
       )
     }
   }
@@ -978,8 +978,8 @@ private fun deliveryTick(status: ChatDeliveryStatus): String = when (status) {
 
 @Composable
 private fun ChatComposerBar(
-  uiState: ChatTabUiState,
-  onAction: (ChatAction) -> Unit,
+  uiState: ProjectChatUiState,
+  onAction: (ProjectChatAction) -> Unit,
 ) {
   val colors = CoShareTheme.colors
   var textFieldValue by remember {
@@ -1034,7 +1034,7 @@ private fun ChatComposerBar(
         ) {
           MentionSuggestionsCard(
             suggestions = uiState.mentionSuggestions,
-            onSelect = { onAction(ChatAction.SelectMention(it)) },
+            onSelect = { onAction(ProjectChatAction.SelectMention(it)) },
           )
         }
       }
@@ -1093,7 +1093,7 @@ private fun ChatComposerBar(
                 modifier = Modifier
                   .size(18.dp)
                   .clip(CircleShape)
-                  .clickable(role = Role.Button) { onAction(ChatAction.SelectAttachment(null)) },
+                  .clickable(role = Role.Button) { onAction(ProjectChatAction.SelectAttachment(null)) },
               )
             }
           }
@@ -1128,7 +1128,7 @@ private fun ChatComposerBar(
             modifier = Modifier
               .size(24.dp)
               .clip(CircleShape)
-              .clickable(role = Role.Button) { onAction(ChatAction.RemovePendingPhoto) }
+              .clickable(role = Role.Button) { onAction(ProjectChatAction.RemovePendingPhoto) }
               .padding(3.dp),
           )
         }
@@ -1142,7 +1142,7 @@ private fun ChatComposerBar(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         Surface(
-          onClick = { onAction(ChatAction.OpenAttachSheet(true)) },
+          onClick = { onAction(ProjectChatAction.OpenAttachSheet(true)) },
           shape = RoundedCornerShape(12.dp),
           color = colors.surfaceSoft,
           modifier = Modifier.size(40.dp),
@@ -1182,14 +1182,14 @@ private fun ChatComposerBar(
               value = textFieldValue,
               onValueChange = { next ->
                 textFieldValue = next
-                onAction(ChatAction.UpdateComposer(next.text, next.selection.end))
+                onAction(ProjectChatAction.UpdateComposer(next.text, next.selection.end))
               },
               textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
               cursorBrush = SolidColor(colors.project.primary),
               visualTransformation = mentionVisualTransformation,
               maxLines = 4,
               keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-              keyboardActions = KeyboardActions(onSend = { onAction(ChatAction.SendMessage) }),
+              keyboardActions = KeyboardActions(onSend = { onAction(ProjectChatAction.SendMessage) }),
               modifier = Modifier.fillMaxWidth(),
             )
           }
@@ -1203,7 +1203,7 @@ private fun ChatComposerBar(
             .background(colors.project.buttonGradient)
             .alpha(if (canSubmit) 1f else 0.45f)
             .clickable(enabled = canSubmit, role = Role.Button) {
-              onAction(ChatAction.SendMessage)
+              onAction(ProjectChatAction.SendMessage)
             },
           contentAlignment = Alignment.Center,
         ) {
@@ -1399,7 +1399,7 @@ internal fun buildComposerMentionAnnotatedText(
 }
 
 @Composable
-private fun ChatTabSkeleton() {
+private fun ProjectChatSkeleton() {
   Column(
     modifier = Modifier
       .fillMaxSize()
@@ -1445,9 +1445,9 @@ private fun ChatTabSkeleton() {
 
 @PreviewLightDark
 @Composable
-private fun ChatTabBlendedPreview() {
+private fun ProjectChatBlendedPreview() {
   CoShareTheme(accentHex = "#0891B2") {
-    ChatTabScreen(
+    ProjectChatScreen(
       uiState = sampleChatPreviewState(),
       onAction = {},
       onBackClick = {},
@@ -1457,9 +1457,9 @@ private fun ChatTabBlendedPreview() {
 
 @PreviewLightDark
 @Composable
-private fun ChatTabMentionPickerPreview() {
+private fun ProjectChatMentionPickerPreview() {
   CoShareTheme(accentHex = "#0891B2") {
-    ChatTabScreen(
+    ProjectChatScreen(
       uiState = sampleChatPreviewState().copy(
         composerText = "Hey @Rahim Uddin and @",
         composerCursorPosition = 22,
@@ -1486,7 +1486,7 @@ private fun ChatTabMentionPickerPreview() {
   }
 }
 
-private fun sampleChatPreviewState(): ChatTabUiState {
+private fun sampleChatPreviewState(): ProjectChatUiState {
   val items = listOf(
     ChatTimelineItem.DateSeparator("d1", UiText.DynamicString("Today, 6 Dec")),
     ChatTimelineItem.LedgerEventPill(
@@ -1549,7 +1549,7 @@ private fun sampleChatPreviewState(): ChatTabUiState {
       referencedEntry = null,
     ),
   )
-  return ChatTabUiState(
+  return ProjectChatUiState(
     projectId = "p-1",
     projectName = "Sylhet Eco Cottage",
     memberCount = 3,
