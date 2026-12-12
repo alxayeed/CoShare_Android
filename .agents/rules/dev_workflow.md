@@ -70,7 +70,7 @@ Build features cleanly bottom-up (one file at a time in Default Mode; continuous
 2. **Unit & Instrumented Tests:** Run `./gradlew testDebugUnitTest` across the whole project — **100% pass**.
 3. **Visual & Runtime Audit:**
    * Render Compose Previews (`studio_render_compose_preview`) for UI changes.
-   * Deploy to emulator/device (`studio_deploy`), navigate to the changed flow, inspect hierarchy (`studio_ui_state`), capture screenshot (`studio_take_screenshot`), and verify clean logs (`studio_read_logcat` — zero uncaught exceptions or leaks).
+   * Deploy to emulator/device (`studio_deploy`), navigate to the changed flow, inspect UI state/hierarchy exclusively via `studio_ui_state` (do **not** call `studio_take_screenshot`), and verify clean logs (`studio_read_logcat` — zero uncaught exceptions or leaks).
 4. **Process Hygiene:** Ensure no dangling background shell sessions remain (`studio_interact_shell` `action = "list"`).
 
 ### 5.2 Strict Senior Code Reviewer Check
@@ -85,7 +85,7 @@ Before concluding a feature or milestone, review all modified files as a strict 
 ### 5.3 Git Branching, Verification & Commit Lifecycle
 * **Feature Branches:** Never build features directly on `main`. Each feature gets its own branch (`feat/<feature-name>`) branched from `main`.
 * **Modular Commits:** Break each feature branch into focused, logical commits (data/domain layer, UI screens, wiring). Never lump an entire app or feature into one giant commit.
-* **Mandatory Emulator Gate Before Runtime Commits:** Every commit touching runtime/UI code must pass `./gradlew testDebugUnitTest lintDebug`, Compose Preview checks (`studio_render_compose_preview`), **and** live emulator verification (`studio_deploy`, `studio_ui_state`, `studio_take_screenshot`, `studio_read_logcat`) before committing & pushing.
+* **Mandatory Emulator Gate Before Runtime Commits:** Every commit touching runtime/UI code must pass `./gradlew testDebugUnitTest lintDebug`, Compose Preview checks (`studio_render_compose_preview`), **and** live emulator verification (`studio_deploy`, `studio_ui_state` without `studio_take_screenshot`, `studio_read_logcat`) before committing & pushing.
 * **Agent-Executed Git Operations:** The agent executes `git checkout`, `git add`, `git commit`, `git push`, and `git merge` **only after** verification passes (and in Default Mode, after `"go"`).
 * **Merge & Re-Verify:** Once all commits on a feature branch pass, merge cleanly into `main`, re-run tests + emulator verification on `main`, push `main`, and only then branch the next feature.
 * **Commit Style & Zero AI Attribution:** Inspect `git log -n 10 --oneline` and match the repository convention (`ADD:`, `FEAT:`, `FIX:`, `REFACTOR:`, `CHORE:`). **Zero AI/agent attribution** (`Co-Authored-By`, "generated with", etc.) in any commit message.

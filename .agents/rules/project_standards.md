@@ -46,7 +46,7 @@ Before marking any task complete:
 2. **Hardcoded UI Scan:** Verify zero `Color(0x` or inline `TextStyle(` inside `feature/`.
 3. **Gradle Build & Lint:** `./gradlew lintDebug` passes with 0 errors and 0 warnings.
 4. **Test Suite:** `./gradlew testDebugUnitTest` passes 100% (plus `connectedDebugAndroidTest` when instrumented/UI tests are touched).
-5. **Visual & Emulator Audit:** Compose Previews render cleanly (`studio_render_compose_preview`) and runtime flow is verified on emulator/device (`studio_deploy`, `studio_ui_state`, `studio_take_screenshot`, `studio_read_logcat`).
+5. **Visual & Emulator Audit:** Compose Previews render cleanly (`studio_render_compose_preview`) and runtime UI flow is verified on emulator/device exclusively via `studio_ui_state` (`studio_deploy`, `studio_ui_state` without `studio_take_screenshot`, `studio_read_logcat`).
 
 ---
 
