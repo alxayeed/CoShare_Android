@@ -4,6 +4,6 @@
 
 - [2026-12-12] (v0.1.0+6) Added email registration, verified email sign-in, forgot-password flow, and automatic merging with Google accounts sharing the same email.
 - [2026-12-12] (v0.1.0+6) Fixed project cover photo loading to retry fetching the signed image link after a failure.
-- [2026-12-12] Added @mention support in project chat (including @All, full-name autocomplete excluding self, Telegram-style unread @ badges and message highlights, and "mentioned you" push notifications).
-- [2026-12-12] Added a global Chat Inbox screen listing project conversations with messages, All / Unread / @Mentions filters, and latest message previews.
-- [2026-12-12] Added a Home Inbox button showing combined unread message counts and @mention badges across all projects.
+- [2026-12-12] (v0.1.0+7) Added @mention support in project chat (including @All, full-name autocomplete excluding self, Telegram-style unread @ badges and message highlights, and "mentioned you" push notifications).
+- [2026-12-12] (v0.1.0+7) Added a global Chat Inbox screen listing project conversations with messages, All / Unread / @Mentions filters, and latest message previews.
+- [2026-12-12] (v0.1.0+7) Added a Home Inbox button showing combined unread message counts and @mention badges across all projects.
