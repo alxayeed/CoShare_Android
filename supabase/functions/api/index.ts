@@ -871,6 +871,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    // Chat Inbox
+    if (method === "GET" && path === "/v1/chat/inbox") {
+      return json(await callRpc(client, "get_chat_inbox", {}));
+    }
+
     // Chat Messages & Read Receipts
     match = path.match(/^\/v1\/projects\/([^/]+)\/messages$/);
     if (match) {
