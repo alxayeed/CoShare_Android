@@ -76,7 +76,14 @@
       feedTime: 'month',
       feedPerson: 'all',
       feedType: 'all',
+      feedRound: 'all',
+      feedSearch: '',
+      feedShowVoided: false,
+      ledgerDropdown: null,
       feedView: 'memo',
+      selectedRoundId: null,
+      roundFilterStatus: 'all',
+      inboxFilter: 'all',
       chatVariant: 'blended',
       fontSize: 'md',
       pushEnabled: true,
@@ -101,8 +108,12 @@
       entryAmount: '2500',
       entryNote: 'Bought 4 bags of urea fertilizer',
       entryHasPhoto: false,
+      entryRoundId: '',
       chatEmojiOpen: false,
+      mentionPickerOpen: false,
       chatDraft: '',
+      exportToast: '',
+      roundForm: { id: null, title: '', amountEach: '', dueDate: '' },
       projectFormMode: 'create',
       projectForm: {
         name: '',
@@ -124,17 +135,53 @@
         inviteCode: 'BGR-2026-X9',
         roundName: 'Feed & Fertilizer Call', roundCollected: '৳ 13,000 / 20,000', roundPct: 65, roundDue: '৳ 3,500',
         desc: 'Seasonal fish & paddy venture with 4 partners. Capital pooled equally with collection rounds for feed and fuel.',
+        unreadChat: 3, unreadMentions: 1,
         roster: [
-          { ini: 'TR', name: 'Tanvir Rahman', email: 'tanvir@gmail.com', role: 'Organizer', joined: '12 Nov 2026', cap: '৳ 21,500', pct: '27.5%', prof: '৳ 3,712', owed: '৳ 1,200', held: '৳ 0', net: '৳ 26,412', gap: 'Ahead +৳ 1,500', gapCls: 'text-sky-600 bg-sky-500/12', col: '#0891B2' },
-          { ini: 'RU', name: 'Rahim Uddin',   email: 'rahim@gmail.com',  role: 'Partner',   joined: '12 Nov 2026', cap: '৳ 20,000', pct: '25.5%', prof: '৳ 3,442', owed: '৳ 1,900', held: '৳ 0', net: '৳ 25,342', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#4F46E5' },
-          { ini: 'KM', name: 'Karim Mia',     email: 'karim@gmail.com',  role: 'Partner',   joined: '13 Nov 2026', cap: '৳ 18,500', pct: '23.5%', prof: '৳ 3,173', owed: '৳ 0',     held: '৳ 4,000', net: '৳ 17,673', gap: 'Behind -৳ 1,500', gapCls: 'text-amber-600 bg-amber-500/12', col: '#D97706' },
-          { ini: 'SH', name: 'Sajidul Haque', email: 'sajid@gmail.com',  role: 'Partner',   joined: '14 Nov 2026', cap: '৳ 18,500', pct: '23.5%', prof: '৳ 3,173', owed: '৳ 0',     held: '৳ 0', net: '৳ 21,673', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0D9488' }
+          { seat: 'Partner #1', ini: 'TR', name: 'Tanvir Rahman', email: 'tanvir@gmail.com', role: 'Organizer', joined: '12 Nov 2026', cap: '৳ 21,500', pct: '27.5%', prof: '৳ 3,712', owed: '৳ 1,200', held: '৳ 0', net: '৳ 26,412', gap: 'Ahead +৳ 1,500', gapCls: 'text-sky-600 bg-sky-500/12', col: '#0891B2' },
+          { seat: 'Partner #2', ini: 'RU', name: 'Rahim Uddin',   email: 'rahim@gmail.com',  role: 'Partner',   joined: '12 Nov 2026', cap: '৳ 20,000', pct: '25.5%', prof: '৳ 3,442', owed: '৳ 1,900', held: '৳ 0', net: '৳ 25,342', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#4F46E5' },
+          { seat: 'Partner #3', ini: 'KM', name: 'Karim Mia',     email: 'karim@gmail.com',  role: 'Partner',   joined: '13 Nov 2026', cap: '৳ 18,500', pct: '23.5%', prof: '৳ 3,173', owed: '৳ 0',     held: '৳ 4,000', net: '৳ 17,673', gap: 'Behind -৳ 1,500', gapCls: 'text-amber-600 bg-amber-500/12', col: '#D97706' },
+          { seat: 'Partner #4', ini: 'SH', name: 'Sajidul Haque', email: 'sajid@gmail.com',  role: 'Partner',   joined: '14 Nov 2026', cap: '৳ 18,500', pct: '23.5%', prof: '৳ 3,173', owed: '৳ 0',     held: '৳ 0', net: '৳ 21,673', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0D9488' }
+        ],
+        rounds: [
+          {
+            id: 'bogra-r2', index: 2, title: 'Feed & Fertilizer Call', status: 'open',
+            amountEach: 5000, dueDate: '15 Dec 2026', totalCollected: 13000, totalDue: 20000, pct: 65, myDue: 3500,
+            memberPayments: [
+              { seat: 'Partner #1', name: 'Tanvir Rahman', paid: 1500, remaining: 3500 },
+              { seat: 'Partner #2', name: 'Rahim Uddin',   paid: 5000, remaining: 0 },
+              { seat: 'Partner #3', name: 'Karim Mia',     paid: 1500, remaining: 3500 },
+              { seat: 'Partner #4', name: 'Sajidul Haque', paid: 5000, remaining: 0 }
+            ]
+          },
+          {
+            id: 'bogra-r1', index: 1, title: 'Initial Pond Lease & Seed', status: 'closed',
+            amountEach: 10000, dueDate: '20 Nov 2026', totalCollected: 40000, totalDue: 40000, pct: 100, myDue: 0,
+            memberPayments: [
+              { seat: 'Partner #1', name: 'Tanvir Rahman', paid: 10000, remaining: 0 },
+              { seat: 'Partner #2', name: 'Rahim Uddin',   paid: 10000, remaining: 0 },
+              { seat: 'Partner #3', name: 'Karim Mia',     paid: 10000, remaining: 0 },
+              { seat: 'Partner #4', name: 'Sajidul Haque', paid: 10000, remaining: 0 }
+            ]
+          },
+          {
+            id: 'bogra-r3', index: 3, title: 'Extra Diesel Reserve (Duplicate)', status: 'cancelled',
+            amountEach: 2000, dueDate: '01 Dec 2026', totalCollected: 0, totalDue: 8000, pct: 0, myDue: 0,
+            memberPayments: []
+          }
         ],
         ledger: [
-          { id: 'JE-108', date: '05 Dec 2026', time: 'month', title: 'Put Money In · Round #2', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'deposit', amtNum: 4000, amt: '+৳ 4,000', tone: 'scheme', photo: true, voided: false, note: 'Paid Round #2 contribution into shared vault.' },
-          { id: 'JE-107', date: '04 Dec 2026', time: 'month', title: 'Urea Fertilizer (4 bags)', who: 'Rahim Uddin', tag: 'My Own Pocket', type: 'expense', amtNum: -1200, amt: '-৳ 1,200', tone: 'neg', photo: true, voided: false, note: 'Bought 4 bags of urea from Bogra Bazar agro store.' },
-          { id: 'JE-106', date: '04 Dec 2026', time: 'month', title: 'Harvest Batch A Sale', who: 'Karim Mia', tag: 'Held by Partner', type: 'income', amtNum: 12000, amt: '+৳ 12,000', tone: 'pos', photo: false, voided: false, note: 'Sold 60 kg rohu fish; holding cash until Friday handover.' },
-          { id: 'JE-105', date: '03 Dec 2026', time: 'month', title: 'Fish Feed (200 kg)', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', amtNum: -6400, amt: '-৳ 6,400', tone: 'neg', photo: true, voided: false, note: 'Monthly feed delivery from supplier.' }
+          { id: 'JE-109', date: '05 Dec 2026', time: 'month', title: 'Put Money In · Round #2', who: 'Rahim Uddin', tag: 'Project Cash', type: 'deposit', roundId: 'bogra-r2', amtNum: 5000, amt: '+৳ 5,000', tone: 'scheme', photo: true, voided: false, note: 'Settled full Round #2 share via bKash.' },
+          { id: 'JE-108', date: '05 Dec 2026', time: 'month', title: 'Put Money In · Round #2', who: 'Sajidul Haque', tag: 'Project Cash', type: 'deposit', roundId: 'bogra-r2', amtNum: 5000, amt: '+৳ 5,000', tone: 'scheme', photo: true, voided: false, note: 'Paid Round #2 contribution into shared vault.' },
+          { id: 'JE-107', date: '04 Dec 2026', time: 'month', title: 'Urea Fertilizer (4 bags)', who: 'Rahim Uddin', tag: 'My Own Pocket', type: 'expense', roundId: null, amtNum: -1200, amt: '-৳ 1,200', tone: 'neg', photo: true, voided: false, note: 'Bought 4 bags of urea from Bogra Bazar agro store.' },
+          { id: 'JE-106', date: '04 Dec 2026', time: 'month', title: 'Harvest Batch A Sale', who: 'Karim Mia', tag: 'Held by Partner', type: 'income', roundId: null, amtNum: 12000, amt: '+৳ 12,000', tone: 'pos', photo: false, voided: false, note: 'Sold 60 kg rohu fish; holding cash until Friday handover.' },
+          { id: 'JE-105', date: '03 Dec 2026', time: 'month', title: 'Fish Feed (200 kg)', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', roundId: 'bogra-r2', amtNum: -6400, amt: '-৳ 6,400', tone: 'neg', photo: true, voided: false, note: 'Monthly feed delivery from supplier.' },
+          { id: 'JE-104', date: '02 Dec 2026', time: 'month', title: 'Put Money In · Round #2 (Partial)', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'deposit', roundId: 'bogra-r2', amtNum: 1500, amt: '+৳ 1,500', tone: 'scheme', photo: false, voided: false, note: 'Partial payment toward Feed & Fertilizer Call.' },
+          { id: 'JE-103', date: '01 Dec 2026', time: 'month', title: 'Diesel Fuel (Duplicate)', who: 'Rahim Uddin', tag: 'Voided', type: 'expense', roundId: null, amtNum: 0, amt: '-৳ 800', tone: 'void', photo: false, voided: true, note: 'Reversed: duplicate entry.' },
+          { id: 'JE-102', date: '18 Nov 2026', time: 'all', title: 'Initial Pond Lease · Round #1', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'deposit', roundId: 'bogra-r1', amtNum: 10000, amt: '+৳ 10,000', tone: 'scheme', photo: true, voided: false, note: 'Opening Round #1 capital deposit.' }
+        ],
+        chatMessages: [
+          { id: 'm1', sender: 'Rahim Uddin', ini: 'RU', col: '#4F46E5', me: false, time: '6:42 PM', text: 'Uploaded the urea receipt above — @Tanvir Rahman let me know when we settle pocket spends.', mentionedMe: true },
+          { id: 'm2', sender: 'Tanvir Rahman', ini: 'TR', col: '#0891B2', me: true, time: '10:18 AM', text: '@All Reminder: Round #2 Feed & Fertilizer Call closes on 15 Dec. Let us clear remaining dues!', mentionedMe: false }
         ]
       },
       {
@@ -144,15 +191,40 @@
         inviteCode: 'DHK-2026-C4',
         roundName: 'Compressor Maintenance Call', roundCollected: '৳ 24,000 / 30,000', roundPct: 80, roundDue: '৳ 1,000',
         desc: 'Shared cold-storage unit in Savar for seasonal produce preservation and wholesale distribution.',
+        unreadChat: 2, unreadMentions: 0,
         roster: [
-          { ini: 'AR', name: 'Ariful Islam',   email: 'ariful@gmail.com', role: 'Organizer', joined: '01 Oct 2026', cap: '৳ 60,000', pct: '40.0%', prof: '৳ 18,400', owed: '৳ 0', held: '৳ 0', net: '৳ 78,400', gap: 'Ahead +৳ 10,000', gapCls: 'text-sky-600 bg-sky-500/12', col: '#4F46E5' },
-          { ini: 'TR', name: 'Tanvir Rahman',  email: 'tanvir@gmail.com', role: 'Partner',   joined: '02 Oct 2026', cap: '৳ 50,000', pct: '33.3%', prof: '৳ 15,318', owed: '৳ 2,000', held: '৳ 0', net: '৳ 67,318', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0891B2' },
-          { ini: 'MH', name: 'Mahmudul Hasan', email: 'mahmud@gmail.com', role: 'Partner',   joined: '03 Oct 2026', cap: '৳ 40,000', pct: '26.7%', prof: '৳ 12,282', owed: '৳ 0', held: '৳ 5,000', net: '৳ 47,282', gap: 'Behind -৳ 10,000', gapCls: 'text-amber-600 bg-amber-500/12', col: '#DB2777' }
+          { seat: 'Partner #1', ini: 'AR', name: 'Ariful Islam',   email: 'ariful@gmail.com', role: 'Organizer', joined: '01 Oct 2026', cap: '৳ 60,000', pct: '40.0%', prof: '৳ 18,400', owed: '৳ 0', held: '৳ 0', net: '৳ 78,400', gap: 'Ahead +৳ 10,000', gapCls: 'text-sky-600 bg-sky-500/12', col: '#4F46E5' },
+          { seat: 'Partner #2', ini: 'TR', name: 'Tanvir Rahman',  email: 'tanvir@gmail.com', role: 'Partner',   joined: '02 Oct 2026', cap: '৳ 50,000', pct: '33.3%', prof: '৳ 15,318', owed: '৳ 2,000', held: '৳ 0', net: '৳ 67,318', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0891B2' },
+          { seat: 'Partner #3', ini: 'MH', name: 'Mahmudul Hasan', email: 'mahmud@gmail.com', role: 'Partner',   joined: '03 Oct 2026', cap: '৳ 40,000', pct: '26.7%', prof: '৳ 12,282', owed: '৳ 0', held: '৳ 5,000', net: '৳ 47,282', gap: 'Behind -৳ 10,000', gapCls: 'text-amber-600 bg-amber-500/12', col: '#DB2777' }
+        ],
+        rounds: [
+          {
+            id: 'dhaka-r2', index: 2, title: 'Compressor Maintenance Call', status: 'open',
+            amountEach: 5000, dueDate: '20 Dec 2026', totalCollected: 24000, totalDue: 30000, pct: 80, myDue: 1000,
+            memberPayments: [
+              { seat: 'Partner #1', name: 'Ariful Islam',   paid: 5000, remaining: 0 },
+              { seat: 'Partner #2', name: 'Tanvir Rahman',  paid: 4000, remaining: 1000 },
+              { seat: 'Partner #3', name: 'Mahmudul Hasan', paid: 5000, remaining: 0 }
+            ]
+          },
+          {
+            id: 'dhaka-r1', index: 1, title: 'Chamber Deposit Call', status: 'closed',
+            amountEach: 25000, dueDate: '10 Oct 2026', totalCollected: 150000, totalDue: 150000, pct: 100, myDue: 0,
+            memberPayments: [
+              { seat: 'Partner #1', name: 'Ariful Islam',   paid: 25000, remaining: 0 },
+              { seat: 'Partner #2', name: 'Tanvir Rahman',  paid: 25000, remaining: 0 },
+              { seat: 'Partner #3', name: 'Mahmudul Hasan', paid: 25000, remaining: 0 }
+            ]
+          }
         ],
         ledger: [
-          { id: 'JE-214', date: '05 Dec 2026', time: 'month', title: 'Chamber B Rent Income', who: 'Ariful Islam', tag: 'Project Cash', type: 'income', amtNum: 42000, amt: '+৳ 42,000', tone: 'pos', photo: true, voided: false, note: 'Monthly cold storage rent from Savar traders.' },
-          { id: 'JE-212', date: '02 Dec 2026', time: 'month', title: 'Electricity Bill (DESCO)', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', amtNum: -18500, amt: '-৳ 18,500', tone: 'neg', photo: true, voided: false, note: 'November industrial power bill.' },
-          { id: 'JE-210', date: '29 Nov 2026', time: 'all', title: 'Coolant Refill', who: 'Mahmudul Hasan', tag: 'My Own Pocket', type: 'expense', amtNum: -4500, amt: '-৳ 4,500', tone: 'neg', photo: false, voided: false, note: 'Emergency coolant top-up.' }
+          { id: 'JE-214', date: '05 Dec 2026', time: 'month', title: 'Chamber B Rent Income', who: 'Ariful Islam', tag: 'Project Cash', type: 'income', roundId: null, amtNum: 42000, amt: '+৳ 42,000', tone: 'pos', photo: true, voided: false, note: 'Monthly cold storage rent from Savar traders.' },
+          { id: 'JE-213', date: '03 Dec 2026', time: 'month', title: 'Compressor Call · Round #2', who: 'Ariful Islam', tag: 'Project Cash', type: 'deposit', roundId: 'dhaka-r2', amtNum: 5000, amt: '+৳ 5,000', tone: 'scheme', photo: false, voided: false, note: 'Paid Round #2 maintenance share.' },
+          { id: 'JE-212', date: '02 Dec 2026', time: 'month', title: 'Electricity Bill (DESCO)', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', roundId: null, amtNum: -18500, amt: '-৳ 18,500', tone: 'neg', photo: true, voided: false, note: 'November industrial power bill.' },
+          { id: 'JE-210', date: '29 Nov 2026', time: 'all', title: 'Coolant Refill', who: 'Mahmudul Hasan', tag: 'My Own Pocket', type: 'expense', roundId: 'dhaka-r2', amtNum: -4500, amt: '-৳ 4,500', tone: 'neg', photo: false, voided: false, note: 'Emergency coolant top-up.' }
+        ],
+        chatMessages: [
+          { id: 'd1', sender: 'Ariful Islam', ini: 'AR', col: '#4F46E5', me: false, time: 'Yesterday', text: 'Chamber B rent collected (+৳ 42,000) and deposited to vault.', mentionedMe: false }
         ]
       },
       {
@@ -162,14 +234,29 @@
         inviteCode: 'MNG-2026-R2',
         roundName: 'Orchard Spray & Care Call', roundCollected: '৳ 9,000 / 15,000', roundPct: 60, roundDue: '৳ 2,000',
         desc: 'Rajshahi orchard lease & seasonal mango trading batch with 3 partners.',
+        unreadChat: 0, unreadMentions: 0,
         roster: [
-          { ini: 'TR', name: 'Tanvir Rahman', email: 'tanvir@gmail.com', role: 'Organizer', joined: '20 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,833', owed: '৳ 0', held: '৳ 0', net: '৳ 14,833', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#D97706' },
-          { ini: 'FA', name: 'Farhan Ahmed',  email: 'farhan@gmail.com', role: 'Partner',   joined: '21 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,833', owed: '৳ 500', held: '৳ 0', net: '৳ 15,333', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#7C3AED' },
-          { ini: 'KM', name: 'Karim Mia',     email: 'karim@gmail.com',  role: 'Partner',   joined: '22 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,834', owed: '৳ 0', held: '৳ 0', net: '৳ 14,834', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0891B2' }
+          { seat: 'Partner #1', ini: 'TR', name: 'Tanvir Rahman', email: 'tanvir@gmail.com', role: 'Organizer', joined: '20 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,833', owed: '৳ 0', held: '৳ 0', net: '৳ 14,833', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#D97706' },
+          { seat: 'Partner #2', ini: 'FA', name: 'Farhan Ahmed',  email: 'farhan@gmail.com', role: 'Partner',   joined: '21 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,833', owed: '৳ 500', held: '৳ 0', net: '৳ 15,333', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#7C3AED' },
+          { seat: 'Partner #3', ini: 'KM', name: 'Karim Mia',     email: 'karim@gmail.com',  role: 'Partner',   joined: '22 Nov 2026', cap: '৳ 12,000', pct: '33.3%', prof: '৳ 2,834', owed: '৳ 0', held: '৳ 0', net: '৳ 14,834', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: '#0891B2' }
+        ],
+        rounds: [
+          {
+            id: 'mango-r1', index: 1, title: 'Orchard Spray & Care Call', status: 'open',
+            amountEach: 5000, dueDate: '18 Dec 2026', totalCollected: 10000, totalDue: 15000, pct: 67, myDue: 0,
+            memberPayments: [
+              { seat: 'Partner #1', name: 'Tanvir Rahman', paid: 5000, remaining: 0 },
+              { seat: 'Partner #2', name: 'Farhan Ahmed',  paid: 5000, remaining: 0 },
+              { seat: 'Partner #3', name: 'Karim Mia',     paid: 0, remaining: 5000 }
+            ]
+          }
         ],
         ledger: [
-          { id: 'JE-305', date: '04 Dec 2026', time: 'month', title: 'Orchard Advance Lease', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', amtNum: -9500, amt: '-৳ 9,500', tone: 'neg', photo: true, voided: false, note: 'First installment for 40 mango trees in Chapainawabganj.' },
-          { id: 'JE-302', date: '25 Nov 2026', time: 'all', title: 'Partner Pool Deposit', who: 'Farhan Ahmed', tag: 'Project Cash', type: 'deposit', amtNum: 12000, amt: '+৳ 12,000', tone: 'scheme', photo: false, voided: false, note: 'Initial mango batch share.' }
+          { id: 'JE-305', date: '04 Dec 2026', time: 'month', title: 'Orchard Advance Lease', who: 'Tanvir Rahman', tag: 'Project Cash', type: 'expense', roundId: null, amtNum: -9500, amt: '-৳ 9,500', tone: 'neg', photo: true, voided: false, note: 'First installment for 40 mango trees in Chapainawabganj.' },
+          { id: 'JE-302', date: '25 Nov 2026', time: 'all', title: 'Orchard Spray · Round #1', who: 'Farhan Ahmed', tag: 'Project Cash', type: 'deposit', roundId: 'mango-r1', amtNum: 5000, amt: '+৳ 5,000', tone: 'scheme', photo: false, voided: false, note: 'Paid Round #1 orchard care share.' }
+        ],
+        chatMessages: [
+          { id: 'mg1', sender: 'Farhan Ahmed', ini: 'FA', col: '#7C3AED', me: false, time: '2 days ago', text: 'Chapainawabganj orchard caretaker confirmed spray schedule for next week.', mentionedMe: false }
         ]
       }
     ];
@@ -306,10 +393,14 @@
         roundPct: 0,
         roundDue: '৳ 0',
         desc: f.desc.trim() || 'New shared business project.',
+        unreadChat: 0,
+        unreadMentions: 0,
         roster: [
-          { ini, name: organizerName, email: 'tanvir@gmail.com', role: 'Organizer', joined: '06 Dec 2026', cap: '৳ 0', pct: '100%', prof: '৳ 0', owed: '৳ 0', held: '৳ 0', net: '৳ 0', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: f.color || '#0891B2' }
+          { seat: 'Partner #1', ini, name: organizerName, email: 'tanvir@gmail.com', role: 'Organizer', joined: '06 Dec 2026', cap: '৳ 0', pct: '100%', prof: '৳ 0', owed: '৳ 0', held: '৳ 0', net: '৳ 0', gap: 'Even ৳ 0', gapCls: 'bg-slate-500/10 text-slate-500', col: f.color || '#0891B2' }
         ],
-        ledger: []
+        rounds: [],
+        ledger: [],
+        chatMessages: []
       });
       state.projectId = newId;
       state.page = 'details';
@@ -317,6 +408,242 @@
     }
     function sSoft(s) { return state.dark ? s.softDark : s.soft; }
     function sText(s) { return state.dark ? s.textDark : s.textLight; }
+
+    function escHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function currentUserName() {
+      return state.profileName || (state.role === 'organizer' ? 'Tanvir Rahman' : 'Karim Mia');
+    }
+
+    function parseMoney(str) {
+      const num = Number(String(str || '0').replace(/[^0-9.-]/g, ''));
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function getRoundLabel(p, roundId) {
+      if (!roundId) return '';
+      const r = (p.rounds || []).find(x => x.id === roundId);
+      return r ? `Round #${r.index}: ${r.title}` : '';
+    }
+
+    function getTotalUnread() {
+      const chat = PROJECTS.reduce((acc, p) => acc + (p.unreadChat || 0), 0);
+      const mentions = PROJECTS.reduce((acc, p) => acc + (p.unreadMentions || 0), 0);
+      return { chat, mentions };
+    }
+
+    function openRoundRecordsInLedger(roundId) {
+      state.feedRound = roundId || 'all';
+      state.feedTime = 'all';
+      state.feedPerson = 'all';
+      state.feedType = 'all';
+      state.page = 'ledger';
+      render();
+    }
+
+    function openCreateRoundModal() {
+      state.roundForm = { id: null, title: '', amountEach: '5000', dueDate: '25 Dec 2026' };
+      state.drawer = 'round_form';
+      render();
+    }
+
+    function openEditRoundModal(roundId) {
+      const p = curProj();
+      const r = (p.rounds || []).find(x => x.id === roundId);
+      if (!r) return;
+      state.roundForm = { id: r.id, title: r.title, amountEach: String(r.amountEach), dueDate: r.dueDate || '' };
+      state.drawer = 'round_form';
+      render();
+    }
+
+    function saveRoundForm() {
+      const p = curProj();
+      const f = state.roundForm;
+      const amt = Math.max(0, Number(String(f.amountEach || '0').replace(/[^0-9.]/g, '')) || 0);
+      const title = (f.title || '').trim() || 'Collection Round';
+      if (f.id) {
+        const existing = (p.rounds || []).find(x => x.id === f.id);
+        if (existing) {
+          existing.title = title;
+          existing.amountEach = amt;
+          existing.dueDate = (f.dueDate || '').trim() || existing.dueDate;
+          const seatCount = Math.max(existing.memberPayments.length, p.roster.length, 1);
+          existing.totalDue = amt * seatCount;
+          existing.pct = existing.totalDue > 0 ? Math.min(100, Math.round((existing.totalCollected / existing.totalDue) * 100)) : 0;
+        }
+      } else {
+        const nextIdx = (p.rounds || []).reduce((m, x) => Math.max(m, x.index || 0), 0) + 1;
+        const newId = `${p.id}-r${nextIdx}-${Date.now().toString().slice(-3)}`;
+        const memberPayments = (p.roster || []).map((m, idx) => ({
+          seat: m.seat || `Partner #${idx + 1}`,
+          name: m.name,
+          paid: 0,
+          remaining: amt
+        }));
+        const totalDue = amt * Math.max(memberPayments.length, 1);
+        p.rounds = p.rounds || [];
+        p.rounds.unshift({
+          id: newId,
+          index: nextIdx,
+          title,
+          status: 'open',
+          amountEach: amt,
+          dueDate: (f.dueDate || '').trim() || '31 Dec 2026',
+          totalCollected: 0,
+          totalDue,
+          pct: 0,
+          myDue: amt,
+          memberPayments
+        });
+        state.selectedRoundId = newId;
+      }
+      state.drawer = null;
+      render();
+    }
+
+    function closeRoundById(roundId) {
+      const r = (curProj().rounds || []).find(x => x.id === roundId);
+      if (r) { r.status = 'closed'; render(); }
+    }
+
+    function cancelRoundById(roundId) {
+      const r = (curProj().rounds || []).find(x => x.id === roundId);
+      if (r) { r.status = 'cancelled'; r.myDue = 0; render(); }
+    }
+
+    function insertChatMention(name) {
+      const draft = state.chatDraft || '';
+      const updated = draft.replace(/@([^\s@]*)$/, '') + `@${name} `;
+      state.chatDraft = updated.startsWith('@') || draft.endsWith('@') ? updated : (draft ? draft.trimEnd() + ` @${name} ` : `@${name} `);
+      state.mentionPickerOpen = false;
+      render();
+    }
+
+    function sendChatMessage() {
+      const p = curProj();
+      const text = (state.chatDraft || '').trim();
+      if (!text) return;
+      const sender = currentUserName();
+      const ini = sender.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'ME';
+      p.chatMessages = p.chatMessages || [];
+      p.chatMessages.push({
+        id: 'm-' + Date.now(),
+        sender,
+        ini,
+        col: p.color || '#0891B2',
+        me: true,
+        time: 'Just now',
+        text,
+        mentionedMe: false
+      });
+      state.chatDraft = '';
+      state.mentionPickerOpen = false;
+      state.chatEmojiOpen = false;
+      render();
+    }
+
+    function formatChatText(text, s, meBubble) {
+      const escaped = escHtml(text);
+      return escaped.replace(/(@All|@[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/g, (m) => {
+        if (meBubble) return `<span class="px-1.5 py-0.5 rounded bg-white/25 font-bold">${m}</span>`;
+        return `<span class="px-1.5 py-0.5 rounded font-bold" style="background:${sSoft(s)}; color:${sText(s)}">${m}</span>`;
+      });
+    }
+
+    function exportProjectExcel(projectId) {
+      const p = PROJECTS.find(x => x.id === projectId) || curProj();
+      const roundRows = (p.rounds || []).map(r => `
+        <tr>
+          <td>Round #${r.index}</td>
+          <td>${escHtml(r.title)}</td>
+          <td>${escHtml(r.status.toUpperCase())}</td>
+          <td>${r.amountEach}</td>
+          <td>${(r.memberPayments || []).filter(m => m.remaining <= 0).length}/${(r.memberPayments || []).length || p.partners}</td>
+          <td>${r.totalCollected}</td>
+          <td>${r.totalDue}</td>
+          <td>${escHtml(r.dueDate || '')}</td>
+        </tr>
+      `).join('');
+
+      const partnerRows = (p.roster || []).map(m => `
+        <tr>
+          <td>${escHtml(m.seat || '')}</td>
+          <td>${escHtml(m.name)}</td>
+          <td>${escHtml(m.email)}</td>
+          <td>${escHtml(m.role)}</td>
+          <td>${escHtml(m.cap)}</td>
+          <td>${escHtml(m.pct)}</td>
+          <td>${escHtml(m.prof)}</td>
+          <td>${escHtml(m.owed)}</td>
+          <td>${escHtml(m.held)}</td>
+          <td>${escHtml(m.net)}</td>
+        </tr>
+      `).join('');
+
+      const ledgerRows = (p.ledger || []).map(l => `
+        <tr>
+          <td>${escHtml(l.id)}</td>
+          <td>${escHtml(l.date)}</td>
+          <td>${escHtml(l.title)}</td>
+          <td>${escHtml(l.who)}</td>
+          <td>${escHtml(l.type)}</td>
+          <td>${escHtml(l.tag)}</td>
+          <td>${escHtml(getRoundLabel(p, l.roundId) || 'General')}</td>
+          <td>${l.amtNum}</td>
+          <td>${l.voided ? 'Voided' : 'Active'}</td>
+          <td>${escHtml(l.note)}</td>
+        </tr>
+      `).join('');
+
+      const workbookHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8" /></head>
+        <body>
+          <h2>CoShare Project Report — ${escHtml(p.name)}</h2>
+          <table border="1">
+            <tr><th>Vault Balance</th><th>Total Revenue</th><th>Total Spent</th><th>Net Profit</th><th>Target Capital</th><th>Raised</th><th>End Date</th></tr>
+            <tr><td>${escHtml(p.vault)}</td><td>${escHtml(p.revenue)}</td><td>${escHtml(p.expenses)}</td><td>${escHtml(p.profit)}</td><td>${escHtml(p.target)}</td><td>${escHtml(p.raised)}</td><td>${escHtml(p.end)}</td></tr>
+          </table>
+          <br/>
+          <h3>Partners Roster</h3>
+          <table border="1">
+            <tr><th>Seat</th><th>Name</th><th>Email</th><th>Role</th><th>Capital</th><th>Share %</th><th>Profit Share</th><th>Owed Back</th><th>Cash Held</th><th>Net Position</th></tr>
+            ${partnerRows}
+          </table>
+          <br/>
+          <h3>Collection Rounds</h3>
+          <table border="1">
+            <tr><th>Round</th><th>Title</th><th>Status</th><th>Each Partner</th><th>Paid</th><th>Collected</th><th>Total Due</th><th>Due Date</th></tr>
+            ${roundRows}
+          </table>
+          <br/>
+          <h3>Ledger Records</h3>
+          <table border="1">
+            <tr><th>ID</th><th>Date</th><th>Title</th><th>Partner</th><th>Type</th><th>Source / Custody</th><th>Collection Round</th><th>Amount (BDT)</th><th>Status</th><th>Note</th></tr>
+            ${ledgerRows}
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob([workbookHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeName = p.name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'CoShare_Project';
+      const fileName = `${safeName}_Report.xls`;
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      state.exportToast = `Downloaded ${fileName}`;
+      render();
+      setTimeout(() => { state.exportToast = ''; render(); }, 3200);
+    }
 
     function renderAllProjects(c) {
       const isOrg = state.role === 'organizer';
@@ -399,30 +726,131 @@
 
     function renderSummary(c, p, s) {
       const isOrg = state.role === 'organizer';
+      const me = currentUserName();
+      const mySpentNum = (p.ledger || [])
+        .filter(r => !r.voided && r.type === 'expense' && r.who === me)
+        .reduce((acc, r) => acc + Math.abs(r.amtNum || 0), 0);
+      const totalSpentNum = parseMoney(p.expenses);
+      const mySpentPct = totalSpentNum > 0 ? Math.min(100, Math.round((mySpentNum / totalSpentNum) * 100)) : 0;
+
+      const vaultNum = parseMoney(p.vault);
+      const revNum = parseMoney(p.revenue);
+      const raisedNum = parseMoney(p.raised);
+      const maxBar = Math.max(vaultNum, revNum, totalSpentNum, raisedNum, mySpentNum, 1);
+
+      const rounds = p.rounds || [];
+      const activeRound = rounds.find(r => r.status === 'open') || rounds[0];
+
+      // Build SVG Donut segments for partner capital share
+      const radius = 52;
+      const circumference = 2 * Math.PI * radius;
+      let cumulativePct = 0;
+      const donutSlices = (p.roster || []).map(r => {
+        const pct = Math.max(0, parseFloat(String(r.pct || '0').replace('%', '')) || 0);
+        const dash = (pct / 100) * circumference;
+        const offset = -((cumulativePct / 100) * circumference);
+        cumulativePct += pct;
+        return { ...r, pctNum: pct, dash, offset };
+      });
+
       return `
         <div class="space-y-6">
-          <!-- Top KPI Grid -->
+          <!-- Top KPI Grid: Spend Overall & By You First -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="rounded-2xl p-5 text-white shadow-md relative overflow-hidden scheme-transition" style="background:${s.gradient}">
               <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10"></div>
-              <p class="text-xs text-white/80 font-semibold uppercase tracking-wider">Project Cash Vault</p>
-              <p class="text-2xl font-bold tabular-nums mt-1.5">${p.vault}</p>
-              <p class="text-xs text-white/80 mt-2">Healthy · ${p.partners} active partners</p>
+              <p class="text-xs text-white/80 font-semibold uppercase tracking-wider">Spent Overall / By You</p>
+              <div class="flex items-baseline gap-2 mt-1.5">
+                <p class="text-2xl font-bold tabular-nums">${p.expenses}</p>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-white/20 font-semibold">You: ৳ ${mySpentNum.toLocaleString()}</span>
+              </div>
+              <p class="text-xs text-white/80 mt-2">${mySpentPct}% of project expenses logged by ${me.split(' ')[0]}</p>
+            </div>
+            <div class="${c.card} rounded-2xl p-5">
+              <p class="text-xs ${c.muted} font-semibold uppercase tracking-wider">Project Cash Vault</p>
+              <p class="text-2xl font-bold tabular-nums mt-1.5" style="color:${sText(s)}">${p.vault}</p>
+              <p class="text-xs ${c.muted} mt-2">Healthy · ${p.partners} active partners</p>
             </div>
             <div class="${c.card} rounded-2xl p-5">
               <p class="text-xs ${c.muted} font-semibold uppercase tracking-wider">Total Sales / Revenue</p>
               <p class="text-2xl font-bold tabular-nums mt-1.5 text-sky-500">${p.revenue}</p>
-              <p class="text-xs ${c.muted} mt-2">Sales revenue logged</p>
-            </div>
-            <div class="${c.card} rounded-2xl p-5">
-              <p class="text-xs ${c.muted} font-semibold uppercase tracking-wider">Total Expenses</p>
-              <p class="text-2xl font-bold tabular-nums mt-1.5 text-rose-500">${p.expenses}</p>
-              <p class="text-xs ${c.muted} mt-2">Operational spend</p>
+              <p class="text-xs ${c.muted} mt-2">Your net share: <strong>${p.netShare}</strong></p>
             </div>
             <div class="${c.card} rounded-2xl p-5">
               <p class="text-xs ${c.muted} font-semibold uppercase tracking-wider">Net Profit</p>
-              <p class="text-2xl font-bold tabular-nums mt-1.5" style="color:${sText(s)}">${p.profit}</p>
+              <p class="text-2xl font-bold tabular-nums mt-1.5 text-emerald-500">${p.profit}</p>
               <p class="text-xs ${c.muted} mt-2">Split rule: Pro-rata by capital</p>
+            </div>
+          </div>
+
+          <!-- Web Analytics: Cash Flow Bar Chart + Partner Capital Donut -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 ${c.card} rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold">Financial Overview &amp; Spend Comparison</h3>
+                  <p class="text-xs ${c.muted}">Overall capital, revenue, vault cash, and your direct spending</p>
+                </div>
+                <button onclick="exportProjectExcel('${p.id}');" class="px-3 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>Excel Report</span>
+                </button>
+              </div>
+              <div class="space-y-3 text-xs">
+                ${[
+                  { label: 'Capital Raised', val: raisedNum, fmt: p.raised, barStyle: `background:${s.btnGradient}` },
+                  { label: 'Project Cash Vault', val: vaultNum, fmt: p.vault, barStyle: 'background:#0EA5E9' },
+                  { label: 'Total Sales / Revenue', val: revNum, fmt: p.revenue, barStyle: 'background:#10B981' },
+                  { label: 'Total Spent Overall', val: totalSpentNum, fmt: p.expenses, barStyle: 'background:#F43F5E' },
+                  { label: `Spent by You (${me.split(' ')[0]})`, val: mySpentNum, fmt: `৳ ${mySpentNum.toLocaleString()}`, barStyle: 'background:#F59E0B' }
+                ].map(row => {
+                  const w = Math.max(4, Math.round((row.val / maxBar) * 100));
+                  return `
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between">
+                        <span class="font-semibold">${row.label}</span>
+                        <span class="font-bold tabular-nums">${row.fmt}</span>
+                      </div>
+                      <div class="w-full h-2.5 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
+                        <div class="h-full rounded-full transition-all" style="width:${w}%; ${row.barStyle}"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="${c.card} rounded-2xl p-5 flex flex-col justify-between space-y-4">
+              <div>
+                <h3 class="text-sm font-bold">Partner Capital Share</h3>
+                <p class="text-xs ${c.muted}">Pro-rata ownership across ${p.partners} partners</p>
+              </div>
+              <div class="flex items-center justify-center py-1">
+                <div class="relative w-36 h-36 flex items-center justify-center">
+                  <svg class="w-36 h-36 -rotate-90" viewBox="0 0 130 130">
+                    <circle cx="65" cy="65" r="${radius}" fill="none" stroke="${state.dark ? '#1E293B' : '#F1F5F9'}" stroke-width="16"></circle>
+                    ${donutSlices.map(sl => `
+                      <circle cx="65" cy="65" r="${radius}" fill="none" stroke="${sl.col}" stroke-width="16"
+                        stroke-dasharray="${sl.dash} ${circumference}" stroke-dashoffset="${sl.offset}" stroke-linecap="butt"></circle>
+                    `).join('')}
+                  </svg>
+                  <div class="absolute text-center">
+                    <p class="text-xs ${c.muted}">Raised</p>
+                    <p class="text-sm font-bold tabular-nums">${p.raised}</p>
+                  </div>
+                </div>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                ${donutSlices.map(sl => `
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${sl.col}"></span>
+                      <span class="truncate font-medium">${sl.name}</span>
+                    </div>
+                    <span class="font-bold tabular-nums ${c.muted}">${sl.pct}</span>
+                  </div>
+                `).join('')}
+              </div>
             </div>
           </div>
 
@@ -446,68 +874,55 @@
             </div>
 
             <div class="${c.card} rounded-2xl p-5 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <span class="text-xs font-semibold uppercase tracking-wider" style="color:${sText(s)}">Active Collection Round</span>
-                  <h3 class="text-sm font-bold mt-0.5">${p.roundName}</h3>
+              ${activeRound ? `
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-semibold uppercase tracking-wider" style="color:${sText(s)}">Collection Round #${activeRound.index}</span>
+                      ${isOrg ? `<button onclick="openCreateRoundModal();" title="New Collection Round" aria-label="New Collection Round" class="w-6 h-6 rounded-lg border ${c.pillBtn} flex items-center justify-center font-bold text-xs leading-none">+</button>` : ''}
+                    </div>
+                    <h3 class="text-sm font-bold mt-0.5 truncate">${escHtml(activeRound.title)}</h3>
+                  </div>
+                  ${activeRound.myDue > 0
+                    ? `<button onclick="state.entryType='deposit'; state.entryRoundId='${activeRound.id}'; state.entryAmount='${activeRound.myDue}'; state.drawer='add_entry'; render();" class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold shrink-0" style="background:${s.btnGradient}">Pay Due (৳ ${activeRound.myDue.toLocaleString()})</button>`
+                    : `<span class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0" style="background:${sSoft(s)}; color:${sText(s)}">You've paid ✓</span>`
+                  }
                 </div>
-                <button onclick="state.entryType='deposit'; state.drawer='add_entry'; render();" class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">Pay Due</button>
-              </div>
-              <div class="w-full h-2.5 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
-                <div class="h-full rounded-full" style="width:${p.roundPct}%; background:${s.btnGradient}"></div>
-              </div>
-              <div class="flex justify-between text-xs ${c.muted} tabular-nums">
-                <span>Collected: ${p.roundCollected}</span>
-                <span>Your due: ${p.roundDue}</span>
-              </div>
+                <div class="w-full h-2.5 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${activeRound.pct}%; background:${s.btnGradient}"></div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs ${c.muted} tabular-nums">
+                  <span>৳ ${activeRound.amountEach.toLocaleString()} each · ${(activeRound.memberPayments||[]).filter(m=>m.remaining<=0).length}/${(activeRound.memberPayments||[]).length || p.partners} paid · Total: ৳ ${activeRound.totalCollected.toLocaleString()} / ৳ ${activeRound.totalDue.toLocaleString()}</span>
+                  <button onclick="state.selectedRoundId='${activeRound.id}'; state.page='rounds'; render();" class="font-semibold hover:underline" style="color:${sText(s)}">View All Rounds →</button>
+                </div>
+              ` : `
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-semibold uppercase tracking-wider ${c.muted}">Collection Rounds</span>
+                      ${isOrg ? `<button onclick="openCreateRoundModal();" title="New Collection Round" aria-label="New Collection Round" class="w-6 h-6 rounded-lg border ${c.pillBtn} flex items-center justify-center font-bold text-xs leading-none">+</button>` : ''}
+                    </div>
+                    <h3 class="text-sm font-bold mt-0.5">No active rounds yet</h3>
+                  </div>
+                  ${isOrg ? `<button onclick="openCreateRoundModal();" class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">+ New Round</button>` : ''}
+                </div>
+              `}
             </div>
           </div>
 
-          <!-- Partner Net Positions & Ahead/Behind Table -->
-          <div class="${c.card} rounded-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b ${c.divider} flex flex-wrap items-center justify-between gap-3">
+          <!-- Project Records List with All Filters -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-bold">Partner Positions &amp; Capital Balancing</h3>
-                <p class="text-xs ${c.muted}">Live double-entry computation · Net Position = Capital + Profit Share − Drawings + Owed − Held</p>
+                <h3 class="text-sm font-bold">Project Records</h3>
+                <p class="text-xs ${c.muted}">Filter by time, partner, record type, collection round, or search memo</p>
               </div>
               <div class="flex items-center gap-2">
                 <button onclick="state.entryType='settlement'; state.drawer='add_entry'; render();" class="px-3 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Record Settlement</button>
                 ${isOrg ? `<button onclick="state.entryType='profit'; state.drawer='add_entry'; render();" class="px-3 py-1.5 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">Share Profit</button>` : ''}
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="${c.muted} border-b ${c.divider} uppercase tracking-wider">
-                  <tr>
-                    <th class="px-5 py-3 font-semibold">Partner</th>
-                    <th class="px-4 py-3 font-semibold text-right">Capital</th>
-                    <th class="px-4 py-3 font-semibold text-right">Share %</th>
-                    <th class="px-4 py-3 font-semibold text-right">Profit Share</th>
-                    <th class="px-4 py-3 font-semibold text-right">Owed Back</th>
-                    <th class="px-4 py-3 font-semibold text-right">Cash Held</th>
-                    <th class="px-4 py-3 font-semibold text-right">Net Position</th>
-                    <th class="px-5 py-3 font-semibold text-right">Ahead / Behind</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y ${c.divide} tabular-nums">
-                  ${p.roster.map(r => `
-                    <tr class="${c.hover}">
-                      <td class="px-5 py-3.5 font-semibold">
-                        ${r.name}
-                        ${r.role === 'Organizer' ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-xs" style="background:${sSoft(s)}; color:${sText(s)}">Organizer</span>` : ''}
-                      </td>
-                      <td class="px-4 py-3.5 text-right font-medium">${r.cap}</td>
-                      <td class="px-4 py-3.5 text-right ${c.muted}">${r.pct}</td>
-                      <td class="px-4 py-3.5 text-right">${r.prof}</td>
-                      <td class="px-4 py-3.5 text-right">${r.owed}</td>
-                      <td class="px-4 py-3.5 text-right">${r.held}</td>
-                      <td class="px-4 py-3.5 text-right font-bold">${r.net}</td>
-                      <td class="px-5 py-3.5 text-right"><span class="px-2.5 py-0.5 rounded-full font-semibold ${r.gapCls}">${r.gap}</span></td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
+            ${renderLedger(c, p, s)}
           </div>
         </div>
       `;
@@ -515,41 +930,132 @@
 
     function renderLedger(c, p, s) {
       const baseRows = p.ledger || [];
+      const q = (state.feedSearch || '').trim().toLowerCase();
       const rows = baseRows.filter(r => {
+        if (!state.feedShowVoided && r.voided) return false;
         if (state.feedTime === 'month' && r.time === 'all') return false;
-        if (state.feedPerson !== 'all' && !r.who.toLowerCase().includes(state.feedPerson)) return false;
+        if (state.feedPerson !== 'all' && r.who !== state.feedPerson) return false;
         if (state.feedType !== 'all' && r.type !== state.feedType) return false;
+        if (state.feedRound === 'none' && r.roundId) return false;
+        if (state.feedRound !== 'all' && state.feedRound !== 'none' && r.roundId !== state.feedRound) return false;
+        if (q && !`${r.id} ${r.title} ${r.who} ${r.note} ${r.tag}`.toLowerCase().includes(q)) return false;
         return true;
       });
       const totalIn = rows.filter(r => !r.voided && r.amtNum > 0).reduce((a, b) => a + b.amtNum, 0);
       const totalOut = rows.filter(r => !r.voided && r.amtNum < 0).reduce((a, b) => a + Math.abs(b.amtNum), 0);
+      const net = totalIn - totalOut;
+      const hasActiveFilters = state.feedRound !== 'all' || state.feedPerson !== 'all' || state.feedType !== 'all' || state.feedSearch || state.feedShowVoided;
+
+      const timeLabel = state.feedTime === 'month' ? 'This Month' : 'All Time';
+      const personLabel = state.feedPerson === 'all' ? 'Partner' : state.feedPerson.split(' ')[0];
+      const typeMap = { all: 'Type', deposit: 'Deposits', expense: 'Expenses', income: 'Sales', settlement: 'Settlements' };
+      const typeLabel = typeMap[state.feedType] || 'Type';
+      const roundObj = (p.rounds || []).find(rd => rd.id === state.feedRound);
+      const roundLabel = state.feedRound === 'all' ? 'Round' : state.feedRound === 'none' ? 'General' : (roundObj ? `Round #${roundObj.index}` : 'Round');
+
+      const ddTrigger = (key, label, active, iconPath) => `
+        <button type="button" onclick="event.stopPropagation(); state.ledgerDropdown = (state.ledgerDropdown==='${key}' ? null : '${key}'); render();"
+          class="h-9 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition ${active ? 'border-transparent shadow-xs' : c.pillBtn}"
+          style="${active ? `background:${sSoft(s)}; color:${sText(s)}` : ''}">
+          <svg class="w-3.5 h-3.5 shrink-0 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${iconPath}</svg>
+          <span class="max-w-[100px] truncate">${escHtml(label)}</span>
+          <svg class="w-3 h-3 opacity-60 transition-transform ${state.ledgerDropdown===key ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+      `;
+
+      const ddMenu = (key, items) => state.ledgerDropdown === key ? `
+        <div onclick="event.stopPropagation()" class="absolute left-0 top-11 z-40 min-w-[200px] p-1.5 rounded-2xl border ${state.dark ? 'bg-[#1D2436] border-white/10 text-slate-200' : 'bg-white border-slate-200 text-slate-800'} shadow-xl space-y-0.5 text-xs">
+          ${items.map(it => `
+            <button type="button" onclick="${it.onclick}; state.ledgerDropdown=null; render();"
+              class="w-full px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition ${it.selected ? 'font-bold' : `font-medium ${c.hover}`}"
+              style="${it.selected ? `background:${sSoft(s)}; color:${sText(s)}` : ''}">
+              <span class="truncate">${escHtml(it.label)}</span>
+              ${it.selected ? `<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
 
       return `
         <div class="space-y-4">
-          <!-- Filter Bar + Filtered Subtotal -->
-          <div class="${c.card} rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <select onchange="state.feedTime=this.value; render();" class="px-3 py-2 rounded-xl border ${c.input} font-semibold outline-none">
-                <option value="month" ${state.feedTime==='month'?'selected':''}>This Month (Dec)</option>
-                <option value="all" ${state.feedTime==='all'?'selected':''}>All Time</option>
-              </select>
-              <select onchange="state.feedPerson=this.value; render();" class="px-3 py-2 rounded-xl border ${c.input} font-semibold outline-none">
-                <option value="all" ${state.feedPerson==='all'?'selected':''}>Everyone</option>
-                <option value="tanvir" ${state.feedPerson==='tanvir'?'selected':''}>Tanvir Rahman</option>
-                <option value="rahim" ${state.feedPerson==='rahim'?'selected':''}>Rahim Uddin</option>
-                <option value="karim" ${state.feedPerson==='karim'?'selected':''}>Karim Mia</option>
-              </select>
-              <select onchange="state.feedType=this.value; render();" class="px-3 py-2 rounded-xl border ${c.input} font-semibold outline-none">
-                <option value="all" ${state.feedType==='all'?'selected':''}>All Types</option>
-                <option value="deposit" ${state.feedType==='deposit'?'selected':''}>Deposits</option>
-                <option value="expense" ${state.feedType==='expense'?'selected':''}>Expenses</option>
-                <option value="income" ${state.feedType==='income'?'selected':''}>Sales</option>
-              </select>
+          <!-- Single-Line Modern Filter Toolbar + Summary Strip -->
+          <div class="${c.card} rounded-2xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap lg:flex-nowrap min-w-0">
+                <!-- Time Dropdown -->
+                <div class="relative">
+                  ${ddTrigger('time', timeLabel, state.feedTime !== 'all', '<path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>')}
+                  ${ddMenu('time', [
+                    { label: 'This Month (Dec)', selected: state.feedTime==='month', onclick: "state.feedTime='month'" },
+                    { label: 'All Time', selected: state.feedTime==='all', onclick: "state.feedTime='all'" }
+                  ])}
+                </div>
+
+                <!-- Partner Dropdown -->
+                <div class="relative">
+                  ${ddTrigger('person', personLabel, state.feedPerson !== 'all', '<path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>')}
+                  ${ddMenu('person', [
+                    { label: 'All Partners', selected: state.feedPerson==='all', onclick: "state.feedPerson='all'" },
+                    ...(p.roster || []).map(m => ({ label: m.name, selected: state.feedPerson===m.name, onclick: `state.feedPerson='${m.name.replace(/'/g, "\\'")}'` }))
+                  ])}
+                </div>
+
+                <!-- Type Dropdown -->
+                <div class="relative">
+                  ${ddTrigger('type', typeLabel, state.feedType !== 'all', '<path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>')}
+                  ${ddMenu('type', [
+                    { label: 'All Types', selected: state.feedType==='all', onclick: "state.feedType='all'" },
+                    { label: 'Put Money In', selected: state.feedType==='deposit', onclick: "state.feedType='deposit'" },
+                    { label: 'Expenses', selected: state.feedType==='expense', onclick: "state.feedType='expense'" },
+                    { label: 'Sales / Income', selected: state.feedType==='income', onclick: "state.feedType='income'" },
+                    { label: 'Settlements', selected: state.feedType==='settlement', onclick: "state.feedType='settlement'" }
+                  ])}
+                </div>
+
+                <!-- Collection Round Dropdown -->
+                <div class="relative">
+                  ${ddTrigger('round', roundLabel, state.feedRound !== 'all', '<path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>')}
+                  ${ddMenu('round', [
+                    { label: 'All Collection Rounds', selected: state.feedRound==='all', onclick: "state.feedRound='all'" },
+                    ...(p.rounds || []).map(rd => ({ label: `Round #${rd.index}: ${rd.title}`, selected: state.feedRound===rd.id, onclick: `state.feedRound='${rd.id}'` })),
+                    { label: 'General (No Round)', selected: state.feedRound==='none', onclick: "state.feedRound='none'" }
+                  ])}
+                </div>
+              </div>
+
+              <!-- Right Side: Search + Icon Action Buttons (Single Line) -->
+              <div class="flex items-center gap-1.5 shrink-0">
+                <div class="relative">
+                  <svg class="w-3.5 h-3.5 ${c.subtle} absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                  <input type="text" value="${escHtml(state.feedSearch)}" oninput="state.feedSearch=this.value; render();" placeholder="Search records..." class="h-9 pl-8 pr-3 rounded-xl border ${c.input} text-xs outline-none w-36 xl:w-44" />
+                </div>
+
+                <button type="button" onclick="state.feedShowVoided=!state.feedShowVoided; render();" title="${state.feedShowVoided ? 'Hide Voided Records' : 'Show Voided Records'}" aria-label="Toggle Voided Records"
+                  class="w-9 h-9 rounded-xl border flex items-center justify-center transition shrink-0 ${state.feedShowVoided ? 'border-transparent' : c.pillBtn}"
+                  style="${state.feedShowVoided ? `background:${sSoft(s)}; color:${sText(s)}` : ''}">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${state.feedShowVoided ? 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' : 'M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21'}"/></svg>
+                </button>
+
+                ${hasActiveFilters ? `
+                  <button type="button" onclick="state.feedRound='all'; state.feedPerson='all'; state.feedType='all'; state.feedSearch=''; state.feedShowVoided=false; state.feedTime='all'; state.ledgerDropdown=null; render();" title="Reset Filters" aria-label="Reset Filters"
+                    class="w-9 h-9 rounded-xl border ${c.pillBtn} flex items-center justify-center transition shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                  </button>
+                ` : ''}
+
+                <button type="button" onclick="exportProjectExcel('${p.id}');" title="Download Excel Report" aria-label="Download Excel Report"
+                  class="w-9 h-9 rounded-xl border ${c.pillBtn} flex items-center justify-center transition shrink-0">
+                  <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-4 text-xs font-bold tabular-nums">
-              <span class="${c.muted}">${rows.length} entries</span>
-              <span style="color:${sText(s)}">In: ৳ ${totalIn.toLocaleString()}</span>
-              <span class="text-rose-500">Out: ৳ ${totalOut.toLocaleString()}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t ${c.divider} text-xs font-bold tabular-nums">
+              <span class="${c.muted}">${rows.length} matching records</span>
+              <div class="flex items-center gap-4">
+                <span style="color:${sText(s)}">In: +৳ ${totalIn.toLocaleString()}</span>
+                <span class="text-rose-500">Out: -৳ ${totalOut.toLocaleString()}</span>
+                <span class="${net >= 0 ? 'text-emerald-500' : 'text-rose-500'}">Net: ${net >= 0 ? '+' : '-'}৳ ${Math.abs(net).toLocaleString()}</span>
+              </div>
             </div>
           </div>
 
@@ -562,29 +1068,193 @@
                     <th class="px-5 py-3 font-semibold">ID / Date</th>
                     <th class="px-4 py-3 font-semibold">Memo / Description</th>
                     <th class="px-4 py-3 font-semibold">Partner</th>
+                    <th class="px-4 py-3 font-semibold">Collection Round</th>
                     <th class="px-4 py-3 font-semibold">Source / Custody</th>
                     <th class="px-4 py-3 font-semibold text-center">Receipt</th>
                     <th class="px-5 py-3 font-semibold text-right">Amount</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y ${c.divide}">
-                  ${rows.map((r, idx) => `
-                    <tr onclick="state.selectedEntryIdx=${idx}; state.drawer='entry_detail'; render();" class="cursor-pointer ${c.hover} transition ${r.voided ? 'opacity-55' : ''}">
-                      <td class="px-5 py-3.5 whitespace-nowrap">
-                        <span class="font-mono font-semibold">${r.id}</span>
-                        <span class="block ${c.muted}">${r.date}</span>
-                      </td>
-                      <td class="px-4 py-3.5 font-semibold ${r.voided ? 'line-through' : ''}">${r.title}</td>
-                      <td class="px-4 py-3.5">${r.who}</td>
-                      <td class="px-4 py-3.5">
-                        <span class="px-2.5 py-0.5 rounded-full font-semibold ${c.surfaceSoft} border">${r.tag}</span>
-                      </td>
-                      <td class="px-4 py-3.5 text-center">${r.photo ? `<span class="font-semibold" style="color:${sText(s)}">Photo ✓</span>` : `<span class="${c.subtle}">—</span>`}</td>
-                      <td class="px-5 py-3.5 text-right font-bold tabular-nums ${r.voided ? 'line-through' : ''} ${r.tone==='neg' ? 'text-rose-500' : r.tone==='pos' ? 'text-sky-500' : ''}" style="${r.tone==='scheme' ? `color:${sText(s)}` : ''}">${r.amt}</td>
+                  ${rows.length ? rows.map(r => {
+                    const origIdx = Math.max(0, baseRows.findIndex(x => x.id === r.id));
+                    const roundLbl = getRoundLabel(p, r.roundId);
+                    return `
+                      <tr onclick="state.selectedEntryIdx=${origIdx}; state.drawer='entry_detail'; render();" class="cursor-pointer ${c.hover} transition ${r.voided ? 'opacity-55' : ''}">
+                        <td class="px-5 py-3.5 whitespace-nowrap">
+                          <span class="font-mono font-semibold">${r.id}</span>
+                          <span class="block ${c.muted}">${r.date}</span>
+                        </td>
+                        <td class="px-4 py-3.5 font-semibold ${r.voided ? 'line-through' : ''}">${escHtml(r.title)}</td>
+                        <td class="px-4 py-3.5">${escHtml(r.who)}</td>
+                        <td class="px-4 py-3.5">
+                          ${roundLbl ? `<button onclick="event.stopPropagation(); state.feedRound='${r.roundId}'; render();" class="px-2.5 py-0.5 rounded-full font-semibold" style="background:${sSoft(s)}; color:${sText(s)}">${escHtml(roundLbl)}</button>` : `<span class="${c.subtle}">General</span>`}
+                        </td>
+                        <td class="px-4 py-3.5">
+                          <span class="px-2.5 py-0.5 rounded-full font-semibold ${c.surfaceSoft} border">${escHtml(r.tag)}</span>
+                        </td>
+                        <td class="px-4 py-3.5 text-center">${r.photo ? `<span class="font-semibold" style="color:${sText(s)}">Photo ✓</span>` : `<span class="${c.subtle}">—</span>`}</td>
+                        <td class="px-5 py-3.5 text-right font-bold tabular-nums ${r.voided ? 'line-through' : ''} ${r.tone==='neg' ? 'text-rose-500' : r.tone==='pos' ? 'text-sky-500' : ''}" style="${r.tone==='scheme' ? `color:${sText(s)}` : ''}">${r.amt}</td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr>
+                      <td colspan="7" class="px-6 py-10 text-center ${c.muted}">No records match your current filters.</td>
                     </tr>
-                  `).join('')}
+                  `}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCollectionRounds(c, p, s) {
+      const isOrg = state.role === 'organizer';
+      const rounds = (p.rounds || []).filter(r => state.roundFilterStatus === 'all' || r.status === state.roundFilterStatus);
+      const selected = rounds.find(r => r.id === state.selectedRoundId) || rounds[0] || (p.rounds || [])[0] || null;
+      const baseRows = p.ledger || [];
+      const linkedRecords = selected ? baseRows.filter(l => l.roundId === selected.id) : [];
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-bold">Collection Rounds &amp; Linked Records</h3>
+              <p class="text-xs ${c.muted}">Select a collection round to inspect partner seats, dues, and every ledger record under that round.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center p-1 rounded-xl border ${c.surfaceSoft} text-xs gap-1">
+                ${['all', 'open', 'closed', 'cancelled'].map(st => `
+                  <button onclick="state.roundFilterStatus='${st}'; render();" class="px-3 py-1 rounded-lg font-semibold capitalize ${state.roundFilterStatus===st ? 'text-white' : c.muted}" style="${state.roundFilterStatus===st ? `background:${s.btnGradient}` : ''}">${st}</button>
+                `).join('')}
+              </div>
+              ${isOrg ? `<button onclick="openCreateRoundModal();" class="px-4 py-2 rounded-xl text-white text-xs font-semibold" style="background:${s.btnGradient}">+ New Collection Round</button>` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left Column: Rounds List -->
+            <div class="space-y-3">
+              ${rounds.length ? rounds.map(r => {
+                const active = selected && selected.id === r.id;
+                const badgeCls = r.status === 'open' ? 'bg-emerald-500/15 text-emerald-500' : r.status === 'closed' ? 'bg-sky-500/15 text-sky-500' : 'bg-rose-500/15 text-rose-500';
+                const paidCount = (r.memberPayments || []).filter(m => m.remaining <= 0).length;
+                const seatCount = (r.memberPayments || []).length || p.partners;
+                return `
+                  <div onclick="state.selectedRoundId='${r.id}'; render();" class="cursor-pointer ${c.card} rounded-2xl p-4 space-y-2.5 transition ${active ? 'ring-2 ring-violet-500 shadow-md' : 'hover:shadow-sm'}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-xs font-bold uppercase tracking-wider" style="color:${sText(s)}">Round #${r.index}</span>
+                      <span class="px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${badgeCls}">${r.status}</span>
+                    </div>
+                    <h4 class="text-sm font-bold">${escHtml(r.title)}</h4>
+                    <div class="w-full h-2 rounded-full ${state.dark ? 'bg-slate-800' : 'bg-slate-100'} overflow-hidden">
+                      <div class="h-full rounded-full" style="width:${r.pct}%; background:${s.btnGradient}"></div>
+                    </div>
+                    <div class="flex justify-between text-xs ${c.muted} tabular-nums">
+                      <span>৳ ${r.amountEach.toLocaleString()} each · ${paidCount}/${seatCount} paid</span>
+                      <span>${r.pct}%</span>
+                    </div>
+                    <div class="flex justify-between text-xs font-semibold tabular-nums">
+                      <span>৳ ${r.totalCollected.toLocaleString()} / ৳ ${r.totalDue.toLocaleString()}</span>
+                      <span class="${c.muted}">${baseRows.filter(l=>l.roundId===r.id).length} records</span>
+                    </div>
+                  </div>
+                `;
+              }).join('') : `
+                <div class="${c.card} rounded-2xl p-6 text-center text-xs ${c.muted}">No collection rounds match this filter.</div>
+              `}
+            </div>
+
+            <!-- Right 2 Columns: Selected Round Details, Partner Seats & Records Under This Round -->
+            <div class="lg:col-span-2 space-y-6">
+              ${selected ? `
+                <div class="${c.card} rounded-2xl p-6 space-y-4">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <span class="text-xs font-bold uppercase tracking-wider" style="color:${sText(s)}">Collection Round #${selected.index} · ${selected.status.toUpperCase()}</span>
+                      <h3 class="text-lg font-bold mt-0.5">${escHtml(selected.title)}</h3>
+                      <p class="text-xs ${c.muted} mt-1">৳ ${selected.amountEach.toLocaleString()} per partner · Due ${escHtml(selected.dueDate)} · Collected ৳ ${selected.totalCollected.toLocaleString()} of ৳ ${selected.totalDue.toLocaleString()}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                      ${selected.status === 'open' ? (selected.myDue > 0
+                        ? `<button onclick="state.entryType='deposit'; state.entryRoundId='${selected.id}'; state.entryAmount='${selected.myDue}'; state.drawer='add_entry'; render();" class="px-4 py-2 rounded-xl text-white font-semibold" style="background:${s.btnGradient}">Pay Due (৳ ${selected.myDue.toLocaleString()})</button>`
+                        : `<span class="px-3 py-1.5 rounded-xl font-semibold" style="background:${sSoft(s)}; color:${sText(s)}">You've paid ✓</span>`) : ''}
+                      ${isOrg && selected.status !== 'cancelled' ? `
+                        <button onclick="openEditRoundModal('${selected.id}');" class="px-3 py-2 rounded-xl border ${c.pillBtn} font-semibold">Edit</button>
+                        ${selected.status === 'open' ? `<button onclick="closeRoundById('${selected.id}');" class="px-3 py-2 rounded-xl border ${c.pillBtn} font-semibold">Close</button>` : ''}
+                        <button onclick="cancelRoundById('${selected.id}');" class="px-3 py-2 rounded-xl bg-rose-500/12 border border-rose-500/25 text-rose-500 font-semibold">Cancel</button>
+                      ` : ''}
+                    </div>
+                  </div>
+
+                  ${selected.status === 'cancelled' ? `
+                    <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-500 font-medium">
+                      This collection round was cancelled by an Organizer and is preserved for the audit trail.
+                    </div>
+                  ` : ''}
+
+                  <!-- Partner Seats Table -->
+                  <div class="overflow-x-auto border ${c.divider} rounded-xl">
+                    <table class="w-full text-left text-xs">
+                      <thead class="${c.muted} border-b ${c.divider} uppercase tracking-wider">
+                        <tr>
+                          <th class="px-4 py-2.5 font-semibold">Seat</th>
+                          <th class="px-4 py-2.5 font-semibold">Partner</th>
+                          <th class="px-4 py-2.5 font-semibold text-right">Paid</th>
+                          <th class="px-4 py-2.5 font-semibold text-right">Remaining Due</th>
+                          <th class="px-4 py-2.5 font-semibold text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y ${c.divide} tabular-nums">
+                        ${(selected.memberPayments || []).length ? selected.memberPayments.map(m => `
+                          <tr>
+                            <td class="px-4 py-2.5 font-mono ${c.muted}">${escHtml(m.seat)}</td>
+                            <td class="px-4 py-2.5 font-semibold">${escHtml(m.name)}</td>
+                            <td class="px-4 py-2.5 text-right">৳ ${m.paid.toLocaleString()}</td>
+                            <td class="px-4 py-2.5 text-right font-semibold ${m.remaining>0?'text-amber-500':''}">৳ ${m.remaining.toLocaleString()}</td>
+                            <td class="px-4 py-2.5 text-right">
+                              <span class="px-2 py-0.5 rounded-full font-semibold ${m.remaining<=0 ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}">${m.remaining<=0 ? 'Paid' : 'Due'}</span>
+                            </td>
+                          </tr>
+                        `).join('') : `
+                          <tr><td colspan="5" class="px-4 py-4 text-center ${c.muted}">No partner payment seats recorded.</td></tr>
+                        `}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Records Under This Collection Round -->
+                <div class="${c.card} rounded-2xl overflow-hidden">
+                  <div class="px-5 py-4 border-b ${c.divider} flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 class="text-sm font-bold">Records under Round #${selected.index}</h4>
+                      <p class="text-xs ${c.muted}">${linkedRecords.length} ledger entries linked to this collection round</p>
+                    </div>
+                    <button onclick="openRoundRecordsInLedger('${selected.id}');" class="px-3.5 py-1.5 rounded-xl border ${c.pillBtn} text-xs font-semibold">Filter in Ledger Register →</button>
+                  </div>
+                  <div class="divide-y ${c.divide} text-xs">
+                    ${linkedRecords.length ? linkedRecords.map(r => {
+                      const origIdx = Math.max(0, baseRows.findIndex(x => x.id === r.id));
+                      return `
+                        <div onclick="state.selectedEntryIdx=${origIdx}; state.drawer='entry_detail'; render();" class="px-5 py-3.5 flex items-center justify-between gap-3 cursor-pointer ${c.hover} transition">
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                              <span class="font-mono font-semibold ${c.muted}">${r.id}</span>
+                              <span class="font-bold truncate">${escHtml(r.title)}</span>
+                            </div>
+                            <p class="${c.muted} mt-0.5">${escHtml(r.who)} · ${r.date} · ${escHtml(r.tag)}</p>
+                          </div>
+                          <span class="font-bold tabular-nums shrink-0 ${r.tone==='neg' ? 'text-rose-500' : r.tone==='pos' ? 'text-sky-500' : ''}" style="${r.tone==='scheme' ? `color:${sText(s)}` : ''}">${r.amt}</span>
+                        </div>
+                      `;
+                    }).join('') : `
+                      <div class="px-5 py-8 text-center ${c.muted}">No ledger records linked to Round #${selected.index} yet.</div>
+                    `}
+                  </div>
+                </div>
+              ` : ''}
             </div>
           </div>
         </div>
@@ -971,13 +1641,108 @@
       `;
     }
 
+    function renderChatInbox(c, s) {
+      const counts = getTotalUnread();
+      const rows = PROJECTS.filter(pr => {
+        if (state.inboxFilter === 'unread') return (pr.unreadChat || 0) > 0;
+        if (state.inboxFilter === 'mentions') return (pr.unreadMentions || 0) > 0;
+        return true;
+      });
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-xl font-bold tracking-tight">Chat Inbox</h3>
+              <p class="text-xs ${c.muted}">All project conversations with unread counters and Telegram-style @mention badges.</p>
+            </div>
+            <div class="flex items-center p-1 rounded-xl border ${c.surfaceSoft} text-xs gap-1">
+              ${[
+                { id: 'all', label: 'All' },
+                { id: 'unread', label: `Unread (${counts.chat})` },
+                { id: 'mentions', label: `@Mentions (${counts.mentions})` }
+              ].map(f => `
+                <button onclick="state.inboxFilter='${f.id}'; render();" class="px-3.5 py-1.5 rounded-lg font-semibold ${state.inboxFilter===f.id ? 'text-white' : c.muted}" style="${state.inboxFilter===f.id ? `background:${s.btnGradient}` : ''}">${f.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="${c.card} rounded-2xl divide-y ${c.divide} overflow-hidden">
+            ${rows.length ? rows.map(pr => {
+              const ps = buildScheme(pr.color);
+              const lastMsg = (pr.chatMessages || [])[(pr.chatMessages || []).length - 1];
+              return `
+                <div onclick="state.projectId='${pr.id}'; pr_openChat('${pr.id}');" class="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer ${c.hover} transition">
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl text-white font-bold flex items-center justify-center shrink-0 shadow-xs" style="background:${ps.gradient}">
+                      ${escHtml(pr.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <h4 class="text-sm font-bold truncate">${escHtml(pr.name)}</h4>
+                        <span class="text-xs ${c.subtle}">${pr.partners} partners</span>
+                      </div>
+                      <p class="text-xs ${c.muted} truncate mt-0.5">
+                        ${lastMsg ? `<strong class="font-semibold">${escHtml(lastMsg.sender.split(' ')[0])}:</strong> ${escHtml(lastMsg.text)}` : 'No messages yet'}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${lastMsg ? `<span class="text-xs ${c.subtle} hidden sm:inline">${lastMsg.time}</span>` : ''}
+                    ${(pr.unreadMentions || 0) > 0 ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-500">@${pr.unreadMentions}</span>` : ''}
+                    ${(pr.unreadChat || 0) > 0 ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold text-white" style="background:${ps.btnGradient}">${pr.unreadChat}</span>` : `<span class="text-xs ${c.subtle}">Open →</span>`}
+                  </div>
+                </div>
+              `;
+            }).join('') : `
+              <div class="p-10 text-center text-xs ${c.muted}">No conversations match this filter.</div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function pr_openChat(projectId) {
+      const pr = PROJECTS.find(x => x.id === projectId);
+      if (pr) { pr.unreadChat = 0; pr.unreadMentions = 0; }
+      state.projectId = projectId;
+      state.prevChatPage = 'inbox';
+      state.page = 'chat';
+      state.chatOpen = false;
+      render();
+    }
+
+    function renderMentionPicker(c, p, s, compact = false) {
+      if (!state.mentionPickerOpen) return '';
+      const me = currentUserName();
+      const targets = [
+        { name: 'All', sub: `Notify all ${p.partners} partners`, ini: '@', col: s.primary },
+        ...(p.roster || []).filter(m => m.name !== me).map(m => ({ name: m.name, sub: `${m.seat || 'Partner'} · ${m.role}`, ini: m.ini, col: m.col }))
+      ];
+      return `
+        <div class="${compact ? 'mb-2 p-1.5' : 'mb-2.5 p-2'} rounded-2xl border ${c.card} shadow-xl max-h-44 overflow-y-auto space-y-1">
+          <p class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${c.muted}">Mention a partner</p>
+          ${targets.map(t => `
+            <button type="button" onclick="insertChatMention('${escHtml(t.name)}');" class="w-full px-2.5 py-1.5 rounded-xl flex items-center gap-2.5 text-left text-xs ${c.hover} transition">
+              <span class="w-6 h-6 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0" style="background:${t.col}">${t.ini}</span>
+              <div class="min-w-0">
+                <p class="font-semibold truncate">@${escHtml(t.name)}</p>
+                <p class="text-[11px] ${c.muted} truncate">${escHtml(t.sub)}</p>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
     function renderFullChat(c, s) {
+      const p = curProj();
+      const msgs = p.chatMessages || [];
       return `
         <div class="${c.card} rounded-2xl overflow-hidden flex flex-col h-[calc(100vh-140px)] min-h-[520px]">
           <div class="px-5 py-3.5 border-b ${c.divider} flex items-center justify-between text-white" style="background:${s.gradient}">
             <div>
-              <h3 class="text-sm font-bold">Project Chat — Full View (${state.chatVariant})</h3>
-              <p class="text-xs text-white/80">4 partners · Blended ledger events &amp; WebSocket real-time</p>
+              <h3 class="text-sm font-bold">${escHtml(p.name)} · Chat</h3>
+              <p class="text-xs text-white/80">${p.partners} partners · Blended ledger events &amp; @mentions</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button onclick="state.page=state.prevChatPage||'summary'; state.chatOpen=true; render();" title="Minimize to Widget" aria-label="Minimize to Widget" class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
@@ -989,30 +1754,33 @@
             </div>
           </div>
           <div class="flex-1 overflow-y-auto no-scrollbar p-6 space-y-3.5 text-xs">
-            <div class="flex justify-center"><span class="px-3 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Yesterday, 4 Dec</span></div>
-            <div onclick="state.selectedEntryIdx=1; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3.5 py-1.5 rounded-full ${c.surfaceSoft} border">
-              Rahim paid <strong>৳ 1,200</strong> (Urea Fertilizer) · 6:40 PM
-            </div>
-            <div class="flex items-end gap-2.5 max-w-lg">
-              <span class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">RU</span>
-              <div class="${c.surfaceSoft} border rounded-2xl rounded-bl-sm px-4 py-2.5 space-y-1">
-                <p>Uploaded the receipt above—let me know when we settle pocket spends.</p>
-                <p class="${c.subtle} text-right">6:42 PM</p>
+            <div class="flex justify-center"><span class="px-3 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Today · Blended Ledger &amp; Chat</span></div>
+            ${(p.ledger || []).slice(0, 1).map(le => `
+              <div onclick="state.selectedEntryIdx=0; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3.5 py-1.5 rounded-full ${c.surfaceSoft} border">
+                ${escHtml(le.who.split(' ')[0])} logged <strong>${escHtml(le.amt)}</strong> (${escHtml(le.title)}) · ${le.date}
               </div>
-            </div>
-            <div class="flex justify-center"><span class="px-3 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Today, 5 Dec</span></div>
-            <div onclick="state.selectedEntryIdx=0; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3.5 py-1.5 rounded-full ${c.surfaceSoft} border">
-              Tanvir deposited <strong style="color:${sText(s)}">৳ 4,000</strong> · Round #2 · 10:15 AM
-            </div>
-            <div class="flex flex-col items-end gap-1 ml-auto max-w-lg">
-              <div class="rounded-2xl rounded-br-sm px-4 py-2.5 text-white space-y-1" style="background:${s.btnGradient}">
-                <p>Just deposited Round #2! We can pay back your pocket spend this Friday.</p>
-                <div class="flex justify-end gap-1 text-white/80"><span>10:18 AM</span><span>✓✓</span></div>
+            `).join('')}
+            ${msgs.map(m => m.me ? `
+              <div class="flex flex-col items-end gap-1 ml-auto max-w-lg">
+                <div class="rounded-2xl rounded-br-sm px-4 py-2.5 text-white space-y-1" style="background:${s.btnGradient}">
+                  <p>${formatChatText(m.text, s, true)}</p>
+                  <div class="flex justify-end gap-1 text-white/80"><span>${m.time}</span><span>✓✓</span></div>
+                </div>
+                <span class="${c.subtle}">Delivered</span>
               </div>
-              <span class="${c.subtle}">Delivered · Seen by Rahim, Karim</span>
-            </div>
+            ` : `
+              <div class="flex items-end gap-2.5 max-w-lg">
+                <span class="w-8 h-8 rounded-full text-white font-bold flex items-center justify-center shrink-0" style="background:${m.col}">${m.ini}</span>
+                <div class="${c.surfaceSoft} border rounded-2xl rounded-bl-sm px-4 py-2.5 space-y-1 ${m.mentionedMe ? 'ring-1 ring-amber-400/60' : ''}">
+                  <p class="font-bold text-[11px]" style="color:${sText(s)}">${escHtml(m.sender)} ${m.mentionedMe ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500">@you</span>' : ''}</p>
+                  <p>${formatChatText(m.text, s, false)}</p>
+                  <p class="${c.subtle} text-right">${m.time}</p>
+                </div>
+              </div>
+            `).join('')}
           </div>
           <div class="p-4 border-t ${c.divider} relative">
+            ${renderMentionPicker(c, p, s, false)}
             ${state.chatEmojiOpen ? `
               <div class="mb-2.5 p-2 rounded-2xl border ${c.card} flex items-center gap-1.5 w-fit shadow-lg">
                 ${['👍','🙏','✅','💰','🧾','🌾','🐟','🎉'].map(em => `
@@ -1025,11 +1793,12 @@
                 <input type="file" class="hidden" accept="image/*,.pdf" />
                 <svg class="w-4 h-4 ${c.muted}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
               </label>
-              <button type="button" onclick="state.chatEmojiOpen=!state.chatEmojiOpen; render();" title="Add emoji" class="w-9 h-9 rounded-xl border ${c.pillBtn} flex items-center justify-center shrink-0 transition">
+              <button type="button" onclick="state.mentionPickerOpen=!state.mentionPickerOpen; state.chatEmojiOpen=false; render();" title="Mention partner (@)" class="w-9 h-9 rounded-xl border ${c.pillBtn} flex items-center justify-center shrink-0 text-xs font-bold ${c.muted} transition">@</button>
+              <button type="button" onclick="state.chatEmojiOpen=!state.chatEmojiOpen; state.mentionPickerOpen=false; render();" title="Add emoji" class="w-9 h-9 rounded-xl border ${c.pillBtn} flex items-center justify-center shrink-0 transition">
                 <svg class="w-4 h-4 ${c.muted}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               </button>
-              <input type="text" value="${(state.chatDraft || '').replace(/"/g, '&quot;')}" oninput="state.chatDraft=this.value" placeholder="Message partners or reference a receipt..." class="flex-1 px-4 py-2.5 rounded-xl border ${c.input} text-xs outline-none" />
-              <button class="px-5 py-2.5 rounded-xl text-white text-xs font-semibold shrink-0" style="background:${s.btnGradient}">Send</button>
+              <input type="text" value="${escHtml(state.chatDraft)}" oninput="state.chatDraft=this.value; if(this.value.endsWith('@')) { state.mentionPickerOpen=true; render(); }" onkeydown="if(event.key==='Enter') sendChatMessage();" placeholder="Message partners or type @ to mention..." class="flex-1 px-4 py-2.5 rounded-xl border ${c.input} text-xs outline-none" />
+              <button onclick="sendChatMessage();" class="px-5 py-2.5 rounded-xl text-white text-xs font-semibold shrink-0" style="background:${s.btnGradient}">Send</button>
             </div>
           </div>
         </div>
@@ -1037,15 +1806,17 @@
     }
 
     function renderFloatingChatWidget(c, s) {
-      if (state.page === 'profile' || state.page === 'chat' || state.page === 'projects' || state.page === 'create_project') return '';
+      if (state.page === 'profile' || state.page === 'chat' || state.page === 'projects' || state.page === 'create_project' || state.page === 'inbox') return '';
+      const p = curProj();
+      const msgs = p.chatMessages || [];
       if (!state.chatOpen) {
         return `
-          <button onclick="state.chatOpen=true; render();" title="Open Chat"
+          <button onclick="state.chatOpen=true; p_clearUnread(); render();" title="Open Chat"
             class="fixed bottom-6 right-6 z-30 px-5 py-4 rounded-full text-white shadow-xl flex items-center gap-2.5 text-sm font-bold transition hover:scale-105"
             style="background:${s.btnGradient}">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
             <span>Chat</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>
+            ${(p.unreadMentions || 0) > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-xs font-extrabold">@${p.unreadMentions}</span>` : ((p.unreadChat || 0) > 0 ? `<span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>` : '')}
           </button>
         `;
       }
@@ -1053,8 +1824,8 @@
         <div class="fixed bottom-6 right-6 z-30 w-96 max-w-[calc(100vw-2rem)] h-[520px] ${state.dark ? 'bg-[#181E2E] text-slate-200 border border-white/10' : 'bg-white text-slate-900 border border-slate-200'} rounded-3xl shadow-2xl flex flex-col overflow-hidden">
           <div class="px-4 py-3 border-b ${c.divider} flex items-center justify-between text-white" style="background:${s.gradient}">
             <div>
-              <h3 class="text-xs font-bold">Project Chat (${state.chatVariant})</h3>
-              <p class="text-xs text-white/80">4 partners · Real-time</p>
+              <h3 class="text-xs font-bold">${escHtml(p.name)} · Chat</h3>
+              <p class="text-xs text-white/80">${p.partners} partners · @mentions enabled</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button onclick="state.prevChatPage=state.page; state.page='chat'; state.chatOpen=false; render();" title="Full View" aria-label="Full View" class="w-7 h-7 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
@@ -1066,30 +1837,26 @@
             </div>
           </div>
           <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
-            <div class="flex justify-center"><span class="px-2.5 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Yesterday, 4 Dec</span></div>
-            <div onclick="state.selectedEntryIdx=1; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3 py-1 rounded-full ${c.surfaceSoft} border">
-              Rahim paid <strong>৳ 1,200</strong> (Urea) · 6:40 PM
-            </div>
-            <div class="flex items-end gap-2 max-w-[85%]">
-              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">RU</span>
-              <div class="${c.surfaceSoft} border rounded-2xl rounded-bl-sm px-3 py-2 space-y-1">
-                <p>Uploaded the receipt above—let me know when we settle pocket spends.</p>
-                <p class="${c.subtle} text-right">6:42 PM</p>
+            ${msgs.map(m => m.me ? `
+              <div class="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
+                <div class="rounded-2xl rounded-br-sm px-3 py-2 text-white space-y-1" style="background:${s.btnGradient}">
+                  <p>${formatChatText(m.text, s, true)}</p>
+                  <div class="flex justify-end gap-1 text-white/80"><span>${m.time}</span><span>✓✓</span></div>
+                </div>
               </div>
-            </div>
-            <div class="flex justify-center"><span class="px-2.5 py-0.5 rounded-full ${c.surfaceSoft} border ${c.muted}">Today, 5 Dec</span></div>
-            <div onclick="state.selectedEntryIdx=0; state.drawer='entry_detail'; render();" class="cursor-pointer mx-auto w-fit px-3 py-1 rounded-full ${c.surfaceSoft} border">
-              Tanvir deposited <strong style="color:${sText(s)}">৳ 4,000</strong> · 10:15 AM
-            </div>
-            <div class="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-              <div class="rounded-2xl rounded-br-sm px-3 py-2 text-white space-y-1" style="background:${s.btnGradient}">
-                <p>Just deposited Round #2! We can pay back your pocket spend Friday.</p>
-                <div class="flex justify-end gap-1 text-white/80"><span>10:18 AM</span><span>✓✓</span></div>
+            ` : `
+              <div class="flex items-end gap-2 max-w-[85%]">
+                <span class="w-6 h-6 rounded-full text-white font-bold flex items-center justify-center shrink-0" style="background:${m.col}">${m.ini}</span>
+                <div class="${c.surfaceSoft} border rounded-2xl rounded-bl-sm px-3 py-2 space-y-1">
+                  <p class="font-bold text-[11px]" style="color:${sText(s)}">${escHtml(m.sender)}</p>
+                  <p>${formatChatText(m.text, s, false)}</p>
+                  <p class="${c.subtle} text-right">${m.time}</p>
+                </div>
               </div>
-              <span class="${c.subtle}">Delivered · Seen by Rahim, Karim</span>
-            </div>
+            `).join('')}
           </div>
           <div class="p-3 border-t ${c.divider} relative">
+            ${renderMentionPicker(c, p, s, true)}
             ${state.chatEmojiOpen ? `
               <div class="mb-2 p-1.5 rounded-2xl border ${c.card} flex items-center gap-1 w-fit shadow-lg">
                 ${['👍','🙏','✅','💰','🧾','🌾','🐟','🎉'].map(em => `
@@ -1102,15 +1869,22 @@
                 <input type="file" class="hidden" accept="image/*,.pdf" />
                 <svg class="w-4 h-4 ${c.muted}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
               </label>
-              <button type="button" onclick="state.chatEmojiOpen=!state.chatEmojiOpen; render();" title="Add emoji" class="w-8 h-8 rounded-xl border ${c.pillBtn} flex items-center justify-center shrink-0 transition">
+              <button type="button" onclick="state.mentionPickerOpen=!state.mentionPickerOpen; state.chatEmojiOpen=false; render();" title="Mention partner (@)" class="w-8 h-8 rounded-xl border ${c.pillBtn} flex items-center justify-center shrink-0 text-xs font-bold ${c.muted} transition">@</button>
+              <button type="button" onclick="state.chatEmojiOpen=!state.chatEmojiOpen; state.mentionPickerOpen=false; render();" title="Add emoji" class="w-8 h-8 rounded-xl border ${c.pillBtn} flex items-center justify-center shrink-0 transition">
                 <svg class="w-4 h-4 ${c.muted}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               </button>
-              <input type="text" value="${(state.chatDraft || '').replace(/"/g, '&quot;')}" oninput="state.chatDraft=this.value" placeholder="Message partners..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border ${c.input} text-xs outline-none" />
-              <button class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold shrink-0" style="background:${s.btnGradient}">Send</button>
+              <input type="text" value="${escHtml(state.chatDraft)}" oninput="state.chatDraft=this.value; if(this.value.endsWith('@')) { state.mentionPickerOpen=true; render(); }" onkeydown="if(event.key==='Enter') sendChatMessage();" placeholder="Message or @mention..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border ${c.input} text-xs outline-none" />
+              <button onclick="sendChatMessage();" class="px-3.5 py-2 rounded-xl text-white text-xs font-semibold shrink-0" style="background:${s.btnGradient}">Send</button>
             </div>
           </div>
         </div>
       `;
+    }
+
+    function p_clearUnread() {
+      const p = curProj();
+      p.unreadChat = 0;
+      p.unreadMentions = 0;
     }
 
     function renderAudit(c) {
@@ -1186,6 +1960,12 @@
                   <p class="font-semibold uppercase tracking-wider ${c.muted}">Note</p>
                   <p class="leading-relaxed">${item.note}</p>
                 </div>
+                ${item.roundId ? `
+                  <div class="space-y-1.5 text-xs">
+                    <p class="font-semibold uppercase tracking-wider ${c.muted}">Collection Round</p>
+                    <button onclick="state.drawer=null; openRoundRecordsInLedger('${item.roundId}');" class="px-3 py-1.5 rounded-xl font-semibold" style="background:${sSoft(s)}; color:${sText(s)}">${escHtml(getRoundLabel(curProj(), item.roundId))} →</button>
+                  </div>
+                ` : ''}
                 ${item.photo ? `
                   <div class="space-y-2 text-xs">
                     <p class="font-semibold uppercase tracking-wider ${c.muted}">Receipt Photo</p>
@@ -1235,6 +2015,15 @@
                     </select>
                   </div>
                 ` : ''}
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1.5">Collection Round (Optional)</label>
+                  <select onchange="state.entryRoundId=this.value;" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold outline-none">
+                    <option value="">General (No Collection Round)</option>
+                    ${(curProj().rounds || []).filter(rd => rd.status !== 'cancelled').map(rd => `
+                      <option value="${rd.id}" ${state.entryRoundId===rd.id?'selected':''}>Round #${rd.index}: ${escHtml(rd.title)}</option>
+                    `).join('')}
+                  </select>
+                </div>
                 <div>
                   <label class="block font-semibold ${c.muted} mb-1.5">Short note</label>
                   <textarea rows="3" oninput="state.entryNote=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} outline-none resize-none">${state.entryNote}</textarea>
@@ -1378,6 +2167,37 @@
           </div>
         `;
       }
+      if (state.drawer === 'round_form') {
+        const f = state.roundForm;
+        return `
+          <div onclick="state.drawer=null; render();" class="fixed inset-0 bg-black/25 z-40 flex items-center justify-center p-4">
+            <div onclick="event.stopPropagation()" class="w-full max-w-md ${state.dark ? 'bg-[#181E2E] text-slate-200 border border-white/10' : 'bg-white text-slate-900'} rounded-3xl shadow-2xl p-6 space-y-4 text-xs">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold">${f.id ? 'Edit Collection Round' : 'New Collection Round'}</h3>
+                <button onclick="state.drawer=null; render();" class="${c.muted} font-semibold">Cancel</button>
+              </div>
+              <div>
+                <label class="block font-semibold ${c.muted} mb-1">Round Title</label>
+                <input type="text" value="${escHtml(f.title)}" oninput="state.roundForm.title=this.value" placeholder="e.g., Pond Cleaning & Pump Call" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1">Amount Per Partner (৳)</label>
+                  <input type="text" inputmode="decimal" value="${escHtml(f.amountEach)}" oninput="state.roundForm.amountEach=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold tabular-nums outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold ${c.muted} mb-1">Due Date</label>
+                  <input type="text" value="${escHtml(f.dueDate)}" oninput="state.roundForm.dueDate=this.value" class="w-full px-3.5 py-2.5 rounded-xl border ${c.input} font-semibold outline-none" />
+                </div>
+              </div>
+              <div class="flex gap-2.5 pt-2">
+                <button onclick="state.drawer=null; render();" class="flex-1 py-2.5 rounded-xl border ${c.pillBtn} font-semibold">Cancel</button>
+                <button onclick="saveRoundForm();" class="flex-[1.5] py-2.5 rounded-xl text-white font-semibold" style="background:${s.btnGradient}">${f.id ? 'Save Changes' : 'Create Round'}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
       return '';
     }
 
@@ -1408,16 +2228,23 @@
       const p = curProj();
       const s = curScheme();
       const isOrg = state.role === 'organizer';
+      if (!isOrg && (state.page === 'roles' || state.page === 'audit')) {
+        state.page = 'summary';
+      }
 
+      const counts = getTotalUnread();
       const navItems = [
         { id: 'projects', label: 'All Projects' },
-        { id: 'summary',  label: 'Current Project', match: ['summary', 'ledger', 'details'] },
-        { id: 'roles',    label: 'Roles & Permissions' },
-        { id: 'audit',    label: 'Audit Log' },
+        { id: 'summary',  label: 'Current Project', match: ['summary', 'ledger', 'rounds', 'details'] },
+        { id: 'inbox',    label: 'Chat Inbox', badge: counts.chat, mentionBadge: counts.mentions },
+        ...(isOrg ? [
+          { id: 'roles', label: 'Roles & Permissions' },
+          { id: 'audit', label: 'Audit Log' }
+        ] : []),
         { id: 'profile',  label: 'Profile & Settings' }
       ];
 
-      const isProjectTab = ['summary', 'ledger', 'details'].includes(state.page);
+      const isProjectTab = ['summary', 'ledger', 'rounds', 'details'].includes(state.page);
       const projectTabsHtml = isProjectTab ? `
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3 pb-4 border-b ${c.divider}">
           <div class="flex items-center gap-2.5">
@@ -1425,15 +2252,22 @@
             <div class="h-4 w-px ${state.dark ? 'bg-white/10' : 'bg-slate-200'}"></div>
             <span class="text-xs font-semibold ${c.muted}">${p.name}</span>
           </div>
-          <div class="flex items-center p-1 rounded-2xl border ${c.surfaceSoft} text-xs gap-1">
-            ${[
-              { id: 'summary', label: 'Summary & Vault' },
-              { id: 'ledger',  label: 'Ledger Register' },
-              { id: 'details', label: 'Project Details' }
-            ].map(t => {
-              const active = state.page === t.id;
-              return `<button onclick="state.page='${t.id}'; render();" class="px-3.5 py-1.5 rounded-xl font-semibold transition ${active ? 'text-white shadow-xs' : c.muted}" style="${active ? `background:${s.btnGradient}` : ''}">${t.label}</button>`;
-            }).join('')}
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center p-1 rounded-2xl border ${c.surfaceSoft} text-xs gap-1">
+              ${[
+                { id: 'summary', label: 'Summary & Vault' },
+                { id: 'ledger',  label: 'Ledger Register' },
+                { id: 'rounds',  label: 'Collection Rounds' },
+                { id: 'details', label: 'Project Details' }
+              ].map(t => {
+                const active = state.page === t.id;
+                return `<button onclick="state.page='${t.id}'; render();" class="px-3.5 py-1.5 rounded-xl font-semibold transition ${active ? 'text-white shadow-xs' : c.muted}" style="${active ? `background:${s.btnGradient}` : ''}">${t.label}</button>`;
+              }).join('')}
+            </div>
+            <button onclick="exportProjectExcel('${p.id}');" class="px-3.5 py-2 rounded-xl border ${c.pillBtn} text-xs font-semibold flex items-center gap-1.5" title="Download Excel Report">
+              <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>Download Excel</span>
+            </button>
           </div>
         </div>
       ` : '';
@@ -1442,7 +2276,9 @@
       if (state.page === 'projects') contentHtml = renderAllProjects(c);
       else if (state.page === 'summary') contentHtml = projectTabsHtml + renderSummary(c, p, s);
       else if (state.page === 'ledger') contentHtml = projectTabsHtml + renderLedger(c, p, s);
+      else if (state.page === 'rounds') contentHtml = projectTabsHtml + renderCollectionRounds(c, p, s);
       else if (state.page === 'details') contentHtml = projectTabsHtml + renderProjectDetails(c, p, s);
+      else if (state.page === 'inbox') contentHtml = renderChatInbox(c, s);
       else if (state.page === 'create_project') contentHtml = renderCreateEditProject(c, p, s);
       else if (state.page === 'roles') contentHtml = renderRolesAndPermissions(c, s);
       else if (state.page === 'profile') contentHtml = renderProfileSettings(c);
@@ -1480,8 +2316,14 @@
               ${navItems.map(n => {
                 const act = n.match ? n.match.includes(state.page) : state.page === n.id;
                 return `
-                  <button onclick="state.page='${n.id}'; render();" class="w-full px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition" style="${act ? `background:${sSoft(s)}; color:${sText(s)}` : ''}">
-                    ${n.label}
+                  <button onclick="state.page='${n.id}'; render();" class="w-full px-3 py-2.5 rounded-xl text-left text-xs font-semibold transition flex items-center justify-between gap-2" style="${act ? `background:${sSoft(s)}; color:${sText(s)}` : ''}">
+                    <span>${n.label}</span>
+                    ${(n.mentionBadge || n.badge) ? `
+                      <span class="flex items-center gap-1">
+                        ${n.mentionBadge ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 text-[11px] font-bold">@${n.mentionBadge}</span>` : ''}
+                        ${n.badge ? `<span class="px-1.5 py-0.5 rounded-full text-white text-[11px] font-bold" style="background:${s.btnGradient}">${n.badge}</span>` : ''}
+                      </span>
+                    ` : ''}
                   </button>
                 `;
               }).join('')}
@@ -1542,8 +2384,21 @@
 
         ${renderFloatingChatWidget(c, s)}
         ${renderDrawer(c, s)}
+        ${state.exportToast ? `
+          <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-semibold shadow-xl flex items-center gap-2">
+            <span>✓</span>
+            <span>${escHtml(state.exportToast)}</span>
+          </div>
+        ` : ''}
       `;
     }
+
+    document.addEventListener('click', () => {
+      if (state.ledgerDropdown) {
+        state.ledgerDropdown = null;
+        render();
+      }
+    });
 
     render();
   </script>
