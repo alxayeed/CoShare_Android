@@ -32,6 +32,9 @@ data class ProjectDashboardKey(
 ) : CoShareNavKey
 
 @Serializable
+data object ChatInboxKey : CoShareNavKey
+
+@Serializable
 data class ProjectChatKey(
   val projectId: String,
   val discussEntryId: String? = null,

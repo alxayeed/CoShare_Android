@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -99,6 +101,7 @@ import com.raindropstudio.coshare.core.ui.component.formatInviteTtl
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.core.ui.theme.tabular
 import com.raindropstudio.coshare.feature.tour.TourTarget
 import com.raindropstudio.coshare.feature.tour.tourTarget
 import com.raindropstudio.coshare.domain.model.FontSizeScale
@@ -135,6 +138,9 @@ fun HomeScreen(
           firstName = uiState.userFirstName.ifBlank { uiState.userFullName },
           avatarName = uiState.userFullName.ifBlank { "CoShare" },
           avatarUrl = uiState.userAvatarUrl,
+          unreadChatCount = uiState.unreadChatCount,
+          unreadMentionCount = uiState.unreadMentionCount,
+          onInboxClick = { onAction(HomeAction.OpenChatInbox) },
           onAvatarClick = { onAction(HomeAction.OpenProfileOrSettings) },
         )
 
@@ -247,6 +253,9 @@ private fun HomeTopHeader(
   firstName: String,
   avatarName: String,
   avatarUrl: String?,
+  unreadChatCount: Int,
+  unreadMentionCount: Int,
+  onInboxClick: () -> Unit,
   onAvatarClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -283,16 +292,89 @@ private fun HomeTopHeader(
       )
     }
 
-    Box(
-      modifier = Modifier
-        .clip(CircleShape)
-        .clickable(role = Role.Button, onClick = onAvatarClick),
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      PartnerAvatar(
-        name = avatarName,
-        avatarUrl = avatarUrl,
-        size = 40.dp,
-        backgroundBrush = colors.brandGradient,
+      HomeInboxButton(
+        unreadChatCount = unreadChatCount,
+        unreadMentionCount = unreadMentionCount,
+        onClick = onInboxClick,
+      )
+
+      Box(
+        modifier = Modifier
+          .clip(CircleShape)
+          .clickable(role = Role.Button, onClick = onAvatarClick),
+      ) {
+        PartnerAvatar(
+          name = avatarName,
+          avatarUrl = avatarUrl,
+          size = 40.dp,
+          backgroundBrush = colors.brandGradient,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun HomeInboxButton(
+  unreadChatCount: Int,
+  unreadMentionCount: Int,
+  onClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Box {
+    Surface(
+      onClick = onClick,
+      shape = CircleShape,
+      color = colors.card,
+      border = BorderStroke(1.dp, colors.cardBorder),
+      shadowElevation = 2.dp,
+      modifier = Modifier.size(40.dp),
+    ) {
+      Box(contentAlignment = Alignment.Center) {
+        Icon(
+          painter = painterResource(R.drawable.ic_chat),
+          contentDescription = stringResource(R.string.home_open_inbox_cd),
+          tint = colors.textPrimary,
+          modifier = Modifier.size(20.dp),
+        )
+      }
+    }
+
+    if (unreadMentionCount > 0) {
+      val mentionCd = stringResource(R.string.home_unread_mentions_cd)
+      Text(
+        text = "@",
+        style = MaterialTheme.typography.labelSmall,
+        color = colors.brandPrimary,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+          .align(Alignment.TopStart)
+          .offset(x = (-4).dp, y = (-4).dp)
+          .clip(CircleShape)
+          .background(colors.brandSoft)
+          .border(1.5.dp, colors.canvas, CircleShape)
+          .padding(horizontal = 5.dp, vertical = 1.dp)
+          .semantics { contentDescription = mentionCd },
+      )
+    }
+
+    if (unreadChatCount > 0) {
+      Text(
+        text = if (unreadChatCount > 99) "99+" else unreadChatCount.toString(),
+        style = MaterialTheme.typography.labelSmall.tabular(),
+        color = Color.White,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+          .align(Alignment.TopEnd)
+          .offset(x = 4.dp, y = (-4).dp)
+          .clip(CircleShape)
+          .background(colors.negative)
+          .border(1.5.dp, colors.canvas, CircleShape)
+          .padding(horizontal = 5.dp, vertical = 1.dp),
       )
     }
   }
@@ -884,6 +966,8 @@ private fun HomeScreenPreview() {
         isLoading = false,
         portfolioNetPosition = BigDecimal("80900"),
         activeProjectsCount = 3,
+        unreadChatCount = 5,
+        unreadMentionCount = 1,
         pendingInvites = listOf(
           PendingInvite(
             memberId = "m-1",

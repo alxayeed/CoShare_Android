@@ -3,6 +3,9 @@ package com.raindropstudio.coshare.feature.home
 import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.ChatInboxItem
+import com.raindropstudio.coshare.domain.model.ChatMessage
+import com.raindropstudio.coshare.domain.model.ChatMessageType
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
 import com.raindropstudio.coshare.domain.model.CreatedProjectResult
 import com.raindropstudio.coshare.domain.model.InvitePreview
@@ -11,9 +14,11 @@ import com.raindropstudio.coshare.domain.model.ProjectEditable
 import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.model.ProjectsDashboard
+import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
 import com.raindropstudio.coshare.domain.model.User
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.ChatRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import java.math.BigDecimal
 import java.time.Instant
@@ -22,6 +27,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -78,7 +84,7 @@ class HomeViewModelTest {
       ),
     )
 
-    val viewModel = HomeViewModel(projectRepo, authRepo)
+    val viewModel = HomeViewModel(projectRepo, authRepo, FakeChatRepository())
     val state = viewModel.uiState.value
 
     assertEquals("Tanvir", state.userFirstName)
@@ -89,7 +95,7 @@ class HomeViewModelTest {
 
   @Test
   fun submitEmptyJoinCode_setsValidationError() = runTest {
-    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository())
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository())
     viewModel.onAction(HomeAction.OpenJoinCodeSheet)
     viewModel.onAction(HomeAction.SubmitJoinCodeLookup)
 
@@ -98,7 +104,7 @@ class HomeViewModelTest {
 
   @Test
   fun submitValidJoinCode_emitsNavigateToInviteByCode() = runTest {
-    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository())
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository())
     viewModel.onAction(HomeAction.OpenJoinCodeSheet)
     viewModel.onAction(HomeAction.UpdateJoinCode("csh-abc123"))
     viewModel.onAction(HomeAction.SubmitJoinCodeLookup)
@@ -110,11 +116,50 @@ class HomeViewModelTest {
 
   @Test
   fun openProfileOrSettings_emitsNavigateToSettings() = runTest {
-    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository())
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository())
     viewModel.onAction(HomeAction.OpenProfileOrSettings)
 
     val event = viewModel.events.first()
     assertEquals(HomeEvent.NavigateToSettings, event)
+  }
+
+  @Test
+  fun combinesUnreadChatAndMentionCountsAcrossProjects_andOpensInbox() = runTest {
+    val chatRepo = FakeChatRepository(
+      listOf(
+        ChatInboxItem(
+          projectId = "p-1",
+          projectName = "Agro 01",
+          lastMessageId = "m-1",
+          lastSenderId = "u-2",
+          lastSenderName = "Rahim",
+          lastMessageType = ChatMessageType.TEXT,
+          lastContent = "Check receipt",
+          lastCreatedAt = Instant.parse("2026-12-12T10:00:00Z"),
+          unreadCount = 3,
+          unreadMentionCount = 1,
+        ),
+        ChatInboxItem(
+          projectId = "p-2",
+          projectName = "Dairy 02",
+          lastMessageId = "m-2",
+          lastSenderId = "u-3",
+          lastSenderName = "Karim",
+          lastMessageType = ChatMessageType.TEXT,
+          lastContent = "@All update",
+          lastCreatedAt = Instant.parse("2026-12-12T11:00:00Z"),
+          unreadCount = 4,
+          unreadMentionCount = 2,
+        ),
+      ),
+    )
+
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), chatRepo)
+    assertEquals(7, viewModel.uiState.value.unreadChatCount)
+    assertEquals(3, viewModel.uiState.value.unreadMentionCount)
+
+    viewModel.onAction(HomeAction.OpenChatInbox)
+    assertEquals(HomeEvent.NavigateToChatInbox, viewModel.events.first())
   }
 
   private class FakeAuthRepository : AuthRepository {
@@ -227,5 +272,53 @@ class HomeViewModelTest {
 
     override suspend fun getSignedPhotoUrl(projectId: String, photoKey: String) =
       AppResult.Success("http://localhost/photo")
+  }
+
+  private class FakeChatRepository(
+    initialInbox: List<ChatInboxItem> = emptyList(),
+  ) : ChatRepository {
+    private val inboxFlow = MutableStateFlow(initialInbox)
+
+    override fun observeChatInbox(): Flow<List<ChatInboxItem>> = inboxFlow
+
+    override suspend fun refreshChatInbox(): AppResult<List<ChatInboxItem>> =
+      AppResult.Success(inboxFlow.value)
+
+    override fun observeMessages(projectId: String): Flow<List<ChatMessage>> = emptyFlow()
+
+    override fun observeRealtimeSignals(projectId: String): Flow<Unit> = emptyFlow()
+
+    override suspend fun refreshMessages(
+      projectId: String,
+      afterMessageId: String?,
+      limit: Int,
+    ): AppResult<List<ChatMessage>> = AppResult.Success(emptyList())
+
+    override suspend fun sendMessage(
+      projectId: String,
+      content: String,
+      referencedEntryId: String?,
+      actorUserId: String,
+      actorName: String,
+      referencedEntry: ReferencedEntrySummary?,
+      photoPath: String?,
+      mentionedUserIds: List<String>,
+      mentionsAll: Boolean,
+    ): AppResult<ChatMessage> = AppResult.Error(AppError.NotFound())
+
+    override suspend fun retryFailedMessage(
+      projectId: String,
+      localMessageId: String,
+    ): AppResult<ChatMessage> = AppResult.Error(AppError.NotFound())
+
+    override suspend fun markMessagesRead(
+      projectId: String,
+      lastReadMessageId: String,
+    ): AppResult<Unit> = AppResult.Success(Unit)
+
+    override suspend fun markMessagesDelivered(
+      projectId: String,
+      lastDeliveredMessageId: String,
+    ): AppResult<Unit> = AppResult.Success(Unit)
   }
 }

@@ -134,6 +134,8 @@
     <string name="home_account_sheet_title">Account</string>
     <string name="home_account_role_note">Switch accounts or manage session</string>
     <string name="home_offline_cache_notice">Showing cached ventures. Check your connection to sync updates.</string>
+    <string name="home_open_inbox_cd">Open chat inbox</string>
+    <string name="home_unread_mentions_cd">Unread mentions across projects</string>
 
     <!-- Invite Preview (Screen 2b) -->
     <string name="invite_title">Project Invite</string>
@@ -562,6 +564,21 @@
     <string name="chat_mention_you_pill">\@ you</string>
     <string name="chat_jump_to_mention">Jump to unread mention</string>
     <string name="dashboard_unread_mention_cd">Unread mention in chat</string>
+    <string name="chat_inbox_title">Chat Inbox</string>
+    <string name="chat_inbox_subtitle_unread">%1$d unread across %2$d chats</string>
+    <string name="chat_inbox_subtitle_chats">%1$d conversations</string>
+    <string name="chat_inbox_filter_all">All</string>
+    <string name="chat_inbox_filter_unread">Unread</string>
+    <string name="chat_inbox_filter_mentions">\@ Mentions</string>
+    <string name="chat_inbox_you_sender">You</string>
+    <string name="chat_inbox_you_preview">You: %1$s</string>
+    <string name="chat_inbox_you_photo">You: Photo</string>
+    <string name="chat_inbox_sender_photo">%1$s: Photo</string>
+    <string name="chat_inbox_yesterday">Yesterday</string>
+    <string name="chat_inbox_empty_title">No conversations yet</string>
+    <string name="chat_inbox_empty_desc">Projects appear here once a partner sends a message or activity starts in chat.</string>
+    <string name="chat_inbox_filtered_empty_title">All caught up</string>
+    <string name="chat_inbox_filtered_empty_desc">No conversations match this filter right now.</string>
 
     <!-- Notifications -->
     <string name="notif_channel_name">CoShare Updates</string>

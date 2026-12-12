@@ -35,6 +35,10 @@ import org.junit.Before
 import org.junit.Test
 
 private object FakeChatRepo : ChatRepository {
+  override fun observeChatInbox(): Flow<List<com.raindropstudio.coshare.domain.model.ChatInboxItem>> =
+    emptyFlow()
+  override suspend fun refreshChatInbox() =
+    AppResult.Success(emptyList<com.raindropstudio.coshare.domain.model.ChatInboxItem>())
   override fun observeMessages(projectId: String): Flow<List<ChatMessage>> = emptyFlow()
   override fun observeRealtimeSignals(projectId: String): Flow<Unit> = emptyFlow()
   override suspend fun refreshMessages(projectId: String, afterMessageId: String?, limit: Int) =
