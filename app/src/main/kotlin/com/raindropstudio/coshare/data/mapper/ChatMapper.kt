@@ -47,6 +47,8 @@ fun ChatMessageDto.toDomain(): ChatMessage = ChatMessage(
   deliveredTo = deliveredTo.map { it.toDomain() },
   recipientCount = recipientCount,
   photoKey = photoKey,
+  mentionedUserIds = mentionedUserIds,
+  mentionsAll = mentionsAll,
   createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
   isPendingLocal = false,
   isFailedLocal = false,
@@ -66,6 +68,8 @@ fun ChatMessageDto.toEntity(json: Json): ChatMessageEntity = ChatMessageEntity(
   deliveredToJson = json.encodeToString(deliveredTo),
   recipientCount = recipientCount,
   photoKey = photoKey,
+  mentionedUserIdsJson = json.encodeToString(mentionedUserIds),
+  mentionsAll = mentionsAll,
   createdAtIso = createdAt,
   isPendingLocal = false,
   isFailedLocal = false,
@@ -81,6 +85,8 @@ fun ChatMessageEntity.toDomain(json: Json): ChatMessage {
   val delivered = runCatching { json.decodeFromString<List<ChatReaderDto>>(deliveredToJson) }
     .getOrDefault(emptyList())
     .map { it.toDomain() }
+  val mentionedIds = runCatching { json.decodeFromString<List<String>>(mentionedUserIdsJson) }
+    .getOrDefault(emptyList())
   return ChatMessage(
     id = id,
     projectId = projectId,
@@ -96,6 +102,8 @@ fun ChatMessageEntity.toDomain(json: Json): ChatMessage {
     recipientCount = recipientCount,
     photoKey = photoKey,
     localPhotoPath = localPhotoPath,
+    mentionedUserIds = mentionedIds,
+    mentionsAll = mentionsAll,
     createdAt = parseInstantOrNull(createdAtIso) ?: Instant.EPOCH,
     isPendingLocal = isPendingLocal,
     isFailedLocal = isFailedLocal,

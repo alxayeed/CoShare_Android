@@ -275,4 +275,24 @@ class ChatRepositoryImplTest {
     assertTrue(remote.uploadedKeys.single().startsWith("chat/"))
     assertEquals(remote.uploadedKeys.single(), remote.lastSendRequest?.photoKey)
   }
+
+  @Test
+  fun sendMessage_passesMentionedUserIdsAndMentionsAllToRemote() = runTest {
+    val dao = FakeChatDao()
+    val remote = FakeChatRemoteDataSource()
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
+
+    val result = repo.sendMessage(
+      projectId = "p-1",
+      content = "@Rahim Uddin and @All please review",
+      actorUserId = "u-1",
+      actorName = "Tanvir Rahman",
+      mentionedUserIds = listOf("u-2"),
+      mentionsAll = true,
+    )
+
+    assertTrue(result is AppResult.Success)
+    assertEquals(listOf("u-2"), remote.lastSendRequest?.mentionedUserIds)
+    assertEquals(true, remote.lastSendRequest?.mentionsAll)
+  }
 }

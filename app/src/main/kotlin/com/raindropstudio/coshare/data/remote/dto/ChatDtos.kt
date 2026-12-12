@@ -35,6 +35,8 @@ data class ChatMessageDto(
   @SerialName("delivered_to") val deliveredTo: List<ChatReaderDto> = emptyList(),
   @SerialName("recipient_count") val recipientCount: Int = 0,
   @SerialName("photo_key") val photoKey: String? = null,
+  @SerialName("mentioned_user_ids") val mentionedUserIds: List<String> = emptyList(),
+  @SerialName("mentions_all") val mentionsAll: Boolean = false,
   @SerialName("created_at") val createdAt: String,
 )
 
@@ -43,6 +45,8 @@ data class SendChatMessageRequest(
   val content: String,
   @SerialName("referenced_entry_id") val referencedEntryId: String? = null,
   @SerialName("photo_key") val photoKey: String? = null,
+  @SerialName("mentioned_user_ids") val mentionedUserIds: List<String> = emptyList(),
+  @SerialName("mentions_all") val mentionsAll: Boolean = false,
 )
 
 @Serializable

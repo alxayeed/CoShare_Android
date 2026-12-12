@@ -79,4 +79,24 @@ class ChatMapperTest {
     // Anyone seeing it: Seen.
     assertEquals(ChatDeliveryStatus.SEEN, status(dto(listOf("u-2", "u-3", "u-4"), listOf("u-2"))))
   }
+
+  @Test
+  fun dtoRoundTripPreservesMentionedUserIdsAndMentionsAll() {
+    val dto = ChatMessageDto(
+      id = "msg-mention",
+      projectId = "p-1",
+      senderId = "u-1",
+      senderName = "Tanvir Rahman",
+      messageType = "text",
+      content = "@Rahim Uddin and @All check this",
+      mentionedUserIds = listOf("u-2"),
+      mentionsAll = true,
+      createdAt = "2026-12-12T10:15:30Z",
+    )
+
+    val domain = dto.toEntity(json).toDomain(json)
+
+    assertEquals(listOf("u-2"), domain.mentionedUserIds)
+    assertEquals(true, domain.mentionsAll)
+  }
 }

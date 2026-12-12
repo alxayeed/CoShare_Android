@@ -50,6 +50,8 @@ data class ChatMessage(
   val recipientCount: Int = 0,
   val photoKey: String? = null,
   val localPhotoPath: String? = null,
+  val mentionedUserIds: List<String> = emptyList(),
+  val mentionsAll: Boolean = false,
   val createdAt: Instant,
   val isPendingLocal: Boolean = false,
   val isFailedLocal: Boolean = false,
@@ -65,6 +67,14 @@ data class ChatMessage(
   fun isUnreadFor(userId: String): Boolean =
     userId.isNotBlank() && senderId != userId && !isPendingLocal && !isFailedLocal &&
       readBy.none { it.userId == userId }
+
+  /** Someone else's message that explicitly mentions this user or @All. */
+  fun isMentioning(userId: String): Boolean =
+    userId.isNotBlank() && senderId != userId && (mentionsAll || userId in mentionedUserIds)
+
+  /** Unread message from another partner that mentions this user or @All. */
+  fun isUnreadMentionFor(userId: String): Boolean =
+    isUnreadFor(userId) && isMentioning(userId)
 
   val deliveryStatus: ChatDeliveryStatus
     get() = when {
