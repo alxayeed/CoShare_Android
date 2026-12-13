@@ -7,6 +7,7 @@ import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.LedgerFeedPage
 import com.raindropstudio.coshare.domain.model.ChatMessage
+import com.raindropstudio.coshare.domain.model.ChatReplySummary
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import com.raindropstudio.coshare.domain.repository.ChatRepository
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +54,12 @@ private object FakeChatRepo : ChatRepository {
     photoPath: String?,
     mentionedUserIds: List<String>,
     mentionsAll: Boolean,
+    replyToMessageId: String?,
+    replyTo: ChatReplySummary?,
+    attachmentPath: String?,
+    attachmentName: String?,
+    attachmentMime: String?,
+    attachmentSize: Long?,
   ): AppResult<ChatMessage> = AppResult.Error(AppError.NotFound())
   override suspend fun retryFailedMessage(projectId: String, localMessageId: String): AppResult<ChatMessage> =
     AppResult.Error(AppError.NotFound())

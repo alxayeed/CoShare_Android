@@ -6,13 +6,19 @@ import androidx.lifecycle.viewModelScope
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.error.toUiText
+import com.raindropstudio.coshare.data.remote.source.ChatRealtimeEvent
 import com.raindropstudio.coshare.domain.model.ActiveMentionQuery
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.ChatAttachmentLimits
+import com.raindropstudio.coshare.domain.model.ChatLinks
+import com.raindropstudio.coshare.domain.model.ChatLocalFileUpload
 import com.raindropstudio.coshare.domain.model.ChatMentionMember
 import com.raindropstudio.coshare.domain.model.ChatMentions
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
+import com.raindropstudio.coshare.domain.model.ChatReplySummary
+import com.raindropstudio.coshare.domain.model.ChatTypingState
 import com.raindropstudio.coshare.domain.model.CustodyType
 import com.raindropstudio.coshare.domain.model.LedgerEntry
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
@@ -35,6 +41,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -85,6 +93,9 @@ class ProjectChatViewModel @AssistedInject constructor(
   private val anchor = MutableStateFlow<UnreadAnchor?>(null)
   private var appliedInitialEntryId: String? = null
   private var skipNextResumeRefresh = true
+  private var lastTypingSentAtMs: Long = 0L
+  private var typingStopJob: Job? = null
+  private val remoteTypers = mutableMapOf<String, Pair<String, Job>>()
 
   init {
     observeStreams()
@@ -124,11 +135,79 @@ class ProjectChatViewModel @AssistedInject constructor(
         _uiState.update { it.copy(showAttachSheet = false) }
         _events.tryEmit(ProjectChatEvent.LaunchGallery)
       }
-      is ProjectChatAction.PhotoAttached -> {
-        _uiState.update { it.copy(pendingPhotoPath = action.filePath) }
+      ProjectChatAction.AttachDocument -> {
+        _uiState.update { it.copy(showAttachSheet = false) }
+        _events.tryEmit(ProjectChatEvent.LaunchDocumentPicker)
       }
+      is ProjectChatAction.PhotoAttached -> appendPendingPhotos(listOf(action.filePath))
+      is ProjectChatAction.PhotosAttached -> appendPendingPhotos(action.filePaths)
       ProjectChatAction.RemovePendingPhoto -> {
-        _uiState.update { it.copy(pendingPhotoPath = null) }
+        _uiState.update { it.copy(pendingPhotoPath = null, pendingPhotoPaths = emptyList()) }
+      }
+      is ProjectChatAction.RemovePendingPhotoAt -> {
+        _uiState.update { state ->
+          val next = state.pendingPhotoPaths.filterIndexed { i, _ -> i != action.index }
+          state.copy(pendingPhotoPaths = next, pendingPhotoPath = next.firstOrNull())
+        }
+      }
+      is ProjectChatAction.FileAttached -> {
+        appendPendingFiles(
+          listOf(
+            PendingFileAttachmentUi(
+              filePath = action.filePath,
+              name = action.name,
+              mime = action.mime,
+              sizeBytes = action.sizeBytes,
+              sizeLabel = ChatLinks.formatFileSize(action.sizeBytes),
+            ),
+          ),
+        )
+      }
+      is ProjectChatAction.FilesAttached -> appendPendingFiles(action.files)
+      ProjectChatAction.RemovePendingFile -> {
+        _uiState.update { it.copy(pendingFile = null, pendingFiles = emptyList()) }
+      }
+      is ProjectChatAction.RemovePendingFileAt -> {
+        _uiState.update { state ->
+          val next = state.pendingFiles.filterIndexed { i, _ -> i != action.index }
+          state.copy(pendingFiles = next, pendingFile = next.firstOrNull())
+        }
+      }
+      is ProjectChatAction.StartReply -> startReply(action.messageId)
+      ProjectChatAction.CancelReply -> {
+        _uiState.update { it.copy(replyingTo = null) }
+      }
+      is ProjectChatAction.ToggleBookmark -> toggleBookmark(action.messageId)
+      is ProjectChatAction.TogglePin -> togglePin(action.messageId)
+      is ProjectChatAction.ToggleReaction -> toggleReaction(action.messageId, action.emoji)
+      is ProjectChatAction.OpenFileAttachment -> openFileAttachment(action.attachment)
+      is ProjectChatAction.ToggleSearch -> {
+        _uiState.update {
+          if (action.open) {
+            it.copy(isSearchOpen = true)
+          } else {
+            it.copy(
+              isSearchOpen = false,
+              searchQuery = "",
+              searchMatchIds = emptyList(),
+              activeSearchMatchIndex = 0,
+            )
+          }
+        }
+      }
+      is ProjectChatAction.UpdateSearchQuery -> updateSearchQuery(action.query)
+      ProjectChatAction.NextSearchMatch -> stepSearchMatch(delta = 1)
+      ProjectChatAction.PrevSearchMatch -> stepSearchMatch(delta = -1)
+      is ProjectChatAction.OpenMediaHub -> {
+        _uiState.update {
+          it.copy(
+            showMediaHub = action.show,
+            mediaHubTab = action.initialTab ?: it.mediaHubTab,
+          )
+        }
+      }
+      is ProjectChatAction.SelectMediaHubTab -> {
+        _uiState.update { it.copy(mediaHubTab = action.tab) }
       }
       is ProjectChatAction.ClickEntry -> {
         _events.tryEmit(ProjectChatEvent.NavigateToEntryDetail(projectId = projectId, entryId = action.entryId))
@@ -207,6 +286,89 @@ class ProjectChatViewModel @AssistedInject constructor(
           .filter { it.isUnreadMentionFor(currentUserId) }
           .map { it.id }
 
+        val pinnedBanners = snap.messages
+          .filter { it.isPinned }
+          .sortedByDescending { it.pinnedAt }
+          .map { msg ->
+            PinnedMessageBannerUi(
+              messageId = msg.id,
+              senderName = shortName(msg.senderName),
+              snippet = messageSnippet(msg),
+              pinnedByName = msg.pinnedByName?.let(::shortName),
+            )
+          }
+
+        val zone = ZoneId.systemDefault()
+        val hubPhotos = snap.messages
+          .asReversed()
+          .flatMap { msg ->
+            msg.allImages.mapIndexed { idx, img ->
+              ChatMediaHubItemUi(
+                messageId = "${msg.id}:img:$idx",
+                senderName = shortName(msg.senderName),
+                timeLabel = msg.createdAt.atZone(zone).format(DAY_MONTH_FORMATTER),
+                photoKey = img.key.takeIf { it.isNotBlank() },
+                localPhotoPath = img.localPath,
+                contentSnippet = msg.content,
+              )
+            }
+          }
+        val hubDocs = snap.messages
+          .asReversed()
+          .flatMap { msg ->
+            msg.allFiles.mapIndexed { idx, att ->
+              ChatMediaHubItemUi(
+                messageId = "${msg.id}:doc:$idx",
+                senderName = shortName(msg.senderName),
+                timeLabel = msg.createdAt.atZone(zone).format(DAY_MONTH_FORMATTER),
+                fileAttachment = ChatFileAttachmentUi(
+                  key = att.key,
+                  name = att.name,
+                  mime = att.mime,
+                  sizeLabel = ChatLinks.formatFileSize(att.size),
+                  localPath = att.localPath ?: msg.localAttachmentPath,
+                ),
+                contentSnippet = msg.content,
+              )
+            }
+          }
+        val hubLinks = snap.messages
+          .asReversed()
+          .flatMap { msg ->
+            ChatLinks.extractSpans(msg.content).map { span ->
+              ChatMediaHubItemUi(
+                messageId = msg.id,
+                senderName = shortName(msg.senderName),
+                timeLabel = msg.createdAt.atZone(zone).format(DAY_MONTH_FORMATTER),
+                linkUrl = span.url,
+                linkHost = span.displayHost,
+                contentSnippet = msg.content,
+              )
+            }
+          }
+        val hubStarred = snap.messages
+          .filter { it.isBookmarked }
+          .asReversed()
+          .map { msg ->
+            ChatMediaHubItemUi(
+              messageId = msg.id,
+              senderName = shortName(msg.senderName),
+              timeLabel = msg.createdAt.atZone(zone).format(DAY_MONTH_FORMATTER),
+              photoKey = msg.photoKey,
+              localPhotoPath = msg.localPhotoPath,
+              fileAttachment = msg.attachment?.let { att ->
+                ChatFileAttachmentUi(
+                  key = att.key,
+                  name = att.name,
+                  mime = att.mime,
+                  sizeLabel = ChatLinks.formatFileSize(att.size),
+                  localPath = msg.localAttachmentPath,
+                )
+              },
+              contentSnippet = messageSnippet(msg),
+            )
+          }
+
         _uiState.update { state ->
           val initialMatch = if (
             (initialReferencedEntryId != null && appliedInitialEntryId != initialReferencedEntryId) &&
@@ -230,6 +392,7 @@ class ProjectChatViewModel @AssistedInject constructor(
             .map { it.fullName }
             .distinct()
             .toList()
+          val refreshedSearchIds = computeSearchMatches(snap.messages, state.searchQuery)
 
           state.copy(
             projectName = snap.details?.name ?: state.projectName,
@@ -240,6 +403,17 @@ class ProjectChatViewModel @AssistedInject constructor(
             mentionSuggestions = refreshedSuggestions,
             mentionHighlightNames = mentionHighlightNames,
             unreadMentionMessageIds = unreadMentionIds,
+            pinnedMessages = pinnedBanners,
+            mediaHubPhotos = hubPhotos,
+            mediaHubDocs = hubDocs,
+            mediaHubLinks = hubLinks,
+            mediaHubStarred = hubStarred,
+            searchMatchIds = refreshedSearchIds,
+            activeSearchMatchIndex = if (refreshedSearchIds.isEmpty()) {
+              0
+            } else {
+              state.activeSearchMatchIndex.coerceIn(0, refreshedSearchIds.lastIndex)
+            },
             recentEntries = recentUiEntries,
             selectedAttachment = initialMatch ?: state.selectedAttachment,
             canSend = canSend,
@@ -256,7 +430,9 @@ class ProjectChatViewModel @AssistedInject constructor(
   private val requestedPhotoKeys = mutableMapOf<String, Long>()
 
   private fun resolvePhotoUrls(messages: List<ChatMessage>) {
-    messages.mapNotNull { it.photoKey }
+    messages
+      .flatMap { msg -> msg.allImages.mapNotNull { it.key.takeIf { k -> k.isNotBlank() } } }
+      .distinct()
       .filter { System.currentTimeMillis() - (requestedPhotoKeys[it] ?: 0L) > PHOTO_URL_REFRESH_MS }
       .forEach { key ->
         requestedPhotoKeys[key] = System.currentTimeMillis()
@@ -286,11 +462,68 @@ class ProjectChatViewModel @AssistedInject constructor(
 
   private fun observeRealtime() {
     viewModelScope.launch {
-      // A signal may be a new message or a receipt change on an older one, so re-sync the
-      // recent window instead of only fetching messages after the newest one.
+      // A signal may be a new message, pin, reaction, receipt change, or ephemeral typing broadcast.
+      chatRepository.observeRealtimeStream(projectId).collect { event ->
+        when (event) {
+          ChatRealtimeEvent.MessagesChanged -> refreshReceipts()
+          is ChatRealtimeEvent.Typing -> handleRemoteTyping(event.state)
+        }
+      }
+    }
+    viewModelScope.launch {
+      // Backward compatibility for fakes/tests that only override observeRealtimeSignals.
       chatRepository.observeRealtimeSignals(projectId).collect {
         refreshReceipts()
       }
+    }
+  }
+
+  private fun handleRemoteTyping(state: ChatTypingState) {
+    if (state.userId == currentUserId) return
+    remoteTypers.remove(state.userId)?.second?.cancel()
+    if (state.isTyping) {
+      val expireJob = viewModelScope.launch {
+        delay(TYPING_EXPIRE_MS)
+        remoteTypers.remove(state.userId)
+        publishTypingNames()
+      }
+      remoteTypers[state.userId] = shortName(state.userName) to expireJob
+    }
+    publishTypingNames()
+  }
+
+  private fun publishTypingNames() {
+    val names = remoteTypers.values.map { it.first }.distinct()
+    _uiState.update { it.copy(typingUserNames = names) }
+  }
+
+  private fun notifyLocalTyping(text: String) {
+    if (currentUserId.isBlank()) return
+    typingStopJob?.cancel()
+    if (text.isBlank()) {
+      if (lastTypingSentAtMs > 0L) {
+        lastTypingSentAtMs = 0L
+        chatRepository.sendTyping(projectId, currentUserId, currentUserName, false)
+      }
+      return
+    }
+    val now = System.currentTimeMillis()
+    if (now - lastTypingSentAtMs >= TYPING_THROTTLE_MS) {
+      lastTypingSentAtMs = now
+      chatRepository.sendTyping(projectId, currentUserId, currentUserName, true)
+    }
+    typingStopJob = viewModelScope.launch {
+      delay(TYPING_IDLE_STOP_MS)
+      lastTypingSentAtMs = 0L
+      chatRepository.sendTyping(projectId, currentUserId, currentUserName, false)
+    }
+  }
+
+  private fun stopLocalTypingImmediately() {
+    typingStopJob?.cancel()
+    if (lastTypingSentAtMs > 0L && currentUserId.isNotBlank()) {
+      lastTypingSentAtMs = 0L
+      chatRepository.sendTyping(projectId, currentUserId, currentUserName, false)
     }
   }
 
@@ -366,6 +599,7 @@ class ProjectChatViewModel @AssistedInject constructor(
         mentionSuggestions = suggestions,
       )
     }
+    notifyLocalTyping(text)
   }
 
   private fun refreshSuggestionsForCurrentQuery(
@@ -435,12 +669,63 @@ class ProjectChatViewModel @AssistedInject constructor(
     }
   }
 
+  private fun appendPendingPhotos(paths: List<String>) {
+    if (paths.isEmpty()) return
+    val current = _uiState.value.pendingPhotoPaths
+    val remaining = (ChatAttachmentLimits.MAX_IMAGES - current.size).coerceAtLeast(0)
+    if (remaining == 0) {
+      _events.tryEmit(
+        ProjectChatEvent.ShowMessage(
+          UiText.DynamicString("You can attach up to ${ChatAttachmentLimits.MAX_IMAGES} images per message."),
+        ),
+      )
+      return
+    }
+    val toAdd = paths.take(remaining)
+    if (paths.size > remaining) {
+      _events.tryEmit(
+        ProjectChatEvent.ShowMessage(
+          UiText.DynamicString("Only the first $remaining image(s) were added (max ${ChatAttachmentLimits.MAX_IMAGES})."),
+        ),
+      )
+    }
+    val next = current + toAdd
+    _uiState.update { it.copy(pendingPhotoPaths = next, pendingPhotoPath = next.firstOrNull()) }
+  }
+
+  private fun appendPendingFiles(files: List<PendingFileAttachmentUi>) {
+    if (files.isEmpty()) return
+    val current = _uiState.value.pendingFiles
+    val remaining = (ChatAttachmentLimits.MAX_FILES - current.size).coerceAtLeast(0)
+    if (remaining == 0) {
+      _events.tryEmit(
+        ProjectChatEvent.ShowMessage(
+          UiText.DynamicString("You can attach up to ${ChatAttachmentLimits.MAX_FILES} files per message."),
+        ),
+      )
+      return
+    }
+    val toAdd = files.take(remaining)
+    if (files.size > remaining) {
+      _events.tryEmit(
+        ProjectChatEvent.ShowMessage(
+          UiText.DynamicString("Only the first $remaining file(s) were added (max ${ChatAttachmentLimits.MAX_FILES})."),
+        ),
+      )
+    }
+    val next = current + toAdd
+    _uiState.update { it.copy(pendingFiles = next, pendingFile = next.firstOrNull()) }
+  }
+
   private fun sendMessage() {
     val state = _uiState.value
     if (!state.canSend) return
     val text = state.composerText.trim()
-    val photoPath = state.pendingPhotoPath
-    if (text.isEmpty() && photoPath == null) return
+    val photoPaths = state.pendingPhotoPaths.ifEmpty { listOfNotNull(state.pendingPhotoPath) }
+    val pendingFiles = state.pendingFiles.ifEmpty { listOfNotNull(state.pendingFile) }
+    if (text.isEmpty() && photoPaths.isEmpty() && pendingFiles.isEmpty()) return
+
+    stopLocalTypingImmediately()
 
     val resolvedMentions = ChatMentions.resolveMentionsForSend(
       content = text,
@@ -461,6 +746,20 @@ class ProjectChatViewModel @AssistedInject constructor(
         amount = matchedEntry?.amount ?: BigDecimal.ZERO,
       )
     }
+    val replyPreview = state.replyingTo
+    val replyTargetMsg = replyPreview?.let { rp ->
+      latestMessages.firstOrNull { it.id == rp.messageId }
+    }
+    val replySummary = replyPreview?.let { rp ->
+      ChatReplySummary(
+        id = rp.messageId,
+        senderId = replyTargetMsg?.senderId.orEmpty(),
+        senderName = replyTargetMsg?.senderName ?: rp.senderName,
+        content = replyTargetMsg?.content ?: rp.snippet,
+        hasPhoto = replyTargetMsg?.allImages?.isNotEmpty() == true,
+        attachmentName = replyTargetMsg?.allFiles?.firstOrNull()?.name,
+      )
+    }
 
     trackedMentions.clear()
     activeMentionQuery = null
@@ -472,20 +771,34 @@ class ProjectChatViewModel @AssistedInject constructor(
         mentionSuggestions = emptyList(),
         selectedAttachment = null,
         pendingPhotoPath = null,
+        pendingPhotoPaths = emptyList(),
+        pendingFile = null,
+        pendingFiles = emptyList(),
+        replyingTo = null,
       )
     }
 
     viewModelScope.launch {
-      val result = chatRepository.sendMessage(
+      val result = chatRepository.sendMessageWithAttachments(
         projectId = projectId,
         content = text,
         referencedEntryId = attachment?.id,
         actorUserId = currentUserId,
         actorName = currentUserName,
         referencedEntry = refSummary,
-        photoPath = photoPath,
+        photoPaths = photoPaths,
+        localFiles = pendingFiles.map {
+          ChatLocalFileUpload(
+            filePath = it.filePath,
+            name = it.name,
+            mime = it.mime,
+            sizeBytes = it.sizeBytes,
+          )
+        },
         mentionedUserIds = resolvedMentions.mentionedUserIds,
         mentionsAll = resolvedMentions.mentionsAll,
+        replyToMessageId = replyPreview?.messageId,
+        replyTo = replySummary,
       )
       if (result is AppResult.Error) {
         _events.tryEmit(
@@ -493,6 +806,107 @@ class ProjectChatViewModel @AssistedInject constructor(
         )
       }
     }
+  }
+
+  private fun startReply(messageId: String) {
+    val msg = latestMessages.firstOrNull { it.id == messageId } ?: return
+    _uiState.update {
+      it.copy(
+        replyingTo = ChatReplyPreviewUi(
+          messageId = msg.id,
+          senderName = shortName(msg.senderName),
+          snippet = messageSnippet(msg),
+        ),
+      )
+    }
+  }
+
+  private fun toggleBookmark(messageId: String) {
+    viewModelScope.launch {
+      when (val result = chatRepository.toggleBookmark(projectId, messageId)) {
+        is AppResult.Success -> {
+          val msg = if (result.data) "Message bookmarked" else "Removed from bookmarks"
+          _events.tryEmit(ProjectChatEvent.ShowMessage(UiText.DynamicString(msg)))
+        }
+        is AppResult.Error -> {
+          _events.tryEmit(ProjectChatEvent.ShowMessage(result.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun togglePin(messageId: String) {
+    viewModelScope.launch {
+      when (val result = chatRepository.togglePin(projectId, messageId)) {
+        is AppResult.Success -> {
+          val msg = if (result.data) "Message pinned for everyone" else "Message unpinned"
+          _events.tryEmit(ProjectChatEvent.ShowMessage(UiText.DynamicString(msg)))
+        }
+        is AppResult.Error -> {
+          _events.tryEmit(ProjectChatEvent.ShowMessage(result.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun toggleReaction(messageId: String, emoji: String) {
+    viewModelScope.launch {
+      val result = chatRepository.toggleReaction(projectId, messageId, emoji)
+      if (result is AppResult.Error) {
+        _events.tryEmit(ProjectChatEvent.ShowMessage(result.error.toUiText()))
+      }
+    }
+  }
+
+  private fun openFileAttachment(attachment: ChatFileAttachmentUi) {
+    if (attachment.key.isBlank()) return
+    viewModelScope.launch {
+      when (val signed = projectRepository.getSignedPhotoUrl(projectId, attachment.key)) {
+        is AppResult.Success -> _events.tryEmit(ProjectChatEvent.OpenExternalUrl(signed.data))
+        is AppResult.Error -> _events.tryEmit(ProjectChatEvent.ShowMessage(signed.error.toUiText()))
+      }
+    }
+  }
+
+  private fun updateSearchQuery(query: String) {
+    val matches = computeSearchMatches(latestMessages, query)
+    _uiState.update {
+      it.copy(
+        searchQuery = query,
+        searchMatchIds = matches,
+        activeSearchMatchIndex = if (matches.isEmpty()) 0 else matches.lastIndex,
+      )
+    }
+  }
+
+  private fun stepSearchMatch(delta: Int) {
+    _uiState.update { state ->
+      val size = state.searchMatchIds.size
+      if (size == 0) return@update state
+      val next = (state.activeSearchMatchIndex + delta).mod(size)
+      state.copy(activeSearchMatchIndex = next)
+    }
+  }
+
+  private fun computeSearchMatches(messages: List<ChatMessage>, query: String): List<String> {
+    val q = query.trim()
+    if (q.isEmpty()) return emptyList()
+    return messages
+      .filter { msg ->
+        msg.messageType != ChatMessageType.LEDGER_EVENT && (
+          msg.content.contains(q, ignoreCase = true) ||
+            (msg.attachment?.name?.contains(q, ignoreCase = true) == true) ||
+            msg.senderName.contains(q, ignoreCase = true)
+          )
+      }
+      .map { it.id }
+  }
+
+  private fun messageSnippet(msg: ChatMessage): String = when {
+    msg.content.isNotBlank() -> msg.content.replace('\n', ' ').trim()
+    msg.attachment != null -> "File: ${msg.attachment.name}"
+    !msg.photoKey.isNullOrBlank() || !msg.localPhotoPath.isNullOrBlank() -> "Photo"
+    else -> "Message"
   }
 
   private fun retryFailedMessage(localMessageId: String) {
@@ -618,6 +1032,53 @@ class ProjectChatViewModel @AssistedInject constructor(
           referencedEntry = refUi,
           photoKey = msg.photoKey,
           localPhotoPath = msg.localPhotoPath,
+          photos = msg.allImages.map { img ->
+            ChatPhotoAttachmentUi(
+              key = img.key.takeIf { it.isNotBlank() },
+              localPath = img.localPath,
+            )
+          },
+          fileAttachment = msg.allFiles.firstOrNull()?.let { att ->
+            ChatFileAttachmentUi(
+              key = att.key,
+              name = att.name,
+              mime = att.mime,
+              sizeLabel = ChatLinks.formatFileSize(att.size),
+              localPath = att.localPath ?: msg.localAttachmentPath,
+            )
+          },
+          fileAttachments = msg.allFiles.map { att ->
+            ChatFileAttachmentUi(
+              key = att.key,
+              name = att.name,
+              mime = att.mime,
+              sizeLabel = ChatLinks.formatFileSize(att.size),
+              localPath = att.localPath ?: msg.localAttachmentPath,
+            )
+          },
+          replyTo = msg.replyTo?.let { rp ->
+            val snippet = when {
+              rp.content.isNotBlank() -> rp.content.replace('\n', ' ').trim()
+              !rp.attachmentName.isNullOrBlank() -> "File: ${rp.attachmentName}"
+              rp.hasPhoto -> "Photo"
+              else -> "Message"
+            }
+            ChatReplyPreviewUi(
+              messageId = rp.id,
+              senderName = shortName(rp.senderName),
+              snippet = snippet,
+            )
+          },
+          isPinned = msg.isPinned,
+          pinnedByName = msg.pinnedByName?.let(::shortName),
+          isBookmarked = msg.isBookmarked,
+          reactions = msg.reactions.map { rg ->
+            ChatReactionUi(
+              emoji = rg.emoji,
+              count = rg.count,
+              reactedByMe = rg.reactedByMe,
+            )
+          },
           mentionsMe = msg.isMentioning(currentUserId),
           isUnreadMentionForMe = msg.isUnreadMentionFor(currentUserId),
           mentionHighlightNames = mentionNames,
@@ -697,3 +1158,6 @@ class ProjectChatViewModel @AssistedInject constructor(
 
 private const val PHOTO_URL_REFRESH_MS = 4 * 60 * 1000L
 private const val PHOTO_RETRY_MIN_MS = 10 * 1000L
+private const val TYPING_THROTTLE_MS = 2_500L
+private const val TYPING_IDLE_STOP_MS = 4_000L
+private const val TYPING_EXPIRE_MS = 5_000L

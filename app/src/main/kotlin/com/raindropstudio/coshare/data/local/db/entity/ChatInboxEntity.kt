@@ -37,6 +37,8 @@ data class ChatInboxEntity(
   val lastContent: String,
   @ColumnInfo(name = "last_has_photo")
   val lastHasPhoto: Boolean = false,
+  @ColumnInfo(name = "last_attachment_name")
+  val lastAttachmentName: String? = null,
   @ColumnInfo(name = "last_mentioned_me")
   val lastMentionedMe: Boolean = false,
   @ColumnInfo(name = "last_created_at_iso")

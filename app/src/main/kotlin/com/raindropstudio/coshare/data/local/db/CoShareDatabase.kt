@@ -33,7 +33,7 @@ import com.raindropstudio.coshare.data.local.db.entity.ProjectSummaryEntity
     ChatMessageEntity::class,
     ChatInboxEntity::class,
   ],
-  version = 9,
+  version = 11,
   exportSchema = true,
 )
 abstract class CoShareDatabase : RoomDatabase() {

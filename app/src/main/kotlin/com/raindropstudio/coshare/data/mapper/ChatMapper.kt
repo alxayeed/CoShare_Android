@@ -2,14 +2,21 @@ package com.raindropstudio.coshare.data.mapper
 
 import com.raindropstudio.coshare.data.local.db.entity.ChatInboxEntity
 import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
+import com.raindropstudio.coshare.data.remote.dto.ChatAttachmentDto
 import com.raindropstudio.coshare.data.remote.dto.ChatInboxItemDto
 import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
+import com.raindropstudio.coshare.data.remote.dto.ChatReactionGroupDto
 import com.raindropstudio.coshare.data.remote.dto.ChatReaderDto
+import com.raindropstudio.coshare.data.remote.dto.ChatReplySummaryDto
 import com.raindropstudio.coshare.data.remote.dto.ReferencedEntryDto
+import com.raindropstudio.coshare.domain.model.ChatAttachment
+import com.raindropstudio.coshare.domain.model.ChatAttachmentKind
 import com.raindropstudio.coshare.domain.model.ChatInboxItem
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
+import com.raindropstudio.coshare.domain.model.ChatReactionGroup
 import com.raindropstudio.coshare.domain.model.ChatReader
+import com.raindropstudio.coshare.domain.model.ChatReplySummary
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import com.raindropstudio.coshare.domain.model.ProjectStatus
@@ -37,6 +44,42 @@ fun ChatReaderDto.toDomain(): ChatReader = ChatReader(
   avatarUrl = avatarUrl,
 )
 
+fun ChatReplySummaryDto.toDomain(): ChatReplySummary = ChatReplySummary(
+  id = id,
+  senderId = senderId,
+  senderName = senderName,
+  content = content,
+  hasPhoto = hasPhoto,
+  attachmentName = attachmentName,
+)
+
+fun ChatReplySummary.toDto(): ChatReplySummaryDto = ChatReplySummaryDto(
+  id = id,
+  senderId = senderId,
+  senderName = senderName,
+  content = content,
+  hasPhoto = hasPhoto,
+  attachmentName = attachmentName,
+)
+
+fun ChatAttachmentDto.toDomain(): ChatAttachment = ChatAttachment(
+  kind = ChatAttachmentKind.fromWire(kind),
+  key = key,
+  name = name?.takeIf { it.isNotBlank() } ?: key.substringAfterLast('/').ifBlank {
+    if (ChatAttachmentKind.fromWire(kind) == ChatAttachmentKind.IMAGE) "Photo" else "Document"
+  },
+  mime = mime,
+  size = size,
+  localPath = localPath,
+)
+
+fun ChatReactionGroupDto.toDomain(): ChatReactionGroup = ChatReactionGroup(
+  emoji = emoji,
+  count = count,
+  userIds = userIds,
+  reactedByMe = reactedByMe,
+)
+
 fun ChatMessageDto.toDomain(): ChatMessage = ChatMessage(
   id = id,
   projectId = projectId,
@@ -51,6 +94,23 @@ fun ChatMessageDto.toDomain(): ChatMessage = ChatMessage(
   deliveredTo = deliveredTo.map { it.toDomain() },
   recipientCount = recipientCount,
   photoKey = photoKey,
+  attachment = attachmentKey?.takeIf { it.isNotBlank() }?.let { key ->
+    ChatAttachment(
+      kind = ChatAttachmentKind.FILE,
+      key = key,
+      name = attachmentName?.takeIf { it.isNotBlank() } ?: key.substringAfterLast('/'),
+      mime = attachmentMime,
+      size = attachmentSize,
+    )
+  },
+  attachments = attachments.map { it.toDomain() },
+  replyToMessageId = replyToMessageId,
+  replyTo = replyTo?.toDomain(),
+  pinnedAt = pinnedAt?.let { parseInstantOrNull(it) },
+  pinnedBy = pinnedBy,
+  pinnedByName = pinnedByName,
+  isBookmarked = isBookmarked,
+  reactions = reactions.map { it.toDomain() },
   mentionedUserIds = mentionedUserIds,
   mentionsAll = mentionsAll,
   createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
@@ -72,6 +132,18 @@ fun ChatMessageDto.toEntity(json: Json): ChatMessageEntity = ChatMessageEntity(
   deliveredToJson = json.encodeToString(deliveredTo),
   recipientCount = recipientCount,
   photoKey = photoKey,
+  attachmentKey = attachmentKey,
+  attachmentName = attachmentName,
+  attachmentMime = attachmentMime,
+  attachmentSize = attachmentSize,
+  attachmentsJson = json.encodeToString(attachments),
+  replyToMessageId = replyToMessageId,
+  replyToJson = replyTo?.let { json.encodeToString(it) },
+  pinnedAtIso = pinnedAt,
+  pinnedBy = pinnedBy,
+  pinnedByName = pinnedByName,
+  isBookmarked = isBookmarked,
+  reactionsJson = json.encodeToString(reactions),
   mentionedUserIdsJson = json.encodeToString(mentionedUserIds),
   mentionsAll = mentionsAll,
   createdAtIso = createdAt,
@@ -91,6 +163,15 @@ fun ChatMessageEntity.toDomain(json: Json): ChatMessage {
     .map { it.toDomain() }
   val mentionedIds = runCatching { json.decodeFromString<List<String>>(mentionedUserIdsJson) }
     .getOrDefault(emptyList())
+  val reply = replyToJson?.let { raw ->
+    runCatching { json.decodeFromString<ChatReplySummaryDto>(raw) }.getOrNull()?.toDomain()
+  }
+  val reactionGroups = runCatching { json.decodeFromString<List<ChatReactionGroupDto>>(reactionsJson) }
+    .getOrDefault(emptyList())
+    .map { it.toDomain() }
+  val parsedAttachments = runCatching { json.decodeFromString<List<ChatAttachmentDto>>(attachmentsJson) }
+    .getOrDefault(emptyList())
+    .map { it.toDomain() }
   return ChatMessage(
     id = id,
     projectId = projectId,
@@ -106,6 +187,30 @@ fun ChatMessageEntity.toDomain(json: Json): ChatMessage {
     recipientCount = recipientCount,
     photoKey = photoKey,
     localPhotoPath = localPhotoPath,
+    attachment = attachmentKey?.takeIf { it.isNotBlank() }?.let { key ->
+      ChatAttachment(
+        key = key,
+        name = attachmentName?.takeIf { it.isNotBlank() } ?: key.substringAfterLast('/'),
+        mime = attachmentMime,
+        size = attachmentSize,
+      )
+    } ?: attachmentName?.takeIf { it.isNotBlank() && !localAttachmentPath.isNullOrBlank() }?.let { name ->
+      ChatAttachment(
+        key = "",
+        name = name,
+        mime = attachmentMime,
+        size = attachmentSize,
+      )
+    },
+    localAttachmentPath = localAttachmentPath,
+    attachments = parsedAttachments,
+    replyToMessageId = replyToMessageId,
+    replyTo = reply,
+    pinnedAt = pinnedAtIso?.let { parseInstantOrNull(it) },
+    pinnedBy = pinnedBy,
+    pinnedByName = pinnedByName,
+    isBookmarked = isBookmarked,
+    reactions = reactionGroups,
     mentionedUserIds = mentionedIds,
     mentionsAll = mentionsAll,
     createdAt = parseInstantOrNull(createdAtIso) ?: Instant.EPOCH,
@@ -131,6 +236,7 @@ fun ChatInboxItemDto.toDomain(): ChatInboxItem = ChatInboxItem(
   lastMessageType = ChatMessageType.fromWire(lastMessageType),
   lastContent = lastContent,
   lastHasPhoto = lastHasPhoto,
+  lastAttachmentName = lastAttachmentName,
   lastMentionedMe = lastMentionedMe,
   lastCreatedAt = parseInstantOrNull(lastCreatedAt) ?: Instant.EPOCH,
   unreadCount = unreadCount.coerceAtLeast(0),
@@ -150,6 +256,7 @@ fun ChatInboxItemDto.toEntity(): ChatInboxEntity = ChatInboxEntity(
   lastMessageType = lastMessageType,
   lastContent = lastContent,
   lastHasPhoto = lastHasPhoto,
+  lastAttachmentName = lastAttachmentName,
   lastMentionedMe = lastMentionedMe,
   lastCreatedAtIso = lastCreatedAt,
   unreadCount = unreadCount.coerceAtLeast(0),
@@ -173,6 +280,7 @@ fun ChatInboxEntity.toDomain(): ChatInboxItem = ChatInboxItem(
   lastMessageType = ChatMessageType.fromWire(lastMessageType),
   lastContent = lastContent,
   lastHasPhoto = lastHasPhoto,
+  lastAttachmentName = lastAttachmentName,
   lastMentionedMe = lastMentionedMe,
   lastCreatedAt = parseInstantOrNull(lastCreatedAtIso) ?: Instant.EPOCH,
   unreadCount = unreadCount.coerceAtLeast(0),

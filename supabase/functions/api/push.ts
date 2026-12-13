@@ -10,6 +10,7 @@ export type ChatPushTarget = {
   sender_name: string;
   content: string;
   has_photo: boolean;
+  attachment_name?: string | null;
   recipient_ids: string[];
   mentioned_user_ids?: string[];
   mentions_all?: boolean;
@@ -25,17 +26,23 @@ const MAX_BODY_CHARS = 140;
  * - Mention: "Name mentioned you: message" / "Name mentioned everyone: message"
  */
 export function chatPushBody(
-  t: Pick<ChatPushTarget, "sender_name" | "content" | "has_photo" | "mentions_all">,
+  t: Pick<ChatPushTarget, "sender_name" | "content" | "has_photo" | "attachment_name" | "mentions_all">,
   isMention = false,
 ): string {
   const text = t.content.trim().replace(/\s+/g, " ");
   if (isMention) {
     const target = t.mentions_all ? "everyone" : "you";
-    if (!text) return `${t.sender_name} mentioned ${target} in a photo`;
+    if (!text) {
+      if (t.attachment_name) return `${t.sender_name} mentioned ${target} in a file: ${t.attachment_name}`;
+      return `${t.sender_name} mentioned ${target} in a photo`;
+    }
     const cut = text.length > MAX_BODY_CHARS ? `${text.slice(0, MAX_BODY_CHARS - 1).trimEnd()}…` : text;
     return `${t.sender_name} mentioned ${target}: ${cut}`;
   }
-  if (!text) return `${t.sender_name} sent a photo`;
+  if (!text) {
+    if (t.attachment_name) return `${t.sender_name} sent a file: ${t.attachment_name}`;
+    return `${t.sender_name} sent a photo`;
+  }
   const cut = text.length > MAX_BODY_CHARS ? `${text.slice(0, MAX_BODY_CHARS - 1).trimEnd()}…` : text;
   return `${t.sender_name}: ${cut}`;
 }

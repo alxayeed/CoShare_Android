@@ -10,6 +10,10 @@ import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
 import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
+import com.raindropstudio.coshare.data.remote.dto.ToggleBookmarkResponseDto
+import com.raindropstudio.coshare.data.remote.dto.TogglePinResponseDto
+import com.raindropstudio.coshare.data.remote.dto.ToggleReactionResponseDto
+import com.raindropstudio.coshare.data.remote.source.ChatRealtimeEvent
 import com.raindropstudio.coshare.data.remote.source.ChatRealtimeSource
 import com.raindropstudio.coshare.data.remote.source.ChatRemoteDataSource
 import com.raindropstudio.coshare.domain.model.AppError
@@ -94,6 +98,20 @@ class ChatRepositoryImplTest {
     override suspend fun clearSyncedMessages(projectId: String) {
       items.value = items.value.filterNot { it.projectId == projectId && !it.isPendingLocal && !it.isFailedLocal }
     }
+
+    override suspend fun updateBookmark(messageId: String, isBookmarked: Boolean) {
+      items.value = items.value.map { if (it.id == messageId) it.copy(isBookmarked = isBookmarked) else it }
+    }
+
+    override suspend fun updatePin(messageId: String, pinnedAtIso: String?, pinnedBy: String?, pinnedByName: String?) {
+      items.value = items.value.map {
+        if (it.id == messageId) it.copy(pinnedAtIso = pinnedAtIso, pinnedBy = pinnedBy, pinnedByName = pinnedByName) else it
+      }
+    }
+
+    override suspend fun updateReactions(messageId: String, reactionsJson: String) {
+      items.value = items.value.map { if (it.id == messageId) it.copy(reactionsJson = reactionsJson) else it }
+    }
   }
 
   private class FakeChatRemoteDataSource : ChatRemoteDataSource {
@@ -149,6 +167,25 @@ class ChatRepositoryImplTest {
       uploadedKeys += objectKey
       return objectKey
     }
+
+    override suspend fun uploadFile(
+      projectId: String,
+      objectKey: String,
+      bytes: ByteArray,
+      mimeType: String,
+    ): String {
+      uploadedKeys += objectKey
+      return objectKey
+    }
+
+    override suspend fun toggleBookmark(projectId: String, messageId: String): ToggleBookmarkResponseDto =
+      ToggleBookmarkResponseDto(messageId = messageId, isBookmarked = true)
+
+    override suspend fun togglePin(projectId: String, messageId: String): TogglePinResponseDto =
+      TogglePinResponseDto(messageId = messageId, isPinned = true)
+
+    override suspend fun toggleReaction(projectId: String, messageId: String, emoji: String): ToggleReactionResponseDto =
+      ToggleReactionResponseDto(messageId = messageId, reactions = emptyList())
   }
 
   private val fakeStorage = object : ReceiptFileStorage {
@@ -160,6 +197,7 @@ class ChatRepositoryImplTest {
 
   private val fakeRealtime = object : ChatRealtimeSource {
     override fun observeProjectChatEvents(projectId: String): Flow<Unit> = emptyFlow()
+    override fun observeProjectChatStream(projectId: String): Flow<ChatRealtimeEvent> = emptyFlow()
   }
 
   @Test

@@ -1,12 +1,14 @@
 package com.raindropstudio.coshare.data.remote.source
 
 import com.raindropstudio.coshare.data.remote.CoShareApiClient
+import com.raindropstudio.coshare.domain.model.ChatTypingState
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Named
@@ -17,10 +19,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -29,16 +35,34 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
+sealed interface ChatRealtimeEvent {
+  data object MessagesChanged : ChatRealtimeEvent
+  data class Typing(val state: ChatTypingState) : ChatRealtimeEvent
+}
+
 interface ChatRealtimeSource {
-  fun observeProjectChatEvents(projectId: String): Flow<Unit>
+  fun observeProjectChatEvents(projectId: String): Flow<Unit> =
+    observeProjectChatStream(projectId)
+      .filterIsInstance<ChatRealtimeEvent.MessagesChanged>()
+      .map { Unit }
+
+  fun observeProjectChatStream(projectId: String): Flow<ChatRealtimeEvent>
+
+  fun sendTyping(projectId: String, userId: String, userName: String, isTyping: Boolean) = Unit
 }
 
 internal enum class RealtimeFrameAction {
   POSTGRES_CHANGES,
+  BROADCAST_TYPING,
   JOIN_OK,
   CHANNEL_ERROR,
   IGNORE,
 }
+
+internal data class ParsedRealtimeFrame(
+  val action: RealtimeFrameAction,
+  val typing: ChatTypingState? = null,
+)
 
 @Singleton
 class SupabaseChatRealtimeSource @Inject constructor(
@@ -49,9 +73,28 @@ class SupabaseChatRealtimeSource @Inject constructor(
   @param:Named("supabaseAnonKey") private val supabaseAnonKey: String,
 ) : ChatRealtimeSource {
 
-  override fun observeProjectChatEvents(projectId: String): Flow<Unit> = flow {
+  private val outgoingTyping = ConcurrentHashMap<String, MutableSharedFlow<ChatTypingState>>()
+
+  private fun typingFlowFor(projectId: String): MutableSharedFlow<ChatTypingState> =
+    outgoingTyping.computeIfAbsent(projectId) {
+      MutableSharedFlow(extraBufferCapacity = 16)
+    }
+
+  override fun sendTyping(projectId: String, userId: String, userName: String, isTyping: Boolean) {
+    if (projectId.isBlank() || userId.isBlank()) return
+    typingFlowFor(projectId).tryEmit(
+      ChatTypingState(
+        userId = userId,
+        userName = userName,
+        isTyping = isTyping,
+      ),
+    )
+  }
+
+  override fun observeProjectChatStream(projectId: String): Flow<ChatRealtimeEvent> = flow {
     var backoffMs = 2_000L
     var hasJoinedOnce = false
+    val outboundTyping = typingFlowFor(projectId)
     while (currentCoroutineContext().isActive) {
       if (realtimeUrl.isBlank()) {
         delay(3.seconds)
@@ -112,27 +155,43 @@ class SupabaseChatRealtimeSource @Inject constructor(
             }
           }
 
+          val typingSenderJob = launch {
+            outboundTyping.collect { typingState ->
+              val broadcast = buildTypingBroadcastPayload(
+                topic = topic,
+                state = typingState,
+                ref = refCounter.getAndIncrement().toString(),
+              )
+              runCatching { send(Frame.Text(json.encodeToString(broadcast))) }
+            }
+          }
+
           try {
             for (frame in incoming) {
               if (frame !is Frame.Text) continue
-              when (parseRealtimeFrame(frame.readText(), expectedTopic = topic)) {
-                  RealtimeFrameAction.POSTGRES_CHANGES -> emit(Unit)
-                  RealtimeFrameAction.JOIN_OK -> {
-                    backoffMs = 2_000L
-                    if (hasJoinedOnce) {
-                      emit(Unit)
-                    }
-                    hasJoinedOnce = true
-                  }
-                  RealtimeFrameAction.CHANNEL_ERROR -> {
-                    runCatching { apiClient.refreshAccessToken(failedToken = activeToken) }
-                    throw IllegalStateException("Realtime channel join/subscription error")
-                  }
-                  RealtimeFrameAction.IGNORE -> Unit
+              val parsed = parseRealtimeFrameDetailed(frame.readText(), expectedTopic = topic)
+              when (parsed.action) {
+                RealtimeFrameAction.POSTGRES_CHANGES -> emit(ChatRealtimeEvent.MessagesChanged)
+                RealtimeFrameAction.BROADCAST_TYPING -> {
+                  parsed.typing?.let { emit(ChatRealtimeEvent.Typing(it)) }
                 }
+                RealtimeFrameAction.JOIN_OK -> {
+                  backoffMs = 2_000L
+                  if (hasJoinedOnce) {
+                    emit(ChatRealtimeEvent.MessagesChanged)
+                  }
+                  hasJoinedOnce = true
+                }
+                RealtimeFrameAction.CHANNEL_ERROR -> {
+                  runCatching { apiClient.refreshAccessToken(failedToken = activeToken) }
+                  throw IllegalStateException("Realtime channel join/subscription error")
+                }
+                RealtimeFrameAction.IGNORE -> Unit
+              }
             }
           } finally {
             heartbeatJob.cancel()
+            typingSenderJob.cancel()
           }
         }
       } catch (ce: CancellationException) {
@@ -169,6 +228,15 @@ class SupabaseChatRealtimeSource @Inject constructor(
                 put("filter", "project_id=eq.$projectId")
               },
             )
+            // Pin / unpin updates live on project_messages.pinned_at.
+            add(
+              buildJsonObject {
+                put("event", "UPDATE")
+                put("schema", "public")
+                put("table", "project_messages")
+                put("filter", "project_id=eq.$projectId")
+              },
+            )
             // Seen/Delivered receipts live on project_members.last_*_message_id.
             add(
               buildJsonObject {
@@ -178,8 +246,36 @@ class SupabaseChatRealtimeSource @Inject constructor(
                 put("filter", "project_id=eq.$projectId")
               },
             )
+            // Emoji reactions live on chat_message_reactions.
+            add(
+              buildJsonObject {
+                put("event", "*")
+                put("schema", "public")
+                put("table", "chat_message_reactions")
+                put("filter", "project_id=eq.$projectId")
+              },
+            )
           },
         )
+      }
+    }
+  }
+
+  internal fun buildTypingBroadcastPayload(
+    topic: String,
+    state: ChatTypingState,
+    ref: String,
+  ) = buildJsonObject {
+    put("topic", topic)
+    put("event", "broadcast")
+    put("ref", ref)
+    putJsonObject("payload") {
+      put("type", "broadcast")
+      put("event", "typing")
+      putJsonObject("payload") {
+        put("user_id", state.userId)
+        put("user_name", state.userName)
+        put("is_typing", state.isTyping)
       }
     }
   }
@@ -200,32 +296,59 @@ class SupabaseChatRealtimeSource @Inject constructor(
   internal fun parseRealtimeFrame(
     text: String,
     expectedTopic: String,
-  ): RealtimeFrameAction {
+  ): RealtimeFrameAction = parseRealtimeFrameDetailed(text, expectedTopic).action
+
+  internal fun parseRealtimeFrameDetailed(
+    text: String,
+    expectedTopic: String,
+  ): ParsedRealtimeFrame {
     val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
-      ?: return RealtimeFrameAction.IGNORE
+      ?: return ParsedRealtimeFrame(RealtimeFrameAction.IGNORE)
     val eventName = root["event"]?.jsonPrimitive?.contentOrNull
     val frameTopic = root["topic"]?.jsonPrimitive?.contentOrNull
     return when (eventName) {
-      "postgres_changes" -> RealtimeFrameAction.POSTGRES_CHANGES
+      "postgres_changes" -> ParsedRealtimeFrame(RealtimeFrameAction.POSTGRES_CHANGES)
+      "broadcast" -> {
+        if (frameTopic != null && frameTopic != expectedTopic) {
+          return ParsedRealtimeFrame(RealtimeFrameAction.IGNORE)
+        }
+        val payloadObj = root["payload"]?.jsonObject
+        val broadcastEvent = payloadObj?.get("event")?.jsonPrimitive?.contentOrNull
+        if (broadcastEvent != "typing") {
+          return ParsedRealtimeFrame(RealtimeFrameAction.IGNORE)
+        }
+        val inner = payloadObj["payload"]?.jsonObject
+        val userId = inner?.get("user_id")?.jsonPrimitive?.contentOrNull
+        val userName = inner?.get("user_name")?.jsonPrimitive?.contentOrNull
+        val isTyping = inner?.get("is_typing")?.jsonPrimitive?.booleanOrNull ?: true
+        if (userId.isNullOrBlank() || userName.isNullOrBlank()) {
+          ParsedRealtimeFrame(RealtimeFrameAction.IGNORE)
+        } else {
+          ParsedRealtimeFrame(
+            action = RealtimeFrameAction.BROADCAST_TYPING,
+            typing = ChatTypingState(userId = userId, userName = userName, isTyping = isTyping),
+          )
+        }
+      }
       "phx_error", "phx_close" -> {
         if (frameTopic == null || frameTopic == expectedTopic) {
-          RealtimeFrameAction.CHANNEL_ERROR
+          ParsedRealtimeFrame(RealtimeFrameAction.CHANNEL_ERROR)
         } else {
-          RealtimeFrameAction.IGNORE
+          ParsedRealtimeFrame(RealtimeFrameAction.IGNORE)
         }
       }
       "phx_reply" -> {
         if (frameTopic != expectedTopic) {
-          RealtimeFrameAction.IGNORE
+          ParsedRealtimeFrame(RealtimeFrameAction.IGNORE)
         } else {
           when (root["payload"]?.jsonObject?.get("status")?.jsonPrimitive?.contentOrNull) {
-            "ok" -> RealtimeFrameAction.JOIN_OK
-            "error" -> RealtimeFrameAction.CHANNEL_ERROR
-            else -> RealtimeFrameAction.IGNORE
+            "ok" -> ParsedRealtimeFrame(RealtimeFrameAction.JOIN_OK)
+            "error" -> ParsedRealtimeFrame(RealtimeFrameAction.CHANNEL_ERROR)
+            else -> ParsedRealtimeFrame(RealtimeFrameAction.IGNORE)
           }
         }
       }
-      else -> RealtimeFrameAction.IGNORE
+      else -> ParsedRealtimeFrame(RealtimeFrameAction.IGNORE)
     }
   }
 

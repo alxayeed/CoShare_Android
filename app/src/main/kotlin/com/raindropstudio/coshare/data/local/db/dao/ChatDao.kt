@@ -85,4 +85,13 @@ interface ChatDao {
     deleteMessageById(localId)
     upsertMessage(serverMessage)
   }
+
+  @Query("UPDATE chat_messages SET is_bookmarked = :isBookmarked WHERE id = :messageId")
+  suspend fun updateBookmark(messageId: String, isBookmarked: Boolean)
+
+  @Query("UPDATE chat_messages SET pinned_at_iso = :pinnedAtIso, pinned_by = :pinnedBy, pinned_by_name = :pinnedByName WHERE id = :messageId")
+  suspend fun updatePin(messageId: String, pinnedAtIso: String?, pinnedBy: String?, pinnedByName: String?)
+
+  @Query("UPDATE chat_messages SET reactions_json = :reactionsJson WHERE id = :messageId")
+  suspend fun updateReactions(messageId: String, reactionsJson: String)
 }

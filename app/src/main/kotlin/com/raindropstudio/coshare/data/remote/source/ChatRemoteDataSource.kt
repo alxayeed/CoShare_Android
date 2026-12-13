@@ -5,9 +5,13 @@ import com.raindropstudio.coshare.data.remote.dto.ChatInboxItemDto
 import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
-import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadRequest
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadResponseDto
+import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
+import com.raindropstudio.coshare.data.remote.dto.ToggleBookmarkResponseDto
+import com.raindropstudio.coshare.data.remote.dto.TogglePinResponseDto
+import com.raindropstudio.coshare.data.remote.dto.ToggleReactionRequest
+import com.raindropstudio.coshare.data.remote.dto.ToggleReactionResponseDto
 import io.ktor.client.request.parameter
 import io.ktor.http.ContentType
 import javax.inject.Inject
@@ -39,6 +43,15 @@ interface ChatRemoteDataSource {
 
   /** Uploads a compressed chat photo and returns its storage key. */
   suspend fun uploadPhoto(projectId: String, objectKey: String, bytes: ByteArray): String
+
+  /** Uploads a chat document/file attachment and returns its storage key. */
+  suspend fun uploadFile(projectId: String, objectKey: String, bytes: ByteArray, mimeType: String): String
+
+  suspend fun toggleBookmark(projectId: String, messageId: String): ToggleBookmarkResponseDto
+
+  suspend fun togglePin(projectId: String, messageId: String): TogglePinResponseDto
+
+  suspend fun toggleReaction(projectId: String, messageId: String, emoji: String): ToggleReactionResponseDto
 }
 
 @Singleton
@@ -86,6 +99,47 @@ class CoShareChatRemoteDataSource @Inject constructor(
     apiClient.putBinary(signedUrl = presign.uploadUrl, bytes = bytes, contentType = ContentType.Image.JPEG)
     return presign.objectKey
   }
+
+  override suspend fun uploadFile(
+    projectId: String,
+    objectKey: String,
+    bytes: ByteArray,
+    mimeType: String,
+  ): String {
+    val presign: PresignUploadResponseDto = apiClient.post(
+      "/v1/uploads/presign",
+      PresignUploadRequest(projectId = projectId, objectKey = objectKey),
+    )
+    val contentType = runCatching { ContentType.parse(mimeType) }
+      .getOrDefault(ContentType.Application.OctetStream)
+    apiClient.putBinary(signedUrl = presign.uploadUrl, bytes = bytes, contentType = contentType)
+    return presign.objectKey
+  }
+
+  override suspend fun toggleBookmark(
+    projectId: String,
+    messageId: String,
+  ): ToggleBookmarkResponseDto = apiClient.post(
+    path = "/v1/projects/$projectId/messages/$messageId/bookmark",
+    body = emptyMap<String, String>(),
+  )
+
+  override suspend fun togglePin(
+    projectId: String,
+    messageId: String,
+  ): TogglePinResponseDto = apiClient.post(
+    path = "/v1/projects/$projectId/messages/$messageId/pin",
+    body = emptyMap<String, String>(),
+  )
+
+  override suspend fun toggleReaction(
+    projectId: String,
+    messageId: String,
+    emoji: String,
+  ): ToggleReactionResponseDto = apiClient.post(
+    path = "/v1/projects/$projectId/messages/$messageId/reactions",
+    body = ToggleReactionRequest(emoji = emoji),
+  )
 
   override suspend fun markMessagesDelivered(
     projectId: String,

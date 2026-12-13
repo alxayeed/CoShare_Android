@@ -78,21 +78,45 @@ class SupabaseChatRealtimeSourceTest {
     )
     assertEquals("phx_join", join["event"]?.jsonPrimitive?.content)
     assertEquals("jwt-1", join["payload"]?.jsonObject?.get("access_token")?.jsonPrimitive?.content)
-    val pgChanges = join["payload"]?.jsonObject?.get("config")?.jsonObject
-      ?.get("postgres_changes")?.jsonArray?.first()?.jsonObject
+    val changes = join["payload"]?.jsonObject?.get("config")?.jsonObject
+      ?.get("postgres_changes")?.jsonArray
+    assertEquals(4, changes?.size)
+
+    val pgChanges = changes?.get(0)?.jsonObject
     assertEquals("INSERT", pgChanges?.get("event")?.jsonPrimitive?.content)
     assertEquals("project_messages", pgChanges?.get("table")?.jsonPrimitive?.content)
     assertEquals("project_id=eq.proj-1", pgChanges?.get("filter")?.jsonPrimitive?.content)
 
-    val receiptChanges = join["payload"]?.jsonObject?.get("config")?.jsonObject
-      ?.get("postgres_changes")?.jsonArray?.get(1)?.jsonObject
+    val pinChanges = changes?.get(1)?.jsonObject
+    assertEquals("UPDATE", pinChanges?.get("event")?.jsonPrimitive?.content)
+    assertEquals("project_messages", pinChanges?.get("table")?.jsonPrimitive?.content)
+
+    val receiptChanges = changes?.get(2)?.jsonObject
     assertEquals("UPDATE", receiptChanges?.get("event")?.jsonPrimitive?.content)
     assertEquals("project_members", receiptChanges?.get("table")?.jsonPrimitive?.content)
     assertEquals("project_id=eq.proj-1", receiptChanges?.get("filter")?.jsonPrimitive?.content)
 
+    val reactionChanges = changes?.get(3)?.jsonObject
+    assertEquals("*", reactionChanges?.get("event")?.jsonPrimitive?.content)
+    assertEquals("chat_message_reactions", reactionChanges?.get("table")?.jsonPrimitive?.content)
+
     val tokenFrame = source.buildAccessTokenPayload(topic = topic, accessToken = "jwt-2", ref = "2")
     assertEquals("access_token", tokenFrame["event"]?.jsonPrimitive?.content)
     assertEquals("jwt-2", tokenFrame["payload"]?.jsonObject?.get("access_token")?.jsonPrimitive?.content)
+  }
+
+  @Test
+  fun parsesTypingBroadcastFrames() {
+    val source = createSource()
+    val topic = "realtime:public:project_messages:project_id=eq.proj-1"
+    val parsed = source.parseRealtimeFrameDetailed(
+      """{"topic":"$topic","event":"broadcast","payload":{"event":"typing","payload":{"user_id":"u-2","user_name":"Nadia","is_typing":true}}}""",
+      topic,
+    )
+    assertEquals(RealtimeFrameAction.BROADCAST_TYPING, parsed.action)
+    assertEquals("u-2", parsed.typing?.userId)
+    assertEquals("Nadia", parsed.typing?.userName)
+    assertEquals(true, parsed.typing?.isTyping)
   }
 
   @Test

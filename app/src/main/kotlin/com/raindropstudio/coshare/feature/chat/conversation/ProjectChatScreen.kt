@@ -2,14 +2,19 @@ package com.raindropstudio.coshare.feature.chat.conversation
 
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +27,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,13 +82,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -91,7 +102,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -113,6 +126,7 @@ import com.raindropstudio.coshare.core.ui.theme.tabular
 import com.raindropstudio.coshare.feature.tour.TourTarget
 import com.raindropstudio.coshare.feature.tour.tourTarget
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
+import com.raindropstudio.coshare.domain.model.ChatLinks
 import com.raindropstudio.coshare.domain.model.ChatMentions
 
 @Composable
@@ -126,12 +140,29 @@ fun ProjectChatScreen(
     val colors = CoShareTheme.colors
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val clipboardManager = LocalClipboardManager.current
+    val uriHandler = LocalUriHandler.current
     // The photo shown full screen: a local file path or a signed URL (kept as text so it survives rotation).
     var viewerPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     // The message whose "who received / who saw it" list is open.
     var receiptsMessageId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The message whose action sheet (react / reply / bookmark / pin / copy) is open.
+    var actionMessageId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val items = uiState.items
+    val jumpToMessage: (String) -> Unit = { targetId ->
+      val idx = items.indexOfFirst { it is ChatTimelineItem.MessageItem && it.id == targetId }
+      if (idx >= 0) {
+        coroutineScope.launch { listState.animateScrollToItem(idx) }
+      }
+    }
+    val activeSearchMessageId = uiState.searchMatchIds.getOrNull(uiState.activeSearchMatchIndex)
+    LaunchedEffect(activeSearchMessageId) {
+      if (activeSearchMessageId != null) {
+        val idx = items.indexOfFirst { it is ChatTimelineItem.MessageItem && it.id == activeSearchMessageId }
+        if (idx >= 0) listState.animateScrollToItem(idx)
+      }
+    }
     var positioned by rememberSaveable { mutableStateOf(false) }
     var previousSize by remember { mutableIntStateOf(0) }
     val atBottom by remember {
@@ -190,6 +221,55 @@ fun ProjectChatScreen(
           stringResource(R.string.chat_screen_title)
         },
         onBackClick = onBackClick,
+        trailingContent = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
+            Box(
+              modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button) {
+                  onAction(ProjectChatAction.ToggleSearch(!uiState.isSearchOpen))
+                }
+                .semantics { contentDescription = "Search messages" },
+              contentAlignment = Alignment.Center,
+            ) {
+              Text(text = "🔍", style = MaterialTheme.typography.bodyMedium)
+            }
+            Box(
+              modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button) {
+                  onAction(ProjectChatAction.OpenMediaHub(show = true))
+                }
+                .semantics { contentDescription = "Media, Docs, Links and Starred" },
+              contentAlignment = Alignment.Center,
+            ) {
+              Text(text = "📁", style = MaterialTheme.typography.bodyMedium)
+            }
+          }
+        },
+      )
+
+      if (uiState.isSearchOpen) {
+        ChatSearchBar(
+          query = uiState.searchQuery,
+          matchCount = uiState.searchMatchIds.size,
+          activeIndex = uiState.activeSearchMatchIndex,
+          onQueryChange = { onAction(ProjectChatAction.UpdateSearchQuery(it)) },
+          onPrev = { onAction(ProjectChatAction.PrevSearchMatch) },
+          onNext = { onAction(ProjectChatAction.NextSearchMatch) },
+          onClose = { onAction(ProjectChatAction.ToggleSearch(false)) },
+        )
+      }
+
+      PinnedMessageBanner(
+        pinnedMessages = uiState.pinnedMessages,
+        onJumpToMessage = jumpToMessage,
+        onUnpin = { onAction(ProjectChatAction.TogglePin(it)) },
       )
 
       PullToRefreshBox(
@@ -245,9 +325,19 @@ fun ProjectChatScreen(
                       BubbleMessageRow(
                         item = item,
                         photoModel = photoModel,
-                        onPhotoFailed = { item.photoKey?.let { onAction(ProjectChatAction.PhotoLoadFailed(it)) } },
-                        onPhotoClick = {
-                          viewerPhoto = (photoModel as? File)?.absolutePath ?: photoModel as? String
+                        photoUrls = uiState.photoUrls,
+                        isHighlighted = item.id == activeSearchMessageId,
+                        onPhotoFailed = { key -> onAction(ProjectChatAction.PhotoLoadFailed(key)) },
+                        onPhotoClick = { pathOrUrl -> viewerPhoto = pathOrUrl },
+                        onFileClick = { onAction(ProjectChatAction.OpenFileAttachment(it)) },
+                        onReplyClick = jumpToMessage,
+                        onReactionClick = { emoji ->
+                          onAction(ProjectChatAction.ToggleReaction(item.id, emoji))
+                        },
+                        onLongPress = {
+                          if (!item.id.startsWith("local:")) {
+                            actionMessageId = item.id
+                          }
                         },
                         onEntryClick = { onAction(ProjectChatAction.ClickEntry(it)) },
                         onRetryClick = { onAction(ProjectChatAction.RetryFailedMessage(item.id)) },
@@ -292,12 +382,50 @@ fun ProjectChatScreen(
         }
       }
 
+      TypingIndicatorRow(typingUserNames = uiState.typingUserNames)
+
       Box(modifier = Modifier.tourTarget(TourTarget.CHAT_COMPOSER)) {
 ChatComposerBar(
         uiState = uiState,
         onAction = onAction,
       )
 }
+    }
+
+    actionMessageId?.let { id ->
+      val message = uiState.items.filterIsInstance<ChatTimelineItem.MessageItem>().firstOrNull { it.id == id }
+      if (message == null) {
+        actionMessageId = null
+      } else {
+        val hasReceipts = message.isMine &&
+          message.deliveryStatus in setOf(ChatDeliveryStatus.SENT, ChatDeliveryStatus.DELIVERED, ChatDeliveryStatus.SEEN)
+        MessageActionsSheet(
+          message = message,
+          onReact = { emoji -> onAction(ProjectChatAction.ToggleReaction(message.id, emoji)) },
+          onReply = { onAction(ProjectChatAction.StartReply(message.id)) },
+          onToggleBookmark = { onAction(ProjectChatAction.ToggleBookmark(message.id)) },
+          onTogglePin = { onAction(ProjectChatAction.TogglePin(message.id)) },
+          onCopy = { clipboardManager.setText(AnnotatedString(message.content)) },
+          onShowReceipts = if (hasReceipts) ({ receiptsMessageId = message.id }) else null,
+          onDismiss = { actionMessageId = null },
+        )
+      }
+    }
+
+    if (uiState.showMediaHub) {
+      ChatMediaHubSheet(
+        uiState = uiState,
+        onSelectTab = { onAction(ProjectChatAction.SelectMediaHubTab(it)) },
+        onPhotoClick = { path ->
+          onAction(ProjectChatAction.OpenMediaHub(show = false))
+          viewerPhoto = path
+        },
+        onFileClick = { att -> onAction(ProjectChatAction.OpenFileAttachment(att)) },
+        onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
+        onJumpToMessage = jumpToMessage,
+        onToggleBookmark = { onAction(ProjectChatAction.ToggleBookmark(it)) },
+        onDismiss = { onAction(ProjectChatAction.OpenMediaHub(show = false)) },
+      )
     }
 
     receiptsMessageId?.let { id ->
@@ -332,10 +460,20 @@ ChatComposerBar(
             subtitle = stringResource(R.string.chat_attach_gallery_sub),
             badgeText = "🖼",
           ),
+          PickerOption(
+            key = "document",
+            title = "Documents / Files",
+            subtitle = "PDF, Word, Excel, CSV, TXT or ZIP · up to 3 files (10 MB each)",
+            badgeText = "📄",
+          ),
         ),
         selectedKey = "",
         onSelect = { key ->
-          onAction(if (key == "camera") ProjectChatAction.AttachFromCamera else ProjectChatAction.AttachFromGallery)
+          when (key) {
+            "camera" -> onAction(ProjectChatAction.AttachFromCamera)
+            "gallery" -> onAction(ProjectChatAction.AttachFromGallery)
+            "document" -> onAction(ProjectChatAction.AttachDocument)
+          }
         },
         onDismiss = { onAction(ProjectChatAction.OpenAttachSheet(show = false)) },
       )
@@ -344,14 +482,20 @@ ChatComposerBar(
 }
 
 @Composable
-private fun ChatPhoto(model: Any?, cacheKey: String?, onClick: () -> Unit, onFailed: () -> Unit) {
+private fun ChatPhoto(
+  model: Any?,
+  cacheKey: String?,
+  onClick: () -> Unit,
+  onFailed: () -> Unit,
+  compactHeight: Boolean = false,
+) {
   val colors = CoShareTheme.colors
   // Reset whenever a new link arrives, so a retry gets a clean attempt.
   var failed by remember(model) { mutableStateOf(false) }
   Box(
     modifier = Modifier
       .fillMaxWidth()
-      .height(180.dp)
+      .then(if (compactHeight) Modifier.fillMaxSize() else Modifier.height(180.dp))
       .clip(RoundedCornerShape(12.dp))
       .background(colors.surfaceSoft)
       .clickable(enabled = model != null) {
@@ -530,12 +674,19 @@ private fun LedgerEventPillItem(
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BubbleMessageRow(
   item: ChatTimelineItem.MessageItem,
   photoModel: Any?,
-  onPhotoClick: () -> Unit,
-  onPhotoFailed: () -> Unit,
+  photoUrls: Map<String, String>,
+  isHighlighted: Boolean,
+  onPhotoClick: (String) -> Unit,
+  onPhotoFailed: (String) -> Unit,
+  onFileClick: (ChatFileAttachmentUi) -> Unit,
+  onReplyClick: (String) -> Unit,
+  onReactionClick: (String) -> Unit,
+  onLongPress: () -> Unit,
   onEntryClick: (String) -> Unit,
   onRetryClick: () -> Unit,
   onReceiptsClick: () -> Unit,
@@ -543,10 +694,36 @@ private fun BubbleMessageRow(
   val colors = CoShareTheme.colors
   val hasReceipts = item.isMine &&
     item.deliveryStatus in setOf(ChatDeliveryStatus.SENT, ChatDeliveryStatus.DELIVERED, ChatDeliveryStatus.SEEN)
+  val resolvedPhotos = remember(item.photos, item.photoKey, item.localPhotoPath, photoModel, photoUrls) {
+    if (item.photos.isNotEmpty()) {
+      item.photos.map { p ->
+        val model: Any? = p.localPath?.let(::File) ?: p.key?.let { photoUrls[it] }
+        Triple(model, p.key, (model as? File)?.absolutePath ?: model as? String)
+      }
+    } else if (item.photoKey != null || item.localPhotoPath != null) {
+      listOf(Triple(photoModel, item.photoKey, (photoModel as? File)?.absolutePath ?: photoModel as? String))
+    } else {
+      emptyList()
+    }
+  }
+  val resolvedFiles = remember(item.fileAttachments, item.fileAttachment) {
+    item.fileAttachments.ifEmpty { listOfNotNull(item.fileAttachment) }
+  }
 
   if (item.isMine) {
     Column(
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier
+        .fillMaxWidth()
+        .then(
+          if (isHighlighted) {
+            Modifier
+              .clip(RoundedCornerShape(14.dp))
+              .background(colors.project.primarySoft.copy(alpha = 0.55f))
+              .padding(4.dp)
+          } else {
+            Modifier
+          },
+        ),
       horizontalAlignment = Alignment.End,
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -561,20 +738,38 @@ private fun BubbleMessageRow(
           .widthIn(max = 300.dp)
           .clip(shape)
           .background(colors.project.buttonGradient)
-          .then(
-            if (item.deliveryStatus == ChatDeliveryStatus.FAILED) {
-              Modifier.clickable(role = Role.Button, onClick = onRetryClick)
-            } else if (hasReceipts) {
-              Modifier.clickable(role = Role.Button, onClick = onReceiptsClick)
-            } else {
-              Modifier
+          .combinedClickable(
+            onClick = {
+              when {
+                item.deliveryStatus == ChatDeliveryStatus.FAILED -> onRetryClick()
+                hasReceipts -> onReceiptsClick()
+              }
             },
+            onLongClick = onLongPress,
           )
           .padding(horizontal = 14.dp, vertical = 10.dp),
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          if (item.photoKey != null || item.localPhotoPath != null) {
-            ChatPhoto(model = photoModel, cacheKey = item.photoKey, onClick = onPhotoClick, onFailed = onPhotoFailed)
+          item.replyTo?.let { reply ->
+            ReplyQuoteBlock(
+              reply = reply,
+              isMine = true,
+              onClick = { onReplyClick(reply.messageId) },
+            )
+          }
+          if (resolvedPhotos.isNotEmpty()) {
+            ChatPhotoGrid(
+              photos = resolvedPhotos,
+              onPhotoClick = onPhotoClick,
+              onPhotoFailed = onPhotoFailed,
+            )
+          }
+          resolvedFiles.forEach { file ->
+            ChatFileAttachmentCard(
+              file = file,
+              isMine = true,
+              onClick = { onFileClick(file) },
+            )
           }
           if (item.content.isNotBlank()) {
             Text(
@@ -601,6 +796,16 @@ private fun BubbleMessageRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
+            if (item.isPinned) {
+              Text(text = "📌", style = MaterialTheme.typography.labelSmall)
+            }
+            if (item.isBookmarked) {
+              Text(
+                text = "★",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFFFDE68A),
+              )
+            }
             Text(
               text = item.timeLabel,
               style = MaterialTheme.typography.labelSmall,
@@ -615,6 +820,14 @@ private fun BubbleMessageRow(
         }
       }
 
+      if (item.reactions.isNotEmpty()) {
+        MessageReactionsRow(
+          reactions = item.reactions,
+          alignEnd = true,
+          onToggle = onReactionClick,
+        )
+      }
+
       DeliveryCaption(
         status = item.deliveryStatus,
         seenByNames = item.seenByNames,
@@ -624,7 +837,18 @@ private fun BubbleMessageRow(
     }
   } else {
     Row(
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier
+        .fillMaxWidth()
+        .then(
+          if (isHighlighted) {
+            Modifier
+              .clip(RoundedCornerShape(14.dp))
+              .background(colors.project.primarySoft.copy(alpha = 0.55f))
+              .padding(4.dp)
+          } else {
+            Modifier
+          },
+        ),
       horizontalArrangement = Arrangement.Start,
       verticalAlignment = Alignment.Bottom,
     ) {
@@ -670,13 +894,35 @@ private fun BubbleMessageRow(
         CoShareCard(
           shape = shape,
           border = if (item.mentionsMe) BorderStroke(1.5.dp, colors.project.primaryBorder) else null,
+          modifier = Modifier.combinedClickable(
+            onClick = {},
+            onLongClick = onLongPress,
+          ),
         ) {
           Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            if (item.photoKey != null || item.localPhotoPath != null) {
-              ChatPhoto(model = photoModel, cacheKey = item.photoKey, onClick = onPhotoClick, onFailed = onPhotoFailed)
+            item.replyTo?.let { reply ->
+              ReplyQuoteBlock(
+                reply = reply,
+                isMine = false,
+                onClick = { onReplyClick(reply.messageId) },
+              )
+            }
+            if (resolvedPhotos.isNotEmpty()) {
+              ChatPhotoGrid(
+                photos = resolvedPhotos,
+                onPhotoClick = onPhotoClick,
+                onPhotoFailed = onPhotoFailed,
+              )
+            }
+            resolvedFiles.forEach { file ->
+              ChatFileAttachmentCard(
+                file = file,
+                isMine = false,
+                onClick = { onFileClick(file) },
+              )
             }
             if (item.content.isNotBlank()) {
               Text(
@@ -698,14 +944,207 @@ private fun BubbleMessageRow(
                 onClick = { onEntryClick(entry.id) },
               )
             }
-            Text(
-              text = item.timeLabel,
-              style = MaterialTheme.typography.labelSmall,
-              color = colors.textSubtle,
+            Row(
               modifier = Modifier.align(Alignment.End),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              if (item.isPinned) {
+                Text(text = "📌", style = MaterialTheme.typography.labelSmall)
+              }
+              if (item.isBookmarked) {
+                Text(
+                  text = "★",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = Color(0xFFD97706),
+                )
+              }
+              Text(
+                text = item.timeLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textSubtle,
+              )
+            }
+          }
+        }
+        if (item.reactions.isNotEmpty()) {
+          MessageReactionsRow(
+            reactions = item.reactions,
+            alignEnd = false,
+            onToggle = onReactionClick,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ChatPhotoGrid(
+  photos: List<Triple<Any?, String?, String?>>,
+  onPhotoClick: (String) -> Unit,
+  onPhotoFailed: (String) -> Unit,
+) {
+  if (photos.size == 1) {
+    val (model, key, viewerPath) = photos.first()
+    ChatPhoto(
+      model = model,
+      cacheKey = key,
+      onClick = { if (viewerPath != null) onPhotoClick(viewerPath) },
+      onFailed = { if (key != null) onPhotoFailed(key) },
+    )
+    return
+  }
+  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    photos.chunked(2).forEach { rowPhotos ->
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        rowPhotos.forEach { (model, key, viewerPath) ->
+          Box(
+            modifier = Modifier
+              .weight(1f)
+              .aspectRatio(1f),
+          ) {
+            ChatPhoto(
+              model = model,
+              cacheKey = key,
+              onClick = { if (viewerPath != null) onPhotoClick(viewerPath) },
+              onFailed = { if (key != null) onPhotoFailed(key) },
+              compactHeight = true,
             )
           }
         }
+        if (rowPhotos.size == 1) {
+          Spacer(modifier = Modifier.weight(1f))
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ReplyQuoteBlock(
+  reply: ChatReplyPreviewUi,
+  isMine: Boolean,
+  onClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val bg = if (isMine) Color.White.copy(alpha = 0.16f) else colors.surfaceSoft
+  val bar = if (isMine) Color.White.copy(alpha = 0.7f) else colors.project.primary
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(RoundedCornerShape(8.dp))
+      .background(bg)
+      .clickable(role = Role.Button, onClick = onClick)
+      .padding(horizontal = 8.dp, vertical = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Box(
+      modifier = Modifier
+        .width(3.dp)
+        .height(28.dp)
+        .clip(RoundedCornerShape(2.dp))
+        .background(bar),
+    )
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = reply.senderName,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = if (isMine) Color.White else colors.project.primaryText,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        text = reply.snippet,
+        style = MaterialTheme.typography.labelSmall,
+        color = if (isMine) Color.White.copy(alpha = 0.85f) else colors.textMuted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+  }
+}
+
+@Composable
+private fun ChatFileAttachmentCard(
+  file: ChatFileAttachmentUi,
+  isMine: Boolean,
+  onClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val bg = if (isMine) Color.White.copy(alpha = 0.16f) else colors.surfaceSoft
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(RoundedCornerShape(10.dp))
+      .background(bg)
+      .clickable(enabled = file.key.isNotBlank(), role = Role.Button, onClick = onClick)
+      .padding(horizontal = 10.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Text(text = "📄", style = MaterialTheme.typography.titleMedium)
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = file.name,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = if (isMine) Color.White else colors.textPrimary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      if (file.sizeLabel.isNotBlank()) {
+        Text(
+          text = file.sizeLabel,
+          style = MaterialTheme.typography.labelSmall,
+          color = if (isMine) Color.White.copy(alpha = 0.8f) else colors.textMuted,
+        )
+      }
+    }
+    Text(
+      text = "↗",
+      style = MaterialTheme.typography.labelMedium,
+      color = if (isMine) Color.White else colors.project.primaryText,
+      fontWeight = FontWeight.Bold,
+    )
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MessageReactionsRow(
+  reactions: List<ChatReactionUi>,
+  alignEnd: Boolean,
+  onToggle: (String) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  FlowRow(
+    horizontalArrangement = if (alignEnd) Arrangement.spacedBy(4.dp, Alignment.End) else Arrangement.spacedBy(4.dp),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    reactions.forEach { reaction ->
+      Surface(
+        onClick = { onToggle(reaction.emoji) },
+        shape = RoundedCornerShape(50),
+        color = if (reaction.reactedByMe) colors.project.primarySoft else colors.card,
+        border = BorderStroke(
+          width = 1.dp,
+          color = if (reaction.reactedByMe) colors.project.primaryBorder else colors.surfaceBorder,
+        ),
+      ) {
+        Text(
+          text = "${reaction.emoji} ${reaction.count}",
+          style = MaterialTheme.typography.labelSmall,
+          color = if (reaction.reactedByMe) colors.project.primaryText else colors.textPrimary,
+          fontWeight = if (reaction.reactedByMe) FontWeight.Bold else FontWeight.Medium,
+          modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
       }
     }
   }
@@ -1057,6 +1496,115 @@ private fun ChatComposerBar(
             return@Column
           }
 
+      uiState.replyingTo?.let { reply ->
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = colors.surfaceSoft,
+            border = BorderStroke(1.dp, colors.project.primaryBorder),
+            modifier = Modifier.weight(1f),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Box(
+                modifier = Modifier
+                  .width(3.dp)
+                  .height(26.dp)
+                  .clip(RoundedCornerShape(2.dp))
+                  .background(colors.project.primary),
+              )
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = "Replying to ${reply.senderName}",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.project.primaryText,
+                  fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                  text = reply.snippet,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.textMuted,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+              Icon(
+                painter = painterResource(R.drawable.ic_close_small),
+                contentDescription = "Cancel reply",
+                tint = colors.textMuted,
+                modifier = Modifier
+                  .size(18.dp)
+                  .clip(CircleShape)
+                  .clickable(role = Role.Button) { onAction(ProjectChatAction.CancelReply) },
+              )
+            }
+          }
+        }
+      }
+
+      val pendingFilesList = uiState.pendingFiles.ifEmpty { listOfNotNull(uiState.pendingFile) }
+      if (pendingFilesList.isNotEmpty()) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          pendingFilesList.forEachIndexed { idx, file ->
+            Surface(
+              shape = RoundedCornerShape(10.dp),
+              color = colors.project.primarySoft,
+              border = BorderStroke(1.dp, colors.project.primaryBorder),
+              modifier = Modifier.fillMaxWidth(),
+            ) {
+              Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Text(text = "📄", style = MaterialTheme.typography.bodyMedium)
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = file.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.project.primaryText,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                  if (file.sizeLabel.isNotBlank()) {
+                    Text(
+                      text = "${file.sizeLabel} · ${idx + 1}/${pendingFilesList.size} (max 3)",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = colors.textMuted,
+                    )
+                  }
+                }
+                Icon(
+                  painter = painterResource(R.drawable.ic_close_small),
+                  contentDescription = "Remove file",
+                  tint = colors.project.primaryText,
+                  modifier = Modifier
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) {
+                      onAction(ProjectChatAction.RemovePendingFileAt(idx))
+                    },
+                )
+              }
+            }
+          }
+        }
+      }
+
       uiState.selectedAttachment?.let { attachment ->
         Row(
           modifier = Modifier
@@ -1100,37 +1648,55 @@ private fun ChatComposerBar(
         }
       }
 
-      if (uiState.pendingPhotoPath != null) {
-        Row(
+      val pendingPhotosList = uiState.pendingPhotoPaths.ifEmpty { listOfNotNull(uiState.pendingPhotoPath) }
+      if (pendingPhotosList.isNotEmpty()) {
+        LazyRow(
           modifier = Modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          Box(
-            modifier = Modifier
-              .size(56.dp)
-              .clip(RoundedCornerShape(10.dp))
-              .background(colors.surfaceSoft),
-          ) {
-            AsyncImage(
-              model = File(uiState.pendingPhotoPath),
-              contentDescription = stringResource(R.string.chat_photo_cd),
-              contentScale = ContentScale.Crop,
-              modifier = Modifier.fillMaxSize(),
+          itemsIndexed(pendingPhotosList) { idx, path ->
+            Box(modifier = Modifier.size(60.dp)) {
+              AsyncImage(
+                model = File(path),
+                contentDescription = stringResource(R.string.chat_photo_cd),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                  .fillMaxSize()
+                  .clip(RoundedCornerShape(10.dp))
+                  .background(colors.surfaceSoft),
+              )
+              Box(
+                modifier = Modifier
+                  .align(Alignment.TopEnd)
+                  .padding(2.dp)
+                  .size(20.dp)
+                  .clip(CircleShape)
+                  .background(Color.Black.copy(alpha = 0.65f))
+                  .clickable(role = Role.Button) {
+                    onAction(ProjectChatAction.RemovePendingPhotoAt(idx))
+                  },
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_close_small),
+                  contentDescription = stringResource(R.string.chat_remove_attachment_cd),
+                  tint = Color.White,
+                  modifier = Modifier.size(12.dp),
+                )
+              }
+            }
+          }
+          item {
+            Text(
+              text = "${pendingPhotosList.size}/5",
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.textMuted,
+              fontWeight = FontWeight.SemiBold,
             )
           }
-          Spacer(modifier = Modifier.width(8.dp))
-          Icon(
-            painter = painterResource(R.drawable.ic_close_small),
-            contentDescription = stringResource(R.string.chat_remove_attachment_cd),
-            tint = colors.textMuted,
-            modifier = Modifier
-              .size(24.dp)
-              .clip(CircleShape)
-              .clickable(role = Role.Button) { onAction(ProjectChatAction.RemovePendingPhoto) }
-              .padding(3.dp),
-          )
         }
       }
 
@@ -1195,7 +1761,9 @@ private fun ChatComposerBar(
           }
         }
 
-        val canSubmit = uiState.composerText.isNotBlank() || uiState.pendingPhotoPath != null
+        val canSubmit = uiState.composerText.isNotBlank() ||
+          pendingPhotosList.isNotEmpty() ||
+          pendingFilesList.isNotEmpty()
         Box(
           modifier = Modifier
             .size(40.dp)
@@ -1323,6 +1891,13 @@ private fun MentionSuggestionsCard(
   }
 }
 
+private sealed interface ChatRichSpan {
+  val start: Int
+  val end: Int
+  data class Mention(override val start: Int, override val end: Int, val isSelfOrAll: Boolean) : ChatRichSpan
+  data class Link(override val start: Int, override val end: Int, val url: String) : ChatRichSpan
+}
+
 private fun buildMentionAnnotatedText(
   content: String,
   knownNames: List<String>,
@@ -1331,35 +1906,66 @@ private fun buildMentionAnnotatedText(
   isMine: Boolean,
   colors: CoShareColors,
 ): AnnotatedString {
-  val spans = ChatMentions.findMentionSpans(
+  val mentionSpans = ChatMentions.findMentionSpans(
     content = content,
     knownNames = knownNames,
     selfNames = setOfNotNull(myFullName),
     highlightAll = highlightAll,
   )
-  if (spans.isEmpty()) return AnnotatedString(content)
+  val linkSpans = ChatLinks.extractSpans(content)
+  if (mentionSpans.isEmpty() && linkSpans.isEmpty()) return AnnotatedString(content)
+
+  val merged = buildList {
+    mentionSpans.forEach { add(ChatRichSpan.Mention(it.start, it.end, it.isSelfOrAll)) }
+    linkSpans.forEach { link ->
+      val overlapsMention = mentionSpans.any { link.start < it.end && it.start < link.end }
+      if (!overlapsMention) add(ChatRichSpan.Link(link.start, link.end, link.url))
+    }
+  }.sortedBy { it.start }
 
   return buildAnnotatedString {
     var cursor = 0
-    spans.forEach { span ->
+    merged.forEach { span ->
+      if (span.start < cursor) return@forEach
       if (span.start > cursor) {
         append(content.substring(cursor, span.start))
       }
-      val style = if (isMine) {
-        SpanStyle(
-          fontWeight = FontWeight.Bold,
-          color = Color.White,
-          background = Color.White.copy(alpha = 0.22f),
-        )
-      } else {
-        SpanStyle(
-          fontWeight = if (span.isSelfOrAll) FontWeight.Bold else FontWeight.SemiBold,
-          color = colors.project.primaryText,
-          background = colors.project.primarySoft,
-        )
-      }
-      withStyle(style) {
-        append(content.substring(span.start, span.end))
+      when (span) {
+        is ChatRichSpan.Mention -> {
+          val style = if (isMine) {
+            SpanStyle(
+              fontWeight = FontWeight.Bold,
+              color = Color.White,
+              background = Color.White.copy(alpha = 0.22f),
+            )
+          } else {
+            SpanStyle(
+              fontWeight = if (span.isSelfOrAll) FontWeight.Bold else FontWeight.SemiBold,
+              color = colors.project.primaryText,
+              background = colors.project.primarySoft,
+            )
+          }
+          withStyle(style) {
+            append(content.substring(span.start, span.end))
+          }
+        }
+        is ChatRichSpan.Link -> {
+          val linkColor = if (isMine) Color(0xFFE0F2FE) else colors.project.primaryText
+          withLink(
+            LinkAnnotation.Url(
+              url = span.url,
+              styles = TextLinkStyles(
+                style = SpanStyle(
+                  color = linkColor,
+                  textDecoration = TextDecoration.Underline,
+                  fontWeight = FontWeight.Medium,
+                ),
+              ),
+            ),
+          ) {
+            append(content.substring(span.start, span.end))
+          }
+        }
       }
       cursor = span.end
     }

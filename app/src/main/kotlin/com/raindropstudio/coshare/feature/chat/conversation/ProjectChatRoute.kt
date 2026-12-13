@@ -2,8 +2,10 @@ package com.raindropstudio.coshare.feature.chat.conversation
 
 import androidx.compose.material3.SnackbarHostState
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +32,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.raindropstudio.coshare.core.notifications.ActiveChat
+import com.raindropstudio.coshare.domain.model.ChatAttachmentLimits
+import com.raindropstudio.coshare.domain.model.ChatLinks
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raindropstudio.coshare.core.navigation.EntryDetailKey
 import com.raindropstudio.coshare.core.navigation.LocalSnackbarHostState
@@ -76,15 +80,83 @@ fun ProjectChatRoute(
   var pendingCameraPath by rememberSaveable { mutableStateOf<String?>(null) }
 
   val galleryLauncher = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.PickVisualMedia(),
-  ) { uri ->
-    if (uri != null) {
+    contract = ActivityResultContracts.PickMultipleVisualMedia(ChatAttachmentLimits.MAX_IMAGES),
+  ) { uris ->
+    if (uris.isNotEmpty()) {
       coroutineScope.launch {
-        val stored = receiptStorage.persistCompressedFromUri(uri)
-        if (stored != null) {
-          viewModel.onAction(ProjectChatAction.PhotoAttached(stored.filePath))
+        val paths = mutableListOf<String>()
+        for (uri in uris) {
+          val stored = receiptStorage.persistCompressedFromUri(uri)
+          if (stored != null) paths += stored.filePath
+        }
+        if (paths.isNotEmpty()) {
+          viewModel.onAction(ProjectChatAction.PhotosAttached(paths))
         } else {
           snackbarHostState.showSnackbar(photoFailedMsg)
+        }
+      }
+    }
+  }
+
+  val documentLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.OpenMultipleDocuments(),
+  ) { uris ->
+    if (uris.isNotEmpty()) {
+      coroutineScope.launch {
+        val cr = context.contentResolver
+        val maxBytes = 10L * 1024L * 1024L
+        val targetDir = File(context.cacheDir, "chat_docs").apply { mkdirs() }
+        val collected = mutableListOf<PendingFileAttachmentUi>()
+        var skippedLarge = false
+
+        for (uri in uris) {
+          var displayName = "document"
+          var sizeBytes = -1L
+          cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+              val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+              val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+              if (nameIdx >= 0) displayName = cursor.getString(nameIdx) ?: displayName
+              if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) sizeBytes = cursor.getLong(sizeIdx)
+            }
+          }
+          val mime = cr.getType(uri) ?: "application/octet-stream"
+          if (sizeBytes > maxBytes) {
+            skippedLarge = true
+            continue
+          }
+          val safeName = displayName.replace(Regex("""[^A-Za-z0-9._-]"""), "_")
+          val destFile = File(targetDir, "${System.currentTimeMillis()}_${collected.size}_$safeName")
+          val copied = runCatching {
+            cr.openInputStream(uri)?.use { input ->
+              destFile.outputStream().use { output -> input.copyTo(output) }
+            }
+          }.isSuccess
+          if (!copied || !destFile.exists() || destFile.length() <= 0L) {
+            runCatching { destFile.delete() }
+            continue
+          }
+          if (destFile.length() > maxBytes) {
+            runCatching { destFile.delete() }
+            skippedLarge = true
+            continue
+          }
+          collected += PendingFileAttachmentUi(
+            filePath = destFile.absolutePath,
+            name = displayName,
+            mime = mime,
+            sizeBytes = destFile.length(),
+            sizeLabel = ChatLinks.formatFileSize(destFile.length()),
+          )
+        }
+
+        if (collected.isNotEmpty()) {
+          viewModel.onAction(ProjectChatAction.FilesAttached(collected))
+        }
+        if (skippedLarge) {
+          snackbarHostState.showSnackbar("Some files were skipped (max 10 MB each)")
+        } else if (collected.isEmpty()) {
+          snackbarHostState.showSnackbar("Could not read selected file(s)")
         }
       }
     }
@@ -157,6 +229,31 @@ fun ProjectChatRoute(
           galleryLauncher.launch(
             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
           )
+        }
+        ProjectChatEvent.LaunchDocumentPicker -> {
+          documentLauncher.launch(
+            arrayOf(
+              "application/pdf",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "application/vnd.ms-excel",
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+              "text/csv",
+              "text/plain",
+              "application/zip",
+              "application/x-zip-compressed",
+            ),
+          )
+        }
+        is ProjectChatEvent.OpenExternalUrl -> {
+          runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(event.url)).apply {
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+          }.onFailure {
+            snackbarHostState.showSnackbar("Could not open link or file")
+          }
         }
         is ProjectChatEvent.NavigateToEntryDetail -> {
           navigator.navigate(

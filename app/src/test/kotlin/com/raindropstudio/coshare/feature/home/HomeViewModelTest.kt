@@ -6,6 +6,7 @@ import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.ChatInboxItem
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
+import com.raindropstudio.coshare.domain.model.ChatReplySummary
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
 import com.raindropstudio.coshare.domain.model.CreatedProjectResult
 import com.raindropstudio.coshare.domain.model.InvitePreview
@@ -304,6 +305,12 @@ class HomeViewModelTest {
       photoPath: String?,
       mentionedUserIds: List<String>,
       mentionsAll: Boolean,
+      replyToMessageId: String?,
+      replyTo: ChatReplySummary?,
+      attachmentPath: String?,
+      attachmentName: String?,
+      attachmentMime: String?,
+      attachmentSize: Long?,
     ): AppResult<ChatMessage> = AppResult.Error(AppError.NotFound())
 
     override suspend fun retryFailedMessage(

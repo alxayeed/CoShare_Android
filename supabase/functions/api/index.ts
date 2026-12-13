@@ -640,18 +640,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json(null, 204);
     }
 
-    // Photo Signed Download URL
-    match = path.match(/^\/v1\/projects\/([^/]+)\/photos\/(.+)$/);
+    // Photo & File Signed Download URL
+    match = path.match(/^\/v1\/projects\/([^/]+)\/(?:photos|files)\/(.+)$/);
     if (method === "GET" && match) {
       const projectId = match[1];
-      const photoKey = decodeURIComponent(match[2]).replace(/^\/+/, "");
+      const objectKey = decodeURIComponent(match[2]).replace(/^\/+/, "");
       await callRpc(client, "get_project_details", { p_project_id: projectId });
       const admin = createAdminClient();
+      const downloadName = url.searchParams.get("download") || undefined;
       const { data, error } = await admin.storage
         .from("coshare-media")
-        .createSignedUrl(`${projectId}/${photoKey}`, 300);
+        .createSignedUrl(
+          `${projectId}/${objectKey}`,
+          300,
+          downloadName ? { download: downloadName } : undefined,
+        );
       if (error || !data) {
-        throw new ApiError(404, "not_found", error?.message ?? "Photo not found");
+        throw new ApiError(404, "not_found", error?.message ?? "File not found");
       }
       const signed = rewriteSignedUrlForCaller(data.signedUrl, req);
       if (url.searchParams.get("redirect") === "1") {
@@ -887,6 +892,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             p_project_id: projectId,
             p_after_id: url.searchParams.get("after") || null,
             p_limit: limitParam ? Number(limitParam) : 50,
+            p_search: url.searchParams.get("q") || null,
           }),
         );
       }
@@ -897,6 +903,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
           photo_key?: string;
           mentioned_user_ids?: string[];
           mentions_all?: boolean;
+          reply_to_message_id?: string;
+          attachment_key?: string;
+          attachment_name?: string;
+          attachment_mime?: string;
+          attachment_size?: number;
+          attachments?: Array<{
+            kind: "image" | "file";
+            key: string;
+            name?: string | null;
+            mime?: string | null;
+            size?: number | null;
+          }>;
         }>(req);
         const sent = await callRpc<{ id: string }>(client, "send_chat_message", {
           p_project_id: projectId,
@@ -905,11 +923,52 @@ Deno.serve(async (req: Request): Promise<Response> => {
           p_photo_key: body.photo_key ?? null,
           p_mentioned_user_ids: Array.isArray(body.mentioned_user_ids) ? body.mentioned_user_ids : [],
           p_mentions_all: Boolean(body.mentions_all),
+          p_reply_to_message_id: body.reply_to_message_id ?? null,
+          p_attachment_key: body.attachment_key ?? null,
+          p_attachment_name: body.attachment_name ?? null,
+          p_attachment_mime: body.attachment_mime ?? null,
+          p_attachment_size: typeof body.attachment_size === "number" ? body.attachment_size : null,
+          p_attachments: Array.isArray(body.attachments) ? body.attachments : [],
         });
         // Tell the other partners. Runs after the reply is on its way and can never fail the send.
         runInBackground(pushChatMessage(sent.id));
         return json(sent, 201);
       }
+    }
+
+    match = path.match(/^\/v1\/projects\/([^/]+)\/messages\/([^/]+)\/bookmark$/);
+    if (method === "POST" && match) {
+      return json(
+        await callRpc(client, "toggle_bookmark_message", {
+          p_project_id: match[1],
+          p_message_id: match[2],
+        }),
+      );
+    }
+
+    match = path.match(/^\/v1\/projects\/([^/]+)\/messages\/([^/]+)\/pin$/);
+    if (method === "POST" && match) {
+      return json(
+        await callRpc(client, "toggle_pin_message", {
+          p_project_id: match[1],
+          p_message_id: match[2],
+        }),
+      );
+    }
+
+    match = path.match(/^\/v1\/projects\/([^/]+)\/messages\/([^/]+)\/reactions$/);
+    if (method === "POST" && match) {
+      const body = await parseJson<{ emoji?: string }>(req);
+      if (!body.emoji || !body.emoji.trim()) {
+        throw new ApiError(400, "validation_error", "emoji is required");
+      }
+      return json(
+        await callRpc(client, "toggle_message_reaction", {
+          p_project_id: match[1],
+          p_message_id: match[2],
+          p_emoji: body.emoji.trim(),
+        }),
+      );
     }
 
     match = path.match(/^\/v1\/projects\/([^/]+)\/messages\/read$/);

@@ -3,6 +3,7 @@ package com.raindropstudio.coshare.feature.chat.conversation
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
+import com.raindropstudio.coshare.domain.model.ChatReplySummary
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
@@ -87,6 +88,12 @@ class ProjectChatViewModelTest {
       photoPath: String?,
       mentionedUserIds: List<String>,
       mentionsAll: Boolean,
+      replyToMessageId: String?,
+      replyTo: ChatReplySummary?,
+      attachmentPath: String?,
+      attachmentName: String?,
+      attachmentMime: String?,
+      attachmentSize: Long?,
     ): AppResult<ChatMessage> {
       sentContent = content
       sentReferencedEntryId = referencedEntryId
