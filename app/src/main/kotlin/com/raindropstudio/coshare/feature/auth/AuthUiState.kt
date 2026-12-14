@@ -22,6 +22,7 @@ enum class EmailAuthMode { SIGN_IN, REGISTER, FORGOT }
 data class AuthUiState(
   val isPreferencesLoaded: Boolean = false,
   val isSigningIn: Boolean = false,
+  val isGuestSigningIn: Boolean = false,
   val errorMessage: UiText? = null,
   val isDevAuthAvailable: Boolean = BuildConfig.COSHARE_TARGET.equals("local", ignoreCase = true),
   val showDevSignInDialog: Boolean = false,
@@ -49,6 +50,7 @@ sealed interface AuthAction {
   data class UpdateDevEmail(val value: String) : AuthAction
   data class UpdateDevFullName(val value: String) : AuthAction
   data object SubmitDevSignIn : AuthAction
+  data object ContinueAsGuest : AuthAction
   data object OpenEmailAuth : AuthAction
   data object DismissEmailAuth : AuthAction
   data class SetEmailMode(val mode: EmailAuthMode) : AuthAction

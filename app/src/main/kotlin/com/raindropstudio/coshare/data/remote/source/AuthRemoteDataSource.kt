@@ -19,6 +19,9 @@ interface AuthRemoteDataSource {
 
   suspend fun signInDev(request: DevAuthRequest): AuthSessionDto
 
+  suspend fun signInAsGuest(): AuthSessionDto =
+    throw UnsupportedOperationException("Guest sign-in not implemented")
+
   suspend fun register(request: RegisterRequest): RegisterResponseDto
 
   suspend fun signInWithEmail(request: EmailLoginRequest): AuthSessionDto
@@ -49,6 +52,9 @@ class CoShareAuthRemoteDataSource @Inject constructor(
 
   override suspend fun signInDev(request: DevAuthRequest): AuthSessionDto =
     apiClient.postPublic("/v1/auth/dev", request)
+
+  override suspend fun signInAsGuest(): AuthSessionDto =
+    apiClient.postPublic("/v1/auth/guest", emptyMap<String, String>())
 
   override suspend fun register(request: RegisterRequest): RegisterResponseDto =
     apiClient.postPublic("/v1/auth/register", request)

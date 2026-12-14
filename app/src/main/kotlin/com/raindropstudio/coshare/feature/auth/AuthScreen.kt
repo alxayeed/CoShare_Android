@@ -150,10 +150,13 @@ fun AuthScreen(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
+        val anyBusy = uiState.isSigningIn || uiState.isGuestSigningIn
+
         CoSharePrimaryButton(
           text = stringResource(R.string.auth_continue_google),
           onClick = onLaunchGoogleSignIn,
           isLoading = uiState.isSigningIn,
+          enabled = !anyBusy,
           modifier = Modifier.fillMaxWidth(),
           leadingIcon = {
             Icon(
@@ -167,7 +170,7 @@ fun AuthScreen(
 
         CoShareOutlinedButton(
           onClick = { onAction(AuthAction.OpenEmailAuth) },
-          enabled = !uiState.isSigningIn,
+          enabled = !anyBusy,
           modifier = Modifier.fillMaxWidth(),
         ) {
           Text(
@@ -177,10 +180,27 @@ fun AuthScreen(
           )
         }
 
+        TextButton(
+          onClick = { onAction(AuthAction.ContinueAsGuest) },
+          enabled = !anyBusy,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            text = if (uiState.isGuestSigningIn) {
+              "Setting up demo workspace…"
+            } else {
+              "Continue as Guest (Try Demo Project)"
+            },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.brandPrimary,
+          )
+        }
+
         if (uiState.isDevAuthAvailable) {
           CoShareOutlinedButton(
             onClick = { onAction(AuthAction.OpenDevSignIn) },
-            enabled = !uiState.isSigningIn,
+            enabled = !anyBusy,
             modifier = Modifier.fillMaxWidth(),
           ) {
             Text(
