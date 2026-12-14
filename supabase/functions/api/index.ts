@@ -293,6 +293,88 @@ Deno.serve(async (req: Request): Promise<Response> => {
       });
     }
 
+    // Auth: Continue as Guest (available in all environments — creates an isolated guest account with a seeded demo project)
+    if (method === "POST" && path === "/v1/auth/guest") {
+      const admin = createAdminClient();
+
+      async function ensureDemoPartner(email: string, fullName: string): Promise<string> {
+        const { data: existingRow } = await admin
+          .from("users")
+          .select("id")
+          .eq("email", email)
+          .maybeSingle();
+        if (existingRow?.id) return existingRow.id as string;
+
+        const partnerPassword = `CoShareDemoPartner!${crypto.randomUUID()}`;
+        const { data: created, error: createErr } = await admin.auth.admin.createUser({
+          email,
+          password: partnerPassword,
+          email_confirm: true,
+          user_metadata: { full_name: fullName, name: fullName, is_demo_partner: true },
+        });
+        if (createErr || !created?.user?.id) {
+          // Handle race condition if another guest created the demo partner simultaneously
+          const { data: retryRow } = await admin
+            .from("users")
+            .select("id")
+            .eq("email", email)
+            .maybeSingle();
+          if (retryRow?.id) return retryRow.id as string;
+          throw new ApiError(500, "guest_setup_error", createErr?.message ?? "Failed to initialize demo partner");
+        }
+        return created.user.id;
+      }
+
+      const guestSuffix = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+      const guestEmail = `guest-${guestSuffix}@guest.coshare.app`;
+      const guestPassword = `CoShareGuest!${crypto.randomUUID()}`;
+      const guestName = "Guest Explorer";
+
+      const { data: createdGuest, error: guestErr } = await admin.auth.admin.createUser({
+        email: guestEmail,
+        password: guestPassword,
+        email_confirm: true,
+        user_metadata: { full_name: guestName, name: guestName, is_guest: true },
+      });
+      if (guestErr || !createdGuest?.user?.id) {
+        throw new ApiError(500, "guest_setup_error", guestErr?.message ?? "Failed to create guest session");
+      }
+
+      const [partner1Id, partner2Id] = await Promise.all([
+        ensureDemoPartner("nadia.demo@guest.coshare.app", "Nadia Karim"),
+        ensureDemoPartner("rafiul.demo@guest.coshare.app", "Rafiul Islam"),
+      ]);
+
+      const { error: seedErr } = await admin.rpc("seed_guest_demo_project", {
+        p_guest_user_id: createdGuest.user.id,
+        p_partner1_id: partner1Id,
+        p_partner2_id: partner2Id,
+      });
+      if (seedErr) {
+        throw new ApiError(500, "guest_seed_error", seedErr.message ?? "Failed to seed guest demo project");
+      }
+
+      const signInRes = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({ email: guestEmail, password: guestPassword }),
+      });
+      const signInData = await signInRes.json();
+      if (!signInRes.ok) {
+        throw new ApiError(401, "auth_failed", signInData.error_description ?? signInData.msg ?? "Guest sign-in failed");
+      }
+      const profile = await fetchProfileForToken(signInData.access_token);
+      return json({
+        access_token: signInData.access_token,
+        refresh_token: signInData.refresh_token,
+        expires_in: signInData.expires_in ?? 3600,
+        user: profile,
+      });
+    }
+
     // Auth: Email + password (register, sign in, resend confirmation, forgot password).
     // Same Gmail through Google and through email is ONE account: Supabase links identities that share a
     // verified email. Email accounts must verify the address first (enable_confirmations on the project).

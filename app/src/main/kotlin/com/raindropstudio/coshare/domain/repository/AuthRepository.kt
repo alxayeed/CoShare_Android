@@ -1,5 +1,6 @@
 package com.raindropstudio.coshare.domain.repository
 
+import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.User
@@ -11,6 +12,8 @@ interface AuthRepository {
   suspend fun signInWithGoogle(idToken: String, nonce: String? = null): AppResult<User>
 
   suspend fun signInDev(email: String, fullName: String): AppResult<User>
+
+  suspend fun signInAsGuest(): AppResult<User> = AppResult.Error(AppError.NotFound())
 
   /** Returns the signed-in user, or null when the email must be confirmed first. */
   suspend fun registerWithEmail(email: String, password: String, fullName: String): AppResult<User?>

@@ -80,6 +80,8 @@ class AuthViewModel @Inject constructor(
 
       AuthAction.SubmitDevSignIn -> signInDev()
 
+      AuthAction.ContinueAsGuest -> signInAsGuest()
+
       AuthAction.OpenEmailAuth -> _uiState.update {
         it.copy(showEmailDialog = true, errorMessage = null, emailError = null, emailInfo = null)
       }
@@ -136,6 +138,21 @@ class AuthViewModel @Inject constructor(
         }
         is AppResult.Error -> _uiState.update {
           it.copy(isSigningIn = false, errorMessage = result.error.toUiText())
+        }
+      }
+    }
+  }
+
+  private fun signInAsGuest() {
+    if (_uiState.value.isSigningIn || _uiState.value.isGuestSigningIn) return
+    viewModelScope.launch {
+      _uiState.update { it.copy(isGuestSigningIn = true, errorMessage = null) }
+      when (val result = authRepository.signInAsGuest()) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(isGuestSigningIn = false) }
+        }
+        is AppResult.Error -> _uiState.update {
+          it.copy(isGuestSigningIn = false, errorMessage = result.error.toUiText())
         }
       }
     }

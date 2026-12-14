@@ -73,6 +73,14 @@ class AuthRepositoryImpl @Inject constructor(
       sessionDto.user.toDomain()
     }
 
+  override suspend fun signInAsGuest(): AppResult<User> =
+    safeCall(json) {
+      val sessionDto = remoteDataSource.signInAsGuest()
+      localCacheCleaner.clearAll()
+      persistSession(sessionDto)
+      sessionDto.user.toDomain()
+    }
+
   override suspend fun registerWithEmail(email: String, password: String, fullName: String): AppResult<User?> =
     safeCall(json) {
       val res = remoteDataSource.register(RegisterRequest(email = email, password = password, fullName = fullName))
