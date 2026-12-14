@@ -12,7 +12,7 @@ create or replace function public.seed_guest_demo_project(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, pg_temp
+set search_path = public, extensions, pg_temp
 as $$
 declare
     v_project_id uuid;
@@ -31,11 +31,11 @@ declare
     v_dues_r1 jsonb;
     v_dues_r2 jsonb;
 begin
-    v_invite_code := 'DEMO-' || upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6));
+    v_invite_code := 'DEMO-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
 
     -- Mark onboarding tour completed for guest so they can explore immediately
     update public.users
-    set tour_completed = true
+    set tour_completed_at = coalesce(tour_completed_at, now())
     where id = p_guest_user_id;
 
     -- 1. Create isolated demo project
