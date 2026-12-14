@@ -33,11 +33,6 @@ declare
 begin
     v_invite_code := 'DEMO-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
 
-    -- Mark onboarding tour completed for guest so they can explore immediately
-    update public.users
-    set tour_completed_at = coalesce(tour_completed_at, now())
-    where id = p_guest_user_id;
-
     -- 1. Create isolated demo project
     insert into public.projects (
         name,
