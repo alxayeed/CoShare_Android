@@ -47,6 +47,7 @@ interface ProjectRemoteDataSource {
     projectId: String,
     memberId: String,
     accept: Boolean,
+    placeholderSeatId: String? = null,
   )
 
   suspend fun removeOrLeaveMember(projectId: String, memberId: String)
@@ -112,10 +113,11 @@ class CoShareProjectRemoteDataSource @Inject constructor(
     projectId: String,
     memberId: String,
     accept: Boolean,
+    placeholderSeatId: String?,
   ) {
     apiClient.postUnit(
       "/v1/projects/$projectId/members/$memberId/respond",
-      RespondMembershipRequest(accept = accept),
+      RespondMembershipRequest(accept = accept, placeholderSeatId = placeholderSeatId),
     )
   }
 

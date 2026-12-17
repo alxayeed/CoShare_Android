@@ -213,6 +213,7 @@ class ProjectRepositoryImpl @Inject constructor(
     projectId: String,
     email: String?,
     refreshCode: Boolean,
+    placeholderSeatId: String?,
   ): AppResult<ProjectInviteResult> =
     safeCall(json) {
       remoteDataSource.createInvite(
@@ -220,6 +221,7 @@ class ProjectRepositoryImpl @Inject constructor(
         request = CreateInviteRequest(
           email = email?.trim()?.takeIf { it.isNotEmpty() },
           refreshCode = refreshCode,
+          placeholderSeatId = placeholderSeatId,
         ),
       ).toDomain()
     }.also { result ->
@@ -232,12 +234,14 @@ class ProjectRepositoryImpl @Inject constructor(
     projectId: String,
     memberId: String,
     accept: Boolean,
+    placeholderSeatId: String?,
   ): AppResult<Unit> =
     safeCall(json) {
       remoteDataSource.respondToMembership(
         projectId = projectId,
         memberId = memberId,
         accept = accept,
+        placeholderSeatId = placeholderSeatId,
       )
       projectDao.deletePendingInvite(memberId)
     }.also { result ->

@@ -37,6 +37,7 @@ class ProjectMapperTest {
             "role_name": "Organizer",
             "member_count": 4,
             "vault_balance": "48500.00",
+            "total_expenses": "21500.00",
             "my_net_position": 26400
           }
         ],
@@ -51,6 +52,7 @@ class ProjectMapperTest {
     assertEquals(BigDecimal("100000.00"), model.targetCapital)
     assertEquals(LocalDate.of(2027, 4, 30), model.targetEndDate)
     assertEquals(BigDecimal("48500.00"), model.vaultBalance)
+    assertEquals(BigDecimal("21500.00"), model.totalExpenses)
     assertEquals(BigDecimal("26400.00"), model.myNetPosition)
   }
 
@@ -88,10 +90,12 @@ class ProjectMapperTest {
       currency = "BDT",
       colorHex = "#4F46E5",
       vaultBalance = "112000.25",
+      totalExpenses = "45600.50",
       myNetPosition = "31000.75",
     )
     val model = dto.toEntity(sortOrder = 0, syncedAtMs = 1234L).toDomain()
     assertEquals(BigDecimal("112000.25"), model.vaultBalance)
+    assertEquals(BigDecimal("45600.50"), model.totalExpenses)
     assertEquals(BigDecimal("31000.75"), model.myNetPosition)
   }
 }

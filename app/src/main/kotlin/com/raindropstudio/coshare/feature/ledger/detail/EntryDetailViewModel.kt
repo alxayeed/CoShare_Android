@@ -260,7 +260,12 @@ class EntryDetailViewModel @AssistedInject constructor(
     currentUserId: String,
   ): Boolean {
     val entry = detail?.entry ?: return false
-    if (entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL) return false
+    if (entry.isVoided ||
+      entry.entryType == LedgerEntryType.REVERSAL ||
+      entry.entryType == LedgerEntryType.SEAT_CLAIM
+    ) {
+      return false
+    }
     return isOrganizer || checkPermissionUseCase.canReverseEntry(
       permissions = permissions,
       entryCreatedByUserId = entry.createdBy,

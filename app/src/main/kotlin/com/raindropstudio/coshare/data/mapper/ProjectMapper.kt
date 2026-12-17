@@ -38,6 +38,7 @@ fun ProjectOverviewDto.toEntity(sortOrder: Int, syncedAtMs: Long): ProjectEntity
     roleName = roleName,
     memberCount = memberCount,
     vaultBalance = vaultBalance,
+    totalExpenses = totalExpenses,
     myNetPosition = myNetPosition,
     sortOrder = sortOrder,
     updatedAtEpochMs = syncedAtMs,
@@ -62,6 +63,7 @@ fun ProjectEntity.toDomain(): ProjectOverview =
     roleName = roleName,
     memberCount = memberCount,
     vaultBalance = MoneyFormatter.parseOrZero(vaultBalance),
+    totalExpenses = MoneyFormatter.parseOrZero(totalExpenses),
     myNetPosition = MoneyFormatter.parseOrZero(myNetPosition),
   )
 
@@ -84,6 +86,7 @@ fun ProjectOverviewDto.toDomain(): ProjectOverview =
     roleName = roleName,
     memberCount = memberCount,
     vaultBalance = MoneyFormatter.parseOrZero(vaultBalance),
+    totalExpenses = MoneyFormatter.parseOrZero(totalExpenses),
     myNetPosition = MoneyFormatter.parseOrZero(myNetPosition),
   )
 

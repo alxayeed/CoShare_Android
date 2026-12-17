@@ -36,6 +36,7 @@ object EntryWording {
       LedgerEntryType.ADVANCE_TO_CAPITAL -> UiText.StringResource(R.string.wording_advance_to_capital, name)
       LedgerEntryType.CAPITAL_SETTLEMENT -> UiText.StringResource(R.string.wording_capital_settlement, name)
       LedgerEntryType.PROFIT_DISTRIBUTION -> UiText.StringResource(R.string.wording_profit_distribution, name)
+      LedgerEntryType.SEAT_CLAIM -> UiText.StringResource(R.string.wording_seat_claim, name)
       LedgerEntryType.REVERSAL -> UiText.StringResource(R.string.wording_reversal)
     }
   }

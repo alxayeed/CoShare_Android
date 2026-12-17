@@ -9,6 +9,7 @@ import com.raindropstudio.coshare.data.remote.dto.LedgerEntryDetailDto
 import com.raindropstudio.coshare.data.remote.dto.LedgerEntryDto
 import com.raindropstudio.coshare.data.remote.dto.MemberSummaryDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectSummaryDto
+import com.raindropstudio.coshare.data.remote.dto.UnclaimedPlaceholderSeatDto
 import com.raindropstudio.coshare.domain.model.CapitalCallStatus
 import com.raindropstudio.coshare.domain.model.CustodyType
 import com.raindropstudio.coshare.domain.model.EntrySubmissionStatus
@@ -77,12 +78,14 @@ class LedgerMapperTest {
       status = "open",
       createdBy = "u-1",
       createdAt = "2026-12-05T10:15:30.123+00:00",
+      unspentVaultAmount = "21440.00",
       members = listOf(
         CapitalCallMemberDueDto(
           userId = "u-2",
           fullName = "Rahim Uddin",
           capitalBefore = "15000",
           due = "6500",
+          waived = "1000",
           paid = "0",
           remaining = "6500",
         ),
@@ -92,8 +95,21 @@ class LedgerMapperTest {
     val callDomain = callDto.toEntity(json = json, sortOrder = 0).toDomain(json)
     assertEquals(CapitalCallStatus.OPEN, callDomain.status)
     assertEquals(LocalDate.of(2026, 12, 15), callDomain.dueOn)
+    assertEquals(BigDecimal("21440.00"), callDomain.unspentVaultAmount)
     assertEquals(BigDecimal("6500.00"), callDomain.members.single().remaining)
+    assertEquals(BigDecimal("1000.00"), callDomain.members.single().waived)
     assertEquals(Instant.parse("2026-12-05T10:15:30.123Z"), callDomain.createdAt)
+
+    val seatDomain = UnclaimedPlaceholderSeatDto(
+      id = "seat-id-1",
+      seatNumber = 4,
+      label = "Partner #4",
+      capital = "7500",
+      waivedAmount = "5300",
+    ).toDomain()
+    assertEquals(4, seatDomain.seatNumber)
+    assertEquals(BigDecimal("7500.00"), seatDomain.capital)
+    assertEquals(BigDecimal("5300.00"), seatDomain.waivedAmount)
 
     val subDto = EntrySubmissionDto(
       id = "sub-1",

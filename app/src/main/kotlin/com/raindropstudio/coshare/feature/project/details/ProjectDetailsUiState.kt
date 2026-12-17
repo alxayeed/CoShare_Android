@@ -5,6 +5,7 @@ import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.domain.model.PendingEmailInvite
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectMember
+import com.raindropstudio.coshare.domain.model.UnclaimedPlaceholderSeat
 
 @Immutable
 data class ProjectDetailsUiState(
@@ -18,6 +19,7 @@ data class ProjectDetailsUiState(
   val pendingRequests: List<ProjectMember> = emptyList(),
   val invitedMembers: List<ProjectMember> = emptyList(),
   val pendingEmailInvites: List<PendingEmailInvite> = emptyList(),
+  val unclaimedSeats: List<UnclaimedPlaceholderSeat> = emptyList(),
   val canEditProject: Boolean = false,
   val canInviteMembers: Boolean = false,
   val canCancelEmailInvites: Boolean = false,
@@ -36,10 +38,20 @@ data class ProjectDetailsUiState(
   val pendingConfirmDialog: ProjectDetailsDialog? = null,
 )
 
+sealed interface SeatClaimTarget {
+  data class EmailInvite(val email: String) : SeatClaimTarget
+  data class JoinRequest(val member: ProjectMember) : SeatClaimTarget
+}
+
 sealed interface ProjectDetailsDialog {
   data class RemoveMember(val member: ProjectMember) : ProjectDetailsDialog
   data class CancelEmailInvite(val invite: PendingEmailInvite) : ProjectDetailsDialog
   data class TransferOwnership(val member: ProjectMember) : ProjectDetailsDialog
+  data class ClaimUnclaimedSeat(
+    val target: SeatClaimTarget,
+    val seats: List<UnclaimedPlaceholderSeat>,
+    val selectedSeatId: String?,
+  ) : ProjectDetailsDialog
   data object ArchiveProject : ProjectDetailsDialog
   data object LeaveProject : ProjectDetailsDialog
 }
@@ -60,6 +72,7 @@ sealed interface ProjectDetailsAction {
   data class RequestTransferOwnership(val member: ProjectMember) : ProjectDetailsAction
   data object RequestArchiveProject : ProjectDetailsAction
   data object RequestLeaveProject : ProjectDetailsAction
+  data class SelectClaimSeat(val seatId: String?) : ProjectDetailsAction
   data object DismissDialog : ProjectDetailsAction
   data object ConfirmDialog : ProjectDetailsAction
   data object OpenRolesPermissions : ProjectDetailsAction

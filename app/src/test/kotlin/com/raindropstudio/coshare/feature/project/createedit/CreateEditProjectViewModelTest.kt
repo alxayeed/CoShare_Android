@@ -183,10 +183,20 @@ class CreateEditProjectViewModelTest {
     override suspend fun joinByInviteCode(inviteCode: String): AppResult<JoinProjectResult> =
       AppResult.Error(AppError.NotFound())
 
-    override suspend fun createInvite(projectId: String, email: String?, refreshCode: Boolean) =
+    override suspend fun createInvite(
+      projectId: String,
+      email: String?,
+      refreshCode: Boolean,
+      placeholderSeatId: String?,
+    ) =
       AppResult.Error(AppError.Unknown)
 
-    override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean) =
+    override suspend fun respondToInvite(
+      projectId: String,
+      memberId: String,
+      accept: Boolean,
+      placeholderSeatId: String?,
+    ) =
       AppResult.Success(Unit)
 
     override suspend fun removeOrLeaveMember(projectId: String, memberId: String) =

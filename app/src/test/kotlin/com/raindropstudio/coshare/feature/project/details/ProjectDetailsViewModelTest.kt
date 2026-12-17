@@ -19,7 +19,9 @@ import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
 import com.raindropstudio.coshare.domain.model.ProjectRole
 import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.model.ProjectsDashboard
+import com.raindropstudio.coshare.domain.model.UnclaimedPlaceholderSeat
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
+import java.math.BigDecimal
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerPreferencesRepo
@@ -180,6 +182,43 @@ class ProjectDetailsViewModelTest {
     assertTrue(viewModel.events.first() is ProjectDetailsEvent.ShowMessage)
   }
 
+  @Test
+  fun unclaimedSeats_promptsBeforeEmailInviteAndJoinApproval_andForwardsSelection() = runTest {
+    val seat = UnclaimedPlaceholderSeat(
+      id = "seat-uuid-4",
+      seatNumber = 4,
+      label = "Partner #4",
+      capital = BigDecimal("7500.00"),
+      waivedAmount = BigDecimal("5300.00"),
+    )
+    val repo = FakeDetailsProjectRepository(
+      sampleDetails(asOrganizer = true).copy(unclaimedSeats = listOf(seat)),
+    )
+    val viewModel = ProjectDetailsViewModel(repo, checkPermission, FakeLedgerPreferencesRepo())
+    viewModel.load("p-1")
+
+    // 1. Email invite triggers seat-claim prompt with Partner #4 preselected
+    viewModel.onAction(ProjectDetailsAction.ToggleInviteEmailBox)
+    viewModel.onAction(ProjectDetailsAction.InviteEmailChanged("newpartner@coshare.test"))
+    viewModel.onAction(ProjectDetailsAction.SubmitEmailInvite)
+
+    val emailDialog = viewModel.uiState.value.pendingConfirmDialog as? ProjectDetailsDialog.ClaimUnclaimedSeat
+    assertNotNull(emailDialog)
+    assertEquals("seat-uuid-4", emailDialog!!.selectedSeatId)
+    viewModel.onAction(ProjectDetailsAction.ConfirmDialog)
+    assertEquals("newpartner@coshare.test", repo.lastInvitedEmail)
+    assertEquals("seat-uuid-4", repo.lastInvitedPlaceholderSeatId)
+
+    // 2. Approving pending join request allows choosing "new partner" (null)
+    viewModel.onAction(ProjectDetailsAction.RespondToJoinRequest("m-3", accept = true))
+    val joinDialog = viewModel.uiState.value.pendingConfirmDialog as? ProjectDetailsDialog.ClaimUnclaimedSeat
+    assertNotNull(joinDialog)
+    viewModel.onAction(ProjectDetailsAction.SelectClaimSeat(null))
+    viewModel.onAction(ProjectDetailsAction.ConfirmDialog)
+    assertEquals(Triple("p-1", "m-3", true), repo.lastRespondCall)
+    assertNull(repo.lastRespondPlaceholderSeatId)
+  }
+
   private fun sampleDetails(asOrganizer: Boolean): ProjectDetails {
     val orgPerms = setOf(
       ProjectPermissionKey.PROJECT_UPDATE,
@@ -236,8 +275,10 @@ class ProjectDetailsViewModelTest {
   ) : ProjectRepository {
     private val detailsFlow = MutableStateFlow<ProjectDetails?>(initialDetails)
     var lastInvitedEmail: String? = null
+    var lastInvitedPlaceholderSeatId: String? = null
     var nextInvitePendingRegistration: Boolean = false
     var lastRespondCall: Triple<String, String, Boolean>? = null
+    var lastRespondPlaceholderSeatId: String? = null
     var lastRemovedCall: Pair<String, String>? = null
     var lastCancelledEmailInviteCall: Pair<String, String>? = null
 
@@ -272,8 +313,10 @@ class ProjectDetailsViewModelTest {
       projectId: String,
       email: String?,
       refreshCode: Boolean,
+      placeholderSeatId: String?,
     ): AppResult<ProjectInviteResult> {
       lastInvitedEmail = email
+      lastInvitedPlaceholderSeatId = placeholderSeatId
       return AppResult.Success(
         ProjectInviteResult(
           inviteCode = "CSH-BOGRA1",
@@ -284,8 +327,14 @@ class ProjectDetailsViewModelTest {
       )
     }
 
-    override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean): AppResult<Unit> {
+    override suspend fun respondToInvite(
+      projectId: String,
+      memberId: String,
+      accept: Boolean,
+      placeholderSeatId: String?,
+    ): AppResult<Unit> {
       lastRespondCall = Triple(projectId, memberId, accept)
+      lastRespondPlaceholderSeatId = placeholderSeatId
       return AppResult.Success(Unit)
     }
 

@@ -614,6 +614,7 @@ private fun entryDetailHeroMeta(entry: LedgerEntry): EntryDetailHeroMeta {
       entry.entryType == LedgerEntryType.ADVANCE_TO_CAPITAL -> stringResource(R.string.feed_tag_payback)
     entry.entryType == LedgerEntryType.CAPITAL_SETTLEMENT -> stringResource(R.string.feed_tag_settlement)
     entry.entryType == LedgerEntryType.PROFIT_DISTRIBUTION -> stringResource(R.string.feed_tag_profit)
+    entry.entryType == LedgerEntryType.SEAT_CLAIM -> stringResource(R.string.feed_tag_seat_claim)
     entry.custody == CustodyType.VAULT -> stringResource(R.string.add_entry_source_vault_title)
     entry.custody == CustodyType.PERSONAL -> stringResource(R.string.add_entry_source_personal_title)
     entry.custody == CustodyType.HELD_CASH -> stringResource(R.string.add_entry_source_custody_title)

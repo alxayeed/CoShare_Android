@@ -57,6 +57,25 @@ data class CapitalCallDisplay(
   val spentAgainstRound: BigDecimal = BigDecimal.ZERO,
 )
 
+data class CloseRoundMemberDraft(
+  val memberKey: String,
+  val fullName: String,
+  val isPlaceholder: Boolean,
+  val remaining: BigDecimal,
+  val paidOnBehalf: Boolean = false,
+  val carryForward: Boolean = true,
+)
+
+data class CloseRoundSheetState(
+  val callId: String,
+  val roundIndex: Int,
+  val title: String,
+  val amountPerMember: BigDecimal,
+  val unspentVaultAmount: BigDecimal,
+  val spendRemainingPool: Boolean,
+  val memberDrafts: List<CloseRoundMemberDraft>,
+)
+
 data class ProjectDashboardUiState(
   val projectId: String = "",
   val projectName: String = "",
@@ -76,7 +95,7 @@ data class ProjectDashboardUiState(
   val mySummary: MemberSummary? = null,
   val myProfitSharePercentLabel: String = "0.0",
   val goalDisplay: SummaryGoalDisplay? = null,
-  val openCapitalCalls: List<CapitalCallDisplay> = emptyList(),
+  val capitalCalls: List<CapitalCallDisplay> = emptyList(),
   val roundNumbersById: Map<String, Int> = emptyMap(),
   val pendingHeldSubmissions: List<HeldSubmission> = emptyList(),
   val isFeedLoading: Boolean = true,
@@ -109,6 +128,7 @@ data class ProjectDashboardUiState(
   val roundTitleError: UiText? = null,
   val roundAmountError: UiText? = null,
   val isCreatingRound: Boolean = false,
+  val closeRoundSheet: CloseRoundSheetState? = null,
   val closingRoundId: String? = null,
   val showHeldSubmissionsSheet: Boolean = false,
   val decidingSubmissionId: String? = null,
@@ -160,6 +180,18 @@ sealed interface ProjectDashboardAction {
   data class UpdateRoundAmount(val amount: String) : ProjectDashboardAction
   data class UpdateRoundDueOn(val dueOn: LocalDate?) : ProjectDashboardAction
   data object SubmitCreateRound : ProjectDashboardAction
+  data class OpenCloseRoundSheet(val callId: String) : ProjectDashboardAction
+  data object DismissCloseRoundSheet : ProjectDashboardAction
+  data class SetCloseRoundMemberPaidOnBehalf(
+    val memberKey: String,
+    val paidOnBehalf: Boolean,
+  ) : ProjectDashboardAction
+  data class SetCloseRoundMemberCarryForward(
+    val memberKey: String,
+    val carryForward: Boolean,
+  ) : ProjectDashboardAction
+  data class SetCloseRoundSpendRemainingPool(val spend: Boolean) : ProjectDashboardAction
+  data object SubmitCloseRound : ProjectDashboardAction
   data class CloseRound(val callId: String) : ProjectDashboardAction
   data object OpenHeldSubmissionsSheet : ProjectDashboardAction
   data object DismissHeldSubmissionsSheet : ProjectDashboardAction

@@ -35,6 +35,8 @@ data class ProjectDetailsEntity(
   val myPermissionsJson: String,
   @ColumnInfo(name = "email_invites_json")
   val emailInvitesJson: String = "[]",
+  @ColumnInfo(name = "unclaimed_seats_json")
+  val unclaimedSeatsJson: String = "[]",
   @ColumnInfo(name = "roles_json")
   val rolesJson: String,
   @ColumnInfo(name = "all_permissions_json")

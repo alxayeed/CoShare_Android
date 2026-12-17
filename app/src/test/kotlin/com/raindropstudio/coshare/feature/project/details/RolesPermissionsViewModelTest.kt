@@ -114,10 +114,20 @@ class RolesPermissionsViewModelTest {
       JoinProjectResult("p-1", "Bogra", "m-1"),
     )
 
-    override suspend fun createInvite(projectId: String, email: String?, refreshCode: Boolean) =
+    override suspend fun createInvite(
+      projectId: String,
+      email: String?,
+      refreshCode: Boolean,
+      placeholderSeatId: String?,
+    ) =
       AppResult.Success(ProjectInviteResult("CSH-123", null))
 
-    override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean) =
+    override suspend fun respondToInvite(
+      projectId: String,
+      memberId: String,
+      accept: Boolean,
+      placeholderSeatId: String?,
+    ) =
       AppResult.Success(Unit)
 
     override suspend fun removeOrLeaveMember(projectId: String, memberId: String) = AppResult.Success(Unit)

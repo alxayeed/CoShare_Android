@@ -10,6 +10,7 @@ import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.CapitalCall
 import com.raindropstudio.coshare.domain.model.CapitalCallStatus
+import com.raindropstudio.coshare.domain.model.CloseCapitalCallInput
 import com.raindropstudio.coshare.domain.model.CreateCapitalCallInput
 import com.raindropstudio.coshare.domain.model.EntrySubmissionStatus
 import com.raindropstudio.coshare.domain.model.FeedTimePeriod
@@ -23,6 +24,8 @@ import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
 import com.raindropstudio.coshare.domain.model.ProjectSummary
+import com.raindropstudio.coshare.domain.model.RoundCloseMemberResolution
+import com.raindropstudio.coshare.domain.model.RoundMemberCloseAction
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.ChatRepository
 import com.raindropstudio.coshare.domain.repository.LedgerRepository
@@ -151,8 +154,8 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         viewModelScope.launch { preferencesRepository.setDefaultFeedView(style) }
       }
       is ProjectDashboardAction.StartEditRound -> {
-        val call = _uiState.value.openCapitalCalls.firstOrNull { it.call.id == action.callId }?.call
-        if (call != null) {
+        val call = _uiState.value.capitalCalls.firstOrNull { it.call.id == action.callId }?.call
+        if (call != null && call.status == CapitalCallStatus.OPEN) {
           _uiState.update {
             it.copy(
               roundDetailsId = null,
@@ -170,7 +173,10 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         }
       }
       is ProjectDashboardAction.RequestDeleteRound -> {
-        _uiState.update { it.copy(roundDetailsId = null, deleteRoundConfirmId = action.callId) }
+        val call = _uiState.value.capitalCalls.firstOrNull { it.call.id == action.callId }?.call
+        if (call != null && call.status == CapitalCallStatus.OPEN) {
+          _uiState.update { it.copy(roundDetailsId = null, deleteRoundConfirmId = action.callId) }
+        }
       }
       ProjectDashboardAction.DismissDeleteRound -> {
         _uiState.update { it.copy(deleteRoundConfirmId = null) }
@@ -293,6 +299,49 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         _uiState.update { it.copy(roundDueOn = action.dueOn) }
       }
       ProjectDashboardAction.SubmitCreateRound -> submitCreateRound()
+      is ProjectDashboardAction.OpenCloseRoundSheet -> openCloseRoundSheet(action.callId)
+      ProjectDashboardAction.DismissCloseRoundSheet -> {
+        _uiState.update { it.copy(closeRoundSheet = null) }
+      }
+      is ProjectDashboardAction.SetCloseRoundMemberPaidOnBehalf -> {
+        _uiState.update { state ->
+          val sheet = state.closeRoundSheet ?: return@update state
+          state.copy(
+            closeRoundSheet = sheet.copy(
+              memberDrafts = sheet.memberDrafts.map { draft ->
+                if (draft.memberKey == action.memberKey) {
+                  draft.copy(paidOnBehalf = action.paidOnBehalf)
+                } else {
+                  draft
+                }
+              },
+            ),
+          )
+        }
+      }
+      is ProjectDashboardAction.SetCloseRoundMemberCarryForward -> {
+        _uiState.update { state ->
+          val sheet = state.closeRoundSheet ?: return@update state
+          state.copy(
+            closeRoundSheet = sheet.copy(
+              memberDrafts = sheet.memberDrafts.map { draft ->
+                if (draft.memberKey == action.memberKey) {
+                  draft.copy(carryForward = action.carryForward)
+                } else {
+                  draft
+                }
+              },
+            ),
+          )
+        }
+      }
+      is ProjectDashboardAction.SetCloseRoundSpendRemainingPool -> {
+        _uiState.update { state ->
+          val sheet = state.closeRoundSheet ?: return@update state
+          state.copy(closeRoundSheet = sheet.copy(spendRemainingPool = action.spend))
+        }
+      }
+      ProjectDashboardAction.SubmitCloseRound -> submitCloseRound()
       is ProjectDashboardAction.CloseRound -> closeRound(action.callId)
       ProjectDashboardAction.OpenHeldSubmissionsSheet -> {
         _uiState.update { it.copy(showHeldSubmissionsSheet = true) }
@@ -428,8 +477,13 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       .groupBy { it.capitalCallId }
       .mapValues { (_, list) -> list.fold(BigDecimal.ZERO) { acc, e -> acc + e.amount } }
 
-    val openCalls = data.calls
-      .filter { it.status == CapitalCallStatus.OPEN }
+    val mappedCalls = data.calls
+      .filter { it.status == CapitalCallStatus.OPEN || it.status == CapitalCallStatus.CLOSED }
+      .sortedWith(
+        compareBy<CapitalCall> {
+          if (it.status == CapitalCallStatus.OPEN) 0 else 1
+        }.thenByDescending { it.createdAt },
+      )
       .map { call ->
         val chronologicalRoundNumber = roundNumberById[call.id] ?: 1
         val totalDue = call.totalDue
@@ -479,7 +533,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         mySummary = mySummary,
         myProfitSharePercentLabel = sharePercentLabel,
         goalDisplay = goalDisplay,
-        openCapitalCalls = openCalls,
+        capitalCalls = mappedCalls,
         roundNumbersById = roundNumberById,
         pendingHeldSubmissions = pendingSubmissions,
         partnerFilterOptions = partnerOptions,
@@ -529,7 +583,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
                 .filter { !it.isVoided && it.entryType == LedgerEntryType.EXPENSE && it.capitalCallId != null }
                 .groupBy { it.capitalCallId }
                 .mapValues { (_, list) -> list.fold(BigDecimal.ZERO) { acc, e -> acc + e.amount } }
-              state.openCapitalCalls.map { callDisplay ->
+              state.capitalCalls.map { callDisplay ->
                 val spent = spentMap[callDisplay.call.id]
                 if (spent != null && spent > callDisplay.spentAgainstRound) {
                   callDisplay.copy(spentAgainstRound = spent)
@@ -538,7 +592,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
                 }
               }
             } else {
-              state.openCapitalCalls
+              state.capitalCalls
             }
             state.copy(
               isFeedLoading = false,
@@ -549,7 +603,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
               feedTotalIn = page.totalIn,
               feedTotalOut = page.totalOut,
               feedHasMore = page.hasMore,
-              openCapitalCalls = updatedCalls,
+              capitalCalls = updatedCalls,
             )
           }
         }
@@ -726,17 +780,70 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     }
   }
 
-  private fun closeRound(callId: String) {
+  private fun openCloseRoundSheet(callId: String) {
+    val display = _uiState.value.capitalCalls.firstOrNull { it.call.id == callId } ?: return
+    val call = display.call
+    if (call.status != CapitalCallStatus.OPEN) return
+    val drafts = call.members
+      .filter { it.remaining > BigDecimal.ZERO }
+      .map { member ->
+        CloseRoundMemberDraft(
+          memberKey = member.userId,
+          fullName = member.fullName,
+          isPlaceholder = member.isPlaceholder,
+          remaining = member.remaining,
+          paidOnBehalf = false,
+          carryForward = true,
+        )
+      }
+    _uiState.update {
+      it.copy(
+        roundDetailsId = null,
+        closeRoundSheet = CloseRoundSheetState(
+          callId = call.id,
+          roundIndex = display.roundIndex,
+          title = call.title,
+          amountPerMember = call.amountPerMember,
+          unspentVaultAmount = call.unspentVaultAmount,
+          spendRemainingPool = call.unspentVaultAmount > BigDecimal.ZERO,
+          memberDrafts = drafts,
+        ),
+      )
+    }
+  }
+
+  private fun submitCloseRound() {
+    val sheet = _uiState.value.closeRoundSheet ?: return
+    val input = CloseCapitalCallInput(
+      resolutions = sheet.memberDrafts.map { draft ->
+        RoundCloseMemberResolution(
+          memberKey = draft.memberKey,
+          isPlaceholder = draft.isPlaceholder,
+          action = if (draft.paidOnBehalf) RoundMemberCloseAction.PAID_ON_BEHALF else RoundMemberCloseAction.NOT_PAID,
+          carryForward = if (draft.paidOnBehalf) true else draft.carryForward,
+          amount = if (draft.paidOnBehalf) draft.remaining else null,
+        )
+      },
+      spendRemainingPool = sheet.spendRemainingPool,
+    )
+    closeRound(sheet.callId, input)
+  }
+
+  private fun closeRound(
+    callId: String,
+    input: CloseCapitalCallInput = CloseCapitalCallInput(),
+  ) {
     viewModelScope.launch {
       _uiState.update { it.copy(closingRoundId = callId) }
-      when (val res = ledgerRepository.closeCapitalCall(projectId, callId)) {
+      when (val res = ledgerRepository.closeCapitalCall(projectId, callId, input)) {
         is AppResult.Success -> {
-          _uiState.update { it.copy(closingRoundId = null) }
+          _uiState.update { it.copy(closingRoundId = null, closeRoundSheet = null) }
           _events.tryEmit(
             ProjectDashboardEvent.ShowMessage(
               UiText.StringResource(R.string.summary_round_closed_success),
             ),
           )
+          loadFeed(reset = true)
         }
         is AppResult.Error -> {
           _uiState.update { it.copy(closingRoundId = null) }

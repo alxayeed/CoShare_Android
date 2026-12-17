@@ -2,6 +2,7 @@ package com.raindropstudio.coshare.data.remote.source
 
 import com.raindropstudio.coshare.data.remote.CoShareApiClient
 import com.raindropstudio.coshare.data.remote.dto.CapitalCallDto
+import com.raindropstudio.coshare.data.remote.dto.CloseCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.UpdateCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateCapitalCallResponseDto
@@ -31,7 +32,11 @@ interface LedgerRemoteDataSource {
     request: CreateCapitalCallRequest,
   ): CreateCapitalCallResponseDto
 
-  suspend fun closeCapitalCall(projectId: String, callId: String)
+  suspend fun closeCapitalCall(
+    projectId: String,
+    callId: String,
+    request: CloseCapitalCallRequest = CloseCapitalCallRequest(),
+  )
 
   suspend fun updateCapitalCall(projectId: String, callId: String, request: UpdateCapitalCallRequest)
 
@@ -94,8 +99,12 @@ class CoShareLedgerRemoteDataSource @Inject constructor(
   ): CreateCapitalCallResponseDto =
     apiClient.post("/v1/projects/$projectId/capital-calls", request)
 
-  override suspend fun closeCapitalCall(projectId: String, callId: String) {
-    apiClient.postEmptyUnit("/v1/projects/$projectId/capital-calls/$callId/close")
+  override suspend fun closeCapitalCall(
+    projectId: String,
+    callId: String,
+    request: CloseCapitalCallRequest,
+  ) {
+    apiClient.postUnit("/v1/projects/$projectId/capital-calls/$callId/close", request)
   }
 
   override suspend fun updateCapitalCall(projectId: String, callId: String, request: UpdateCapitalCallRequest) {

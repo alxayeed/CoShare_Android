@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.Role
@@ -173,50 +172,38 @@ private fun AddEditEntryForm(
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Text(
-          text = stringResource(R.string.add_entry_how_much, uiState.currency),
+          text = stringResource(R.string.add_entry_how_much, currencySymbol),
           style = MaterialTheme.typography.labelMedium,
           color = colors.textMuted,
         )
 
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.Center,
+        Box(
+          modifier = Modifier.widthIn(min = 72.dp, max = 260.dp),
+          contentAlignment = Alignment.Center,
         ) {
           Text(
-            text = currencySymbol,
-            style = MaterialTheme.typography.headlineMedium,
-            color = colors.textMuted,
+            text = uiState.amountInput.ifEmpty { "0.00" },
+            style = MaterialTheme.typography.displaySmall.tabular(),
+            color = if (uiState.amountInput.isEmpty()) colors.textSubtle else Color.Transparent,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 8.dp),
           )
-          Spacer(modifier = Modifier.width(6.dp))
-          Box(
+          BasicTextField(
+            value = uiState.amountInput,
+            onValueChange = { onAction(AddEditEntryAction.UpdateAmount(it)) },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.displaySmall.tabular().copy(
+              color = colors.textPrimary,
+              textAlign = TextAlign.Center,
+            ),
+            cursorBrush = SolidColor(colors.project.primary),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier
-              .width(IntrinsicSize.Min)
-              .widthIn(max = 260.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            if (uiState.amountInput.isEmpty()) {
-              Text(
-                text = "0.00",
-                style = MaterialTheme.typography.displaySmall.tabular(),
-                color = colors.textSubtle,
-                textAlign = TextAlign.Center,
-              )
-            }
-            BasicTextField(
-              value = uiState.amountInput,
-              onValueChange = { onAction(AddEditEntryAction.UpdateAmount(it)) },
-              singleLine = true,
-              textStyle = MaterialTheme.typography.displaySmall.tabular().copy(
-                color = colors.textPrimary,
-                textAlign = TextAlign.Center,
-              ),
-              cursorBrush = SolidColor(colors.project.primary),
-              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-              modifier = Modifier
-                .width(IntrinsicSize.Max)
-                .padding(horizontal = 4.dp),
-            )
-          }
+              .matchParentSize()
+              .padding(horizontal = 4.dp),
+          )
         }
 
         uiState.amountError?.let { amountError ->

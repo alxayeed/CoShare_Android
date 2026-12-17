@@ -47,12 +47,14 @@ interface ProjectRepository {
     projectId: String,
     email: String? = null,
     refreshCode: Boolean = false,
+    placeholderSeatId: String? = null,
   ): AppResult<ProjectInviteResult>
 
   suspend fun respondToInvite(
     projectId: String,
     memberId: String,
     accept: Boolean,
+    placeholderSeatId: String? = null,
   ): AppResult<Unit>
 
   suspend fun removeOrLeaveMember(

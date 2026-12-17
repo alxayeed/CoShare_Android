@@ -37,6 +37,7 @@ data class ProjectOverview(
   val roleName: String,
   val memberCount: Int,
   val vaultBalance: BigDecimal,
+  val totalExpenses: BigDecimal = BigDecimal.ZERO,
   val myNetPosition: BigDecimal,
 )
 

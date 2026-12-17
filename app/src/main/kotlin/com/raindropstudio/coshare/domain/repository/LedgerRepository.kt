@@ -2,6 +2,7 @@ package com.raindropstudio.coshare.domain.repository
 
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.CapitalCall
+import com.raindropstudio.coshare.domain.model.CloseCapitalCallInput
 import com.raindropstudio.coshare.domain.model.CreateCapitalCallInput
 import com.raindropstudio.coshare.domain.model.CreateLedgerEntryInput
 import com.raindropstudio.coshare.domain.model.DecideSubmissionResult
@@ -26,7 +27,11 @@ interface LedgerRepository {
 
   suspend fun createCapitalCall(projectId: String, input: CreateCapitalCallInput): AppResult<String>
 
-  suspend fun closeCapitalCall(projectId: String, callId: String): AppResult<Unit>
+  suspend fun closeCapitalCall(
+    projectId: String,
+    callId: String,
+    input: CloseCapitalCallInput = CloseCapitalCallInput(),
+  ): AppResult<Unit>
 
   suspend fun updateCapitalCall(projectId: String, callId: String, input: CreateCapitalCallInput): AppResult<Unit>
 

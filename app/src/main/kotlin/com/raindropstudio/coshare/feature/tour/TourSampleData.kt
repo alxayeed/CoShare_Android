@@ -54,9 +54,9 @@ internal object TourSampleData {
     primaryCurrency = currency,
     activeProjectsCount = 3,
     projects = listOf(
-      overview("tour-p-1", "Sylhet Eco Cottage", COLOR, "Organizer", 3, "815000", "366750", currency),
-      overview("tour-p-2", "Chattogram Logistics Van", "#D97706", "Organizer", 2, "528000", "312888.89", currency),
-      overview("tour-p-3", "Padma Cold Storage", "#4F46E5", "Partner", 3, "580000", "124200", currency),
+      overview("tour-p-1", "Sylhet Eco Cottage", COLOR, "Organizer", 3, "815000", "235000", "366750", currency),
+      overview("tour-p-2", "Chattogram Logistics Van", "#D97706", "Organizer", 2, "528000", "185000", "312888.89", currency),
+      overview("tour-p-3", "Padma Cold Storage", "#4F46E5", "Partner", 3, "580000", "120000", "124200", currency),
     ),
   )
 
@@ -67,6 +67,7 @@ internal object TourSampleData {
     role: String,
     members: Int,
     cash: String,
+    spent: String,
     net: String,
     currency: String = CurrencyCatalog.DEFAULT_CODE,
   ) = ProjectOverview(
@@ -83,6 +84,7 @@ internal object TourSampleData {
     roleName = role,
     memberCount = members,
     vaultBalance = BigDecimal(cash),
+    totalExpenses = BigDecimal(spent),
     myNetPosition = BigDecimal(net),
   )
 
@@ -186,7 +188,7 @@ internal object TourSampleData {
       mySummary = members.first(),
       myProfitSharePercentLabel = "45",
       goalDisplay = null,
-      openCapitalCalls = listOf(
+      capitalCalls = listOf(
         CapitalCallDisplay(
           call = call,
           roundIndex = 1,

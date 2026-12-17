@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -236,12 +237,22 @@ InvitePartnersCard(
 
     val confirmDialog = uiState.pendingConfirmDialog
     if (confirmDialog != null && details != null) {
-      ProjectDetailsConfirmDialog(
-        dialog = confirmDialog,
-        projectName = details.name,
-        onDismiss = { onAction(ProjectDetailsAction.DismissDialog) },
-        onConfirm = { onAction(ProjectDetailsAction.ConfirmDialog) },
-      )
+      if (confirmDialog is ProjectDetailsDialog.ClaimUnclaimedSeat) {
+        ClaimUnclaimedSeatDialog(
+          dialog = confirmDialog,
+          currency = details.currency,
+          onSelectSeat = { seatId -> onAction(ProjectDetailsAction.SelectClaimSeat(seatId)) },
+          onDismiss = { onAction(ProjectDetailsAction.DismissDialog) },
+          onConfirm = { onAction(ProjectDetailsAction.ConfirmDialog) },
+        )
+      } else {
+        ProjectDetailsConfirmDialog(
+          dialog = confirmDialog,
+          projectName = details.name,
+          onDismiss = { onAction(ProjectDetailsAction.DismissDialog) },
+          onConfirm = { onAction(ProjectDetailsAction.ConfirmDialog) },
+        )
+      }
     }
   }
 }
@@ -1274,6 +1285,7 @@ private fun ProjectDetailsConfirmDialog(
       confirmLabel = stringResource(R.string.details_dialog_confirm_leave)
       destructive = true
     }
+    is ProjectDetailsDialog.ClaimUnclaimedSeat -> return
   }
 
   AlertDialog(
@@ -1299,6 +1311,152 @@ private fun ProjectDetailsConfirmDialog(
           text = confirmLabel,
           style = MaterialTheme.typography.labelLarge,
           color = if (destructive) colors.negative else colors.project.primaryText,
+        )
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(
+          text = stringResource(R.string.common_cancel),
+          style = MaterialTheme.typography.labelLarge,
+          color = colors.textMuted,
+        )
+      }
+    },
+  )
+}
+
+@Composable
+private fun ClaimUnclaimedSeatDialog(
+  dialog: ProjectDetailsDialog.ClaimUnclaimedSeat,
+  currency: String,
+  onSelectSeat: (String?) -> Unit,
+  onDismiss: () -> Unit,
+  onConfirm: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val targetLabel = when (val target = dialog.target) {
+    is SeatClaimTarget.EmailInvite -> target.email
+    is SeatClaimTarget.JoinRequest -> target.member.fullName
+  }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    containerColor = colors.card,
+    titleContentColor = colors.textPrimary,
+    textContentColor = colors.textMuted,
+    title = {
+      Text(
+        text = stringResource(R.string.details_seat_claim_title),
+        style = MaterialTheme.typography.titleMedium,
+      )
+    },
+    text = {
+      Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Text(
+          text = stringResource(R.string.details_seat_claim_body, targetLabel),
+          style = MaterialTheme.typography.bodyMedium,
+          color = colors.textMuted,
+        )
+        dialog.seats.forEach { seat ->
+          val selected = dialog.selectedSeatId == seat.id
+          val detailParts = buildList {
+            if (seat.capital.signum() > 0) {
+              add(
+                stringResource(
+                  R.string.details_seat_claim_capital_logged,
+                  MoneyFormatter.format(seat.capital, currency),
+                ),
+              )
+            }
+            if (seat.waivedAmount.signum() > 0) {
+              add(
+                stringResource(
+                  R.string.details_seat_claim_waived_logged,
+                  MoneyFormatter.format(seat.waivedAmount, currency),
+                ),
+              )
+            }
+          }
+          Surface(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clip(RoundedCornerShape(12.dp))
+              .clickable(role = Role.RadioButton) { onSelectSeat(seat.id) },
+            shape = RoundedCornerShape(12.dp),
+            color = if (selected) colors.project.primarySoft else colors.surfaceSoft,
+            border = BorderStroke(1.dp, if (selected) colors.project.primary else colors.surfaceBorder),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              RadioButton(
+                selected = selected,
+                onClick = { onSelectSeat(seat.id) },
+              )
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = seat.label,
+                  style = MaterialTheme.typography.labelLarge,
+                  fontWeight = FontWeight.SemiBold,
+                  color = colors.textPrimary,
+                )
+                if (detailParts.isNotEmpty()) {
+                  Text(
+                    text = detailParts.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.project.primaryText,
+                  )
+                }
+              }
+            }
+          }
+        }
+        val newSelected = dialog.selectedSeatId == null
+        Surface(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.RadioButton) { onSelectSeat(null) },
+          shape = RoundedCornerShape(12.dp),
+          color = if (newSelected) colors.project.primarySoft else colors.surfaceSoft,
+          border = BorderStroke(1.dp, if (newSelected) colors.project.primary else colors.surfaceBorder),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            RadioButton(
+              selected = newSelected,
+              onClick = { onSelectSeat(null) },
+            )
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = stringResource(R.string.details_seat_claim_no_match),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.textPrimary,
+              )
+              Text(
+                text = stringResource(R.string.details_seat_claim_no_match_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textMuted,
+              )
+            }
+          }
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onConfirm) {
+        Text(
+          text = stringResource(R.string.details_seat_claim_confirm),
+          style = MaterialTheme.typography.labelLarge,
+          color = colors.project.primaryText,
         )
       }
     },

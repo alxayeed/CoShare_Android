@@ -27,6 +27,18 @@ data class PendingEmailInviteDto(
   @SerialName("role_name") val roleName: String = "Partner",
   @SerialName("expires_at") val expiresAt: String,
   @SerialName("created_at") val createdAt: String,
+  @SerialName("placeholder_seat_id") val placeholderSeatId: String? = null,
+)
+
+@Serializable
+data class UnclaimedPlaceholderSeatDto(
+  val id: String,
+  @SerialName("seat_number") val seatNumber: Int,
+  val label: String,
+  @Serializable(with = DecimalStringSerializer::class)
+  val capital: String = "0",
+  @Serializable(with = DecimalStringSerializer::class)
+  @SerialName("waived_amount") val waivedAmount: String = "0",
 )
 
 @Serializable
@@ -65,6 +77,7 @@ data class ProjectDetailsDto(
   @SerialName("my_permissions") val myPermissions: List<String> = emptyList(),
   val members: List<ProjectMemberDto> = emptyList(),
   @SerialName("email_invites") val emailInvites: List<PendingEmailInviteDto> = emptyList(),
+  @SerialName("unclaimed_seats") val unclaimedSeats: List<UnclaimedPlaceholderSeatDto> = emptyList(),
   val roles: List<ProjectRoleDto> = emptyList(),
   @SerialName("all_permissions") val allPermissions: List<PermissionInfoDto> = emptyList(),
 )
@@ -73,6 +86,7 @@ data class ProjectDetailsDto(
 data class CreateInviteRequest(
   val email: String? = null,
   @SerialName("refresh_code") val refreshCode: Boolean = false,
+  @SerialName("placeholder_seat_id") val placeholderSeatId: String? = null,
 )
 
 @Serializable

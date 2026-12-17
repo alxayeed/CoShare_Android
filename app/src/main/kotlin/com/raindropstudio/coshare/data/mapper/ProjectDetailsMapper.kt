@@ -10,6 +10,7 @@ import com.raindropstudio.coshare.data.remote.dto.ProjectCapitalSummaryDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectDetailsDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectMemberDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectRoleDto
+import com.raindropstudio.coshare.data.remote.dto.UnclaimedPlaceholderSeatDto
 import com.raindropstudio.coshare.domain.model.AuditLogItem
 import com.raindropstudio.coshare.domain.model.MembershipStatus
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
@@ -20,6 +21,7 @@ import com.raindropstudio.coshare.domain.model.ProjectInviteResult
 import com.raindropstudio.coshare.domain.model.ProjectMember
 import com.raindropstudio.coshare.domain.model.ProjectRole
 import com.raindropstudio.coshare.domain.model.ProjectStatus
+import com.raindropstudio.coshare.domain.model.UnclaimedPlaceholderSeat
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -48,6 +50,7 @@ fun ProjectDetailsDto.toDetailsEntity(json: Json, syncedAtMs: Long): ProjectDeta
     myUserId = myUserId,
     myPermissionsJson = json.encodeToString(ListSerializer(String.serializer()), myPermissions),
     emailInvitesJson = json.encodeToString(ListSerializer(PendingEmailInviteDto.serializer()), emailInvites),
+    unclaimedSeatsJson = json.encodeToString(ListSerializer(UnclaimedPlaceholderSeatDto.serializer()), unclaimedSeats),
     rolesJson = json.encodeToString(ListSerializer(ProjectRoleDto.serializer()), roles),
     allPermissionsJson = json.encodeToString(ListSerializer(PermissionInfoDto.serializer()), allPermissions),
     updatedAtEpochMs = syncedAtMs,
@@ -103,6 +106,9 @@ fun ProjectDetailsEntity.toDomain(
   val parsedEmailInvites = runCatching {
     json.decodeFromString(ListSerializer(PendingEmailInviteDto.serializer()), emailInvitesJson).map { it.toDomain() }
   }.getOrDefault(emptyList())
+  val parsedUnclaimedSeats = runCatching {
+    json.decodeFromString(ListSerializer(UnclaimedPlaceholderSeatDto.serializer()), unclaimedSeatsJson).map { it.toDomain() }
+  }.getOrDefault(emptyList())
 
   return ProjectDetails(
     id = projectId,
@@ -126,6 +132,7 @@ fun ProjectDetailsEntity.toDomain(
     myPermissions = parsedPerms,
     members = members.map { it.toDomain() },
     pendingEmailInvites = parsedEmailInvites,
+    unclaimedSeats = parsedUnclaimedSeats,
     roles = parsedRoles,
     allPermissions = parsedAllPerms,
   )
@@ -166,6 +173,7 @@ fun ProjectDetailsDto.toDomain(
       member.toDomain(capital = capDec, sharePercent = sharePct)
     },
     pendingEmailInvites = emailInvites.map { it.toDomain() },
+    unclaimedSeats = unclaimedSeats.map { it.toDomain() },
     roles = roles.map { it.toDomain() },
     allPermissions = allPermissions.map { it.toDomain() },
   )
@@ -212,6 +220,16 @@ fun PendingEmailInviteDto.toDomain(): PendingEmailInvite =
     roleName = roleName,
     expiresAt = parseInstantOrNull(expiresAt) ?: Instant.EPOCH,
     createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
+    placeholderSeatId = placeholderSeatId,
+  )
+
+fun UnclaimedPlaceholderSeatDto.toDomain(): UnclaimedPlaceholderSeat =
+  UnclaimedPlaceholderSeat(
+    id = id,
+    seatNumber = seatNumber,
+    label = label,
+    capital = MoneyFormatter.parseOrZero(capital),
+    waivedAmount = MoneyFormatter.parseOrZero(waivedAmount),
   )
 
 fun ProjectRoleDto.toDomain(): ProjectRole =

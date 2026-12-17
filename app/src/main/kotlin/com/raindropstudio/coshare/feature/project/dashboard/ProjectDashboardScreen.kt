@@ -31,7 +31,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.DatePicker
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -238,7 +240,7 @@ fun ProjectDashboardScreen(
     }
 
     uiState.deleteRoundConfirmId?.let { id ->
-      val round = uiState.openCapitalCalls.firstOrNull { it.call.id == id }?.call
+      val round = uiState.capitalCalls.firstOrNull { it.call.id == id }?.call
       val deleteColors = CoShareTheme.colors
       androidx.compose.material3.AlertDialog(
         onDismissRequest = { if (!uiState.isDeletingRound) onAction(ProjectDashboardAction.DismissDeleteRound) },
@@ -267,7 +269,7 @@ fun ProjectDashboardScreen(
     }
 
     uiState.roundDetailsId?.let { id ->
-      uiState.openCapitalCalls.firstOrNull { it.call.id == id }?.let { display ->
+      uiState.capitalCalls.firstOrNull { it.call.id == id }?.let { display ->
         RoundDetailsSheet(
           display = display,
           currency = uiState.currency,
@@ -293,14 +295,22 @@ fun ProjectDashboardScreen(
             onAction(ProjectDashboardAction.FilterFeedByRound(display.call.id))
           },
           onCloseRound = {
-            onAction(ProjectDashboardAction.CloseRound(id))
-            onAction(ProjectDashboardAction.DismissRoundDetails)
+            onAction(ProjectDashboardAction.OpenCloseRoundSheet(id))
           },
           onEditRound = { onAction(ProjectDashboardAction.StartEditRound(id)) },
           onDeleteRound = { onAction(ProjectDashboardAction.RequestDeleteRound(id)) },
           onDismiss = { onAction(ProjectDashboardAction.DismissRoundDetails) },
         )
       }
+    }
+
+    uiState.closeRoundSheet?.let { sheet ->
+      CloseRoundSettlementSheet(
+        sheet = sheet,
+        currency = uiState.currency,
+        isClosing = uiState.closingRoundId == sheet.callId,
+        onAction = onAction,
+      )
     }
 
     if (uiState.showHeldSubmissionsSheet) {
@@ -538,7 +548,7 @@ VaultHeroCard(
         contentPadding = PaddingValues(end = 16.dp, top = 16.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
-        items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
+        items(uiState.capitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
           Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_ROUND)) {
           CollectionRoundCard(
             display = callDisplay,
@@ -622,7 +632,7 @@ VaultHeroCard(
         }
       }
 
-      items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
+      items(uiState.capitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
         Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_ROUND)) {
           CollectionRoundCard(
             display = callDisplay,
@@ -749,13 +759,12 @@ private fun VaultHeroCard(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Total spent always shows. Earned / profit only appear once there are sales, so a group
-        // that only shares costs sees one clear number instead of a row of zeros.
+        // Total spent and Total earned always show (including ৳0); Net profit appears once there are sales.
         val hasSales = summary.totalRevenue.signum() != 0
         val vaultMetrics = buildList {
           add(Triple(stringResource(R.string.summary_expenses), summary.totalExpenses, false))
+          add(Triple(stringResource(R.string.summary_revenue), summary.totalRevenue, false))
           if (hasSales) {
-            add(Triple(stringResource(R.string.summary_revenue), summary.totalRevenue, false))
             add(Triple(stringResource(R.string.summary_net_profit), summary.netProfit, true))
           }
         }
@@ -1069,6 +1078,7 @@ private fun CollectionRoundCard(
   onOpenDetails: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val isClosed = display.call.status == CapitalCallStatus.CLOSED
   CoShareCard(modifier = Modifier.fillMaxWidth(), onClick = onOpenDetails) {
     Column(
       modifier = Modifier.padding(16.dp),
@@ -1094,28 +1104,57 @@ private fun CollectionRoundCard(
           }
         },
         trailing = {
-          if (display.myRemainingDue <= BigDecimal.ZERO) {
-            Text(
-              text = stringResource(R.string.summary_you_paid),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.SemiBold,
-              color = colors.project.primaryText,
-            )
-          } else {
-          Box(
-            modifier = Modifier
-              .clip(RoundedCornerShape(12.dp))
-              .background(colors.project.buttonGradient)
-              .clickable(role = Role.Button, onClick = onPayDue)
-              .padding(horizontal = 14.dp, vertical = 8.dp),
-          ) {
-            Text(
-              text = stringResource(R.string.summary_pay_due),
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = Color.White,
-            )
-          }
+          when {
+            isClosed -> {
+              Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = colors.surfaceSoft,
+                border = BorderStroke(1.dp, colors.surfaceBorder),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                  Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(13.dp),
+                  )
+                  Text(
+                    text = stringResource(R.string.summary_round_locked_badge),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textMuted,
+                  )
+                }
+              }
+            }
+            display.myRemainingDue <= BigDecimal.ZERO -> {
+              Text(
+                text = stringResource(R.string.summary_you_paid),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.project.primaryText,
+              )
+            }
+            else -> {
+              Box(
+                modifier = Modifier
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(colors.project.buttonGradient)
+                  .clickable(role = Role.Button, onClick = onPayDue)
+                  .padding(horizontal = 14.dp, vertical = 8.dp),
+              ) {
+                Text(
+                  text = stringResource(R.string.summary_pay_due),
+                  style = MaterialTheme.typography.labelMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = Color.White,
+                )
+              }
+            }
           }
         },
       )
@@ -1137,15 +1176,17 @@ private fun CollectionRoundCard(
           )
         },
         trailing = {
-          if (display.myRemainingDue > BigDecimal.ZERO) Text(
-            text = stringResource(
-              R.string.summary_your_due_format,
-              MoneyFormatter.format(display.myRemainingDue, currency),
-            ),
-            style = MaterialTheme.typography.bodyMedium.tabular(),
-            fontWeight = FontWeight.SemiBold,
-            color = colors.textPrimary,
-          )
+          if (!isClosed && display.myRemainingDue > BigDecimal.ZERO) {
+            Text(
+              text = stringResource(
+                R.string.summary_your_due_format,
+                MoneyFormatter.format(display.myRemainingDue, currency),
+              ),
+              style = MaterialTheme.typography.bodyMedium.tabular(),
+              fontWeight = FontWeight.SemiBold,
+              color = colors.textPrimary,
+            )
+          }
         },
       )
 
@@ -1202,6 +1243,7 @@ private fun RoundDetailsSheet(
     enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
   )
   val call = display.call
+  val isClosed = call.status == CapitalCallStatus.CLOSED
   val me = call.members.firstOrNull { it.userId == currentUserId }
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -1220,12 +1262,44 @@ private fun RoundDetailsSheet(
           .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-          Text(
-            text = "${stringResource(R.string.summary_round_label).uppercase()} #${display.roundIndex}",
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.project.primaryText,
-          )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = "${stringResource(R.string.summary_round_label).uppercase()} #${display.roundIndex}",
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.project.primaryText,
+            )
+            if (isClosed) {
+              Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = colors.surfaceSoft,
+                border = BorderStroke(1.dp, colors.surfaceBorder),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                  Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(13.dp),
+                  )
+                  Text(
+                    text = stringResource(R.string.summary_round_locked_badge),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textMuted,
+                  )
+                }
+              }
+            }
+          }
           Text(
             text = call.title,
             style = MaterialTheme.typography.titleMedium,
@@ -1240,6 +1314,13 @@ private fun RoundDetailsSheet(
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textMuted,
           )
+          if (isClosed) {
+            Text(
+              text = stringResource(R.string.round_details_locked_banner),
+              style = MaterialTheme.typography.bodySmall,
+              color = colors.textMuted,
+            )
+          }
         }
 
         AccentProgressBar(fraction = display.progressFraction)
@@ -1267,6 +1348,7 @@ private fun RoundDetailsSheet(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
           call.members.forEach { member ->
             val isMe = member.userId == currentUserId
+            val isWaivedOnly = member.waived > BigDecimal.ZERO && member.toPayNow <= BigDecimal.ZERO && member.paid <= BigDecimal.ZERO
             val settled = member.toPayNow <= BigDecimal.ZERO
             Surface(
               shape = RoundedCornerShape(14.dp),
@@ -1292,19 +1374,26 @@ private fun RoundDetailsSheet(
                   },
                   trailing = {
                     Text(
-                      text = if (settled) {
-                        stringResource(R.string.round_details_paid)
-                      } else {
-                        stringResource(R.string.round_details_to_pay, MoneyFormatter.format(member.toPayNow, currency))
+                      text = when {
+                        isWaivedOnly -> stringResource(R.string.round_details_waived_tag)
+                        settled -> stringResource(R.string.round_details_paid)
+                        else -> stringResource(R.string.round_details_to_pay, MoneyFormatter.format(member.toPayNow, currency))
                       },
                       style = MaterialTheme.typography.titleSmall.tabular(),
                       fontWeight = FontWeight.Bold,
-                      color = if (settled) colors.positive else colors.textPrimary,
+                      color = when {
+                        isWaivedOnly -> colors.warning
+                        settled -> colors.positive
+                        else -> colors.textPrimary
+                      },
                     )
                   },
                 )
                 val detail = buildList {
                   add(stringResource(R.string.round_details_this_round, MoneyFormatter.format(member.due, currency)))
+                  if (member.waived > BigDecimal.ZERO) {
+                    add(stringResource(R.string.round_details_waived, MoneyFormatter.format(member.waived, currency)))
+                  }
                   if (member.carriedIn > BigDecimal.ZERO) {
                     add(stringResource(R.string.round_details_carried, MoneyFormatter.format(member.carriedIn, currency)))
                   }
@@ -1325,14 +1414,14 @@ private fun RoundDetailsSheet(
           }
         }
 
-        if (me != null && me.toPayNow > BigDecimal.ZERO) {
+        if (!isClosed && me != null && me.toPayNow > BigDecimal.ZERO) {
           CoSharePrimaryButton(
             text = stringResource(R.string.summary_pay_due),
             onClick = onPayDue,
             modifier = Modifier.fillMaxWidth(),
           )
         }
-        if (me != null && me.extra > BigDecimal.ZERO) {
+        if (!isClosed && me != null && me.extra > BigDecimal.ZERO) {
           CoShareOutlinedButton(onClick = onSettleWithPartner, modifier = Modifier.fillMaxWidth()) {
             Text(
               text = stringResource(R.string.round_details_got_back),
@@ -1349,7 +1438,7 @@ private fun RoundDetailsSheet(
             color = colors.project.primaryText,
           )
         }
-        if (canManage) {
+        if (canManage && !isClosed) {
           CoShareOutlinedButton(
             onClick = onCloseRound,
             enabled = !isClosing,
@@ -1378,6 +1467,312 @@ private fun RoundDetailsSheet(
         }
       }
     }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CloseRoundSettlementSheet(
+  sheet: CloseRoundSheetState,
+  currency: String,
+  isClosing: Boolean,
+  onAction: (ProjectDashboardAction) -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
+  ModalBottomSheet(
+    onDismissRequest = { if (!isClosing) onAction(ProjectDashboardAction.DismissCloseRoundSheet) },
+    sheetState = sheetState,
+    containerColor = colors.card,
+    contentColor = colors.textPrimary,
+    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+  ) {
+    CoShareInheritFontScale {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .navigationBarsPadding()
+          .verticalScroll(rememberScrollState())
+          .padding(horizontal = 20.dp)
+          .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(
+            text = stringResource(R.string.close_round_sheet_title, sheet.roundIndex).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.project.primaryText,
+          )
+          Text(
+            text = sheet.title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary,
+          )
+          Text(
+            text = stringResource(R.string.close_round_sheet_subtitle, sheet.title),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textMuted,
+          )
+        }
+
+        if (sheet.memberDrafts.isEmpty()) {
+          Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = colors.positive.copy(alpha = 0.08f),
+            border = BorderStroke(1.dp, colors.positive.copy(alpha = 0.30f)),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Text(
+              text = stringResource(R.string.close_round_all_paid_message),
+              style = MaterialTheme.typography.bodyMedium,
+              color = colors.textPrimary,
+              modifier = Modifier.padding(14.dp),
+            )
+          }
+        } else {
+          Text(
+            text = stringResource(R.string.close_round_unpaid_header, sheet.memberDrafts.size).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted,
+          )
+          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            sheet.memberDrafts.forEach { draft ->
+              val remainingFormatted = MoneyFormatter.format(draft.remaining, currency)
+              Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = colors.surfaceSoft,
+                border = BorderStroke(1.dp, colors.surfaceBorder),
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Column(
+                  modifier = Modifier.padding(12.dp),
+                  verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  CoShareAdaptiveSpaceBetween(
+                    verticalSpacing = 4.dp,
+                    leading = {
+                      Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                      ) {
+                        Text(
+                          text = draft.fullName,
+                          style = MaterialTheme.typography.bodyMedium,
+                          fontWeight = FontWeight.SemiBold,
+                          color = colors.textPrimary,
+                        )
+                        if (draft.isPlaceholder) {
+                          Surface(
+                            shape = RoundedCornerShape(50),
+                            color = colors.project.primarySoft,
+                          ) {
+                            Text(
+                              text = stringResource(R.string.close_round_unjoined_badge),
+                              style = MaterialTheme.typography.labelSmall,
+                              color = colors.project.primaryText,
+                              modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                          }
+                        }
+                      }
+                    },
+                    trailing = {
+                      Text(
+                        text = stringResource(R.string.close_round_remaining_format, remainingFormatted),
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
+                      )
+                    },
+                  )
+
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  ) {
+                    CloseRoundOptionChip(
+                      label = stringResource(R.string.close_round_action_paid_on_behalf),
+                      selected = draft.paidOnBehalf,
+                      enabled = !isClosing,
+                      onClick = {
+                        onAction(
+                          ProjectDashboardAction.SetCloseRoundMemberPaidOnBehalf(
+                            memberKey = draft.memberKey,
+                            paidOnBehalf = true,
+                          ),
+                        )
+                      },
+                      modifier = Modifier.weight(1f),
+                    )
+                    CloseRoundOptionChip(
+                      label = stringResource(R.string.close_round_action_not_paid),
+                      selected = !draft.paidOnBehalf,
+                      enabled = !isClosing,
+                      onClick = {
+                        onAction(
+                          ProjectDashboardAction.SetCloseRoundMemberPaidOnBehalf(
+                            memberKey = draft.memberKey,
+                            paidOnBehalf = false,
+                          ),
+                        )
+                      },
+                      modifier = Modifier.weight(1f),
+                    )
+                  }
+
+                  if (draft.paidOnBehalf) {
+                    Text(
+                      text = stringResource(R.string.close_round_paid_on_behalf_hint, remainingFormatted),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = colors.positive,
+                    )
+                  } else {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                      Column(
+                        modifier = Modifier
+                          .weight(1f)
+                          .padding(end = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                      ) {
+                        Text(
+                          text = stringResource(R.string.close_round_carry_forward_label, remainingFormatted),
+                          style = MaterialTheme.typography.bodyMedium,
+                          color = colors.textPrimary,
+                        )
+                        if (!draft.carryForward) {
+                          Text(
+                            text = stringResource(R.string.close_round_carry_forward_off_hint, remainingFormatted),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.warning,
+                          )
+                        }
+                      }
+                      Switch(
+                        checked = draft.carryForward,
+                        enabled = !isClosing,
+                        onCheckedChange = { checked ->
+                          onAction(
+                            ProjectDashboardAction.SetCloseRoundMemberCarryForward(
+                              memberKey = draft.memberKey,
+                              carryForward = checked,
+                            ),
+                          )
+                        },
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        if (sheet.unspentVaultAmount > BigDecimal.ZERO) {
+          val unspentFormatted = MoneyFormatter.format(sheet.unspentVaultAmount, currency)
+          Text(
+            text = stringResource(R.string.close_round_pool_header).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted,
+          )
+          Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = colors.surfaceSoft,
+            border = BorderStroke(1.dp, colors.surfaceBorder),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Row(
+              modifier = Modifier.padding(12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              Column(
+                modifier = Modifier
+                  .weight(1f)
+                  .padding(end = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+              ) {
+                Text(
+                  text = stringResource(R.string.close_round_spend_pool_title, unspentFormatted),
+                  style = MaterialTheme.typography.bodyMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = colors.textPrimary,
+                )
+                Text(
+                  text = stringResource(R.string.close_round_spend_pool_desc),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = colors.textMuted,
+                )
+              }
+              Switch(
+                checked = sheet.spendRemainingPool,
+                enabled = !isClosing,
+                onCheckedChange = { checked ->
+                  onAction(ProjectDashboardAction.SetCloseRoundSpendRemainingPool(checked))
+                },
+              )
+            }
+          }
+        }
+
+        CoSharePrimaryButton(
+          text = stringResource(R.string.close_round_confirm_cta),
+          onClick = { onAction(ProjectDashboardAction.SubmitCloseRound) },
+          isLoading = isClosing,
+          modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(
+          onClick = { onAction(ProjectDashboardAction.DismissCloseRoundSheet) },
+          enabled = !isClosing,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            text = stringResource(R.string.common_cancel),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.textMuted,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun CloseRoundOptionChip(
+  label: String,
+  selected: Boolean,
+  enabled: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    modifier = modifier
+      .clip(RoundedCornerShape(10.dp))
+      .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick),
+    shape = RoundedCornerShape(10.dp),
+    color = if (selected) colors.project.primarySoft else colors.card,
+    border = BorderStroke(1.dp, if (selected) colors.project.primary else colors.surfaceBorder),
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelMedium,
+      fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+      color = if (selected) colors.project.primaryText else colors.textMuted,
+      textAlign = TextAlign.Center,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 8.dp, vertical = 9.dp),
+    )
   }
 }
 
@@ -2123,6 +2518,7 @@ private fun entryDisplayMeta(entry: LedgerEntry): EntryDisplayMeta {
       entry.entryType == LedgerEntryType.ADVANCE_TO_CAPITAL -> stringResource(R.string.feed_tag_payback)
     entry.entryType == LedgerEntryType.CAPITAL_SETTLEMENT -> stringResource(R.string.feed_tag_settlement)
     entry.entryType == LedgerEntryType.PROFIT_DISTRIBUTION -> stringResource(R.string.feed_tag_profit)
+    entry.entryType == LedgerEntryType.SEAT_CLAIM -> stringResource(R.string.feed_tag_seat_claim)
     entry.custody == CustodyType.VAULT -> stringResource(R.string.feed_custody_vault)
     entry.custody == CustodyType.PERSONAL -> stringResource(R.string.feed_custody_pocket)
     entry.custody == CustodyType.HELD_CASH -> stringResource(R.string.feed_custody_held)
@@ -2753,7 +3149,7 @@ private fun samplePreviewDashboardState(tab: DashboardTab): ProjectDashboardUiSt
       percentLabel = "78.5",
       endDateLabel = "30 Apr 2027",
     ),
-    openCapitalCalls = listOf(
+    capitalCalls = listOf(
       CapitalCallDisplay(
         call = call,
         roundIndex = 2,

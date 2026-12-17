@@ -351,6 +351,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
       LedgerEntryType.ADVANCE_TO_CAPITAL -> RecordMoneyAction.GOT_PAID_BACK
       LedgerEntryType.CAPITAL_SETTLEMENT -> RecordMoneyAction.PARTNER_PAID_ME
       LedgerEntryType.PROFIT_DISTRIBUTION -> RecordMoneyAction.SHARE_PROFIT
+      LedgerEntryType.SEAT_CLAIM,
       LedgerEntryType.REVERSAL -> RecordMoneyAction.PAID_FOR_PROJECT
     }
 

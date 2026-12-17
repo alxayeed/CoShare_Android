@@ -660,12 +660,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Project Invites, Transfer Ownership, Archive
     match = path.match(/^\/v1\/projects\/([^/]+)\/invites$/);
     if (method === "POST" && match) {
-      const body = await parseJson<{ email?: string; refresh_code?: boolean }>(req);
+      const body = await parseJson<{ email?: string; refresh_code?: boolean; placeholder_seat_id?: string | null }>(req);
       return json(
         await callRpc(client, "create_project_invite", {
           p_project_id: match[1],
           p_email: body.email ?? null,
           p_refresh_code: body.refresh_code ?? false,
+          p_placeholder_seat_id: body.placeholder_seat_id ?? null,
         }),
       );
     }
@@ -692,7 +693,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // Membership respond & remove/leave
     match = path.match(/^\/v1\/projects\/([^/]+)\/members\/([^/]+)\/respond$/);
     if (method === "POST" && match) {
-      const body = await parseJson<{ accept?: boolean }>(req);
+      const body = await parseJson<{ accept?: boolean; placeholder_seat_id?: string | null }>(req);
       if (typeof body.accept !== "boolean") {
         throw new ApiError(400, "validation_error", "accept (boolean) is required");
       }
@@ -700,6 +701,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         p_project_id: match[1],
         p_member_id: match[2],
         p_accept: body.accept,
+        p_placeholder_seat_id: body.placeholder_seat_id ?? null,
       });
       return json(null, 204);
     }
@@ -803,8 +805,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     match = path.match(/^\/v1\/projects\/([^/]+)\/capital-calls\/([^/]+)\/close$/);
     if (method === "POST" && match) {
-      await callRpc(client, "close_capital_call", { p_project_id: match[1], p_call_id: match[2] });
-      return json(null, 204);
+      const body = await parseJson<{
+        resolutions?: Array<{
+          member_key: string;
+          is_placeholder?: boolean;
+          action: "paid_on_behalf" | "not_paid";
+          carry_forward?: boolean;
+          amount?: number | string;
+        }>;
+        spend_remaining_pool?: boolean;
+      }>(req);
+      const res = await callRpc(client, "close_capital_call", {
+        p_project_id: match[1],
+        p_call_id: match[2],
+        p_resolutions: Array.isArray(body.resolutions) ? body.resolutions : [],
+        p_spend_remaining_pool: typeof body.spend_remaining_pool === "boolean" ? body.spend_remaining_pool : true,
+      });
+      return json(res ?? { status: "closed" }, 200);
     }
 
     // Ledger Entries List & Post

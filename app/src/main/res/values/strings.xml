@@ -115,6 +115,7 @@
     <string name="home_total_net_position">Total Net Position</string>
     <string name="home_active_count">%1$d Active</string>
     <string name="home_vault_balance">Project Cash</string>
+    <string name="home_total_spent">Total Spent</string>
     <string name="home_your_net_share">Your Net Share</string>
     <string name="home_partners_count">%1$d partners</string>
     <string name="home_archived_badge">Archived</string>
@@ -277,6 +278,13 @@
     <string name="details_ownership_transferred">Organizer role transferred.</string>
     <string name="details_project_archived">Project archived.</string>
     <string name="details_left_project">You left the project.</string>
+    <string name="details_seat_claim_title">Link to an unjoined partner?</string>
+    <string name="details_seat_claim_body">Past records already exist for an unjoined seat. Choose who %1$s is so all prior rounds and capital transfer automatically when they join.</string>
+    <string name="details_seat_claim_capital_logged">%1$s logged</string>
+    <string name="details_seat_claim_waived_logged">%1$s waived</string>
+    <string name="details_seat_claim_no_match">No, this is a new partner</string>
+    <string name="details_seat_claim_no_match_desc">Start them with a fresh zero balance</string>
+    <string name="details_seat_claim_confirm">Continue</string>
 
     <!-- Roles & Permissions (Screen 4b) -->
     <string name="roles_title">Roles &amp; Permissions</string>
@@ -305,7 +313,7 @@
     <!-- Summary Hub (Screen 5) -->
     <string name="summary_vault_label">PROJECT CASH</string>
     <string name="summary_vault_deficit_badge">Cash below zero</string>
-    <string name="summary_revenue">Earned from sales</string>
+    <string name="summary_revenue">Total earned</string>
     <string name="summary_expenses">Total spent</string>
     <string name="summary_net_profit">Earned minus spent</string>
     <string name="summary_action_collection_round">+ Collection Round</string>
@@ -315,7 +323,9 @@
     <string name="summary_ends_on">Ends %1$s</string>
     <string name="summary_percent_format" formatted="false">%1$s%%</string>
     <string name="summary_round_label">Collection Round</string>
+    <string name="summary_round_locked_badge">Locked</string>
     <string name="summary_round_tap_details">Tap for details</string>
+    <string name="round_details_locked_banner">This round is closed and locked. All payments, waivers, and expenses stay visible for reference.</string>
     <string name="round_details_each">%1$s from each partner</string>
     <string name="round_details_due_on">due %1$s</string>
     <string name="round_details_paid">Paid ✓</string>
@@ -324,6 +334,8 @@
     <string name="round_details_carried">%1$s from earlier rounds</string>
     <string name="round_details_paid_so_far">paid %1$s so far</string>
     <string name="round_details_extra">%1$s extra, counts toward the next round</string>
+    <string name="round_details_waived_tag">Waived</string>
+    <string name="round_details_waived">Waived %1$s</string>
     <string name="round_details_got_back">Got extra back from a partner</string>
     <string name="round_details_view_entries">View round entries in Feed</string>
     <string name="summary_you_paid">You paid ✓</string>
@@ -336,6 +348,21 @@
     <string name="summary_your_due_format">Your due: %1$s</string>
     <string name="summary_close_round">Close Round</string>
     <string name="summary_round_closed_success">Collection round closed.</string>
+    <string name="close_round_sheet_title">Close Round #%1$d</string>
+    <string name="close_round_sheet_subtitle">Confirm how unpaid partner shares and any unspent collected cash should be settled before locking %1$s.</string>
+    <string name="close_round_all_paid_message">All partners have already paid their share for this round.</string>
+    <string name="close_round_unpaid_header">Unpaid shares (%1$d)</string>
+    <string name="close_round_unjoined_badge">Not joined yet</string>
+    <string name="close_round_remaining_format">%1$s remaining</string>
+    <string name="close_round_action_paid_on_behalf">Paid &amp; spent on behalf</string>
+    <string name="close_round_action_not_paid">Not paid</string>
+    <string name="close_round_paid_on_behalf_hint">Logs %1$s under this seat and marks it spent for the round.</string>
+    <string name="close_round_carry_forward_label">Carry forward %1$s into next round</string>
+    <string name="close_round_carry_forward_off_hint">Off = waive %1$s for this round (won\'t carry forward).</string>
+    <string name="close_round_pool_header">Unspent cash collected in this round</string>
+    <string name="close_round_spend_pool_title">Count %1$s in Project Cash as spent</string>
+    <string name="close_round_spend_pool_desc">This money was collected during the round and is still sitting in Project Cash. Keep this on to mark it spent when closing.</string>
+    <string name="close_round_confirm_cta">Confirm &amp; Close Round</string>
     <string name="summary_round_created_success">Collection round started.</string>
     <string name="summary_ahead_behind_title">Who Has Put In What</string>
     <string name="summary_record_settlement">A partner paid me</string>
@@ -418,6 +445,7 @@
     <string name="feed_tag_payback">Payback</string>
     <string name="feed_tag_settlement">Settlement</string>
     <string name="feed_tag_profit">Profit</string>
+    <string name="feed_tag_seat_claim">Seat Claim</string>
     <string name="feed_tag_voided">Cancelled</string>
     <string name="feed_filter_round_chip">Round #%1$d ✕</string>
     <string name="feed_round_tag">Round #%1$d</string>
@@ -435,6 +463,7 @@
     <string name="wording_advance_to_capital">%1$s counted money they paid earlier as their share in the project.</string>
     <string name="wording_capital_settlement">%1$s received cash directly from another partner to even out what each has put in.</string>
     <string name="wording_profit_distribution">%1$s received their share of the profit from Project Cash.</string>
+    <string name="wording_seat_claim">%1$s joined and claimed their previously logged contributions.</string>
     <string name="wording_reversal">This entry cancels an earlier one.</string>
     <string name="entry_detail_title">Entry Details</string>
     <string name="entry_detail_note_label">Note</string>
@@ -705,7 +734,7 @@
     <string name="tour_home_fab_title">Start or join a project</string>
     <string name="tour_home_fab_body">Tap + to start your own project, or join a partner\'s project with the code they send you.</string>
     <string name="tour_home_project_title">Your projects</string>
-    <string name="tour_home_project_body">Each card shows the Project Cash and your share. Tap a project to open it.</string>
+    <string name="tour_home_project_body">Each card shows total spent and your share. Tap a project to open it.</string>
     <string name="tour_feed_filters_title">Find any entry</string>
     <string name="tour_feed_filters_body">The Feed lists every entry. Filter by time, partner or type.</string>
     <string name="tour_feed_totals_title">Money in, money out</string>

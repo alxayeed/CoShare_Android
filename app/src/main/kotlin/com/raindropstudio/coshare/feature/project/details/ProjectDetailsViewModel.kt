@@ -114,6 +114,13 @@ class ProjectDetailsViewModel @Inject constructor(
       ProjectDetailsAction.RequestLeaveProject -> {
         _uiState.update { it.copy(pendingConfirmDialog = ProjectDetailsDialog.LeaveProject) }
       }
+      is ProjectDetailsAction.SelectClaimSeat -> {
+        _uiState.update { state ->
+          val current = state.pendingConfirmDialog as? ProjectDetailsDialog.ClaimUnclaimedSeat
+            ?: return@update state
+          state.copy(pendingConfirmDialog = current.copy(selectedSeatId = action.seatId))
+        }
+      }
       ProjectDetailsAction.DismissDialog -> {
         _uiState.update { it.copy(pendingConfirmDialog = null) }
       }
@@ -195,6 +202,7 @@ class ProjectDetailsViewModel @Inject constructor(
         pendingRequests = pending,
         invitedMembers = invited,
         pendingEmailInvites = details.pendingEmailInvites,
+        unclaimedSeats = details.unclaimedSeats,
         canEditProject = checkPermission.canEditProject(details.myPermissions, details.status),
         canInviteMembers = canInvite,
         canCancelEmailInvites = canCancelEmail,
@@ -270,16 +278,43 @@ class ProjectDetailsViewModel @Inject constructor(
       }
       return
     }
+    val unclaimed = _uiState.value.unclaimedSeats
+    if (unclaimed.isNotEmpty()) {
+      _uiState.update {
+        it.copy(
+          pendingConfirmDialog = ProjectDetailsDialog.ClaimUnclaimedSeat(
+            target = SeatClaimTarget.EmailInvite(trimmed),
+            seats = unclaimed,
+            selectedSeatId = unclaimed.first().id,
+          ),
+        )
+      }
+      return
+    }
+    performEmailInvite(projectId = projectId, email = trimmed, placeholderSeatId = null)
+  }
+
+  private fun performEmailInvite(
+    projectId: String,
+    email: String,
+    placeholderSeatId: String?,
+  ) {
     viewModelScope.launch {
       _uiState.update { it.copy(isSubmittingAction = true, inviteEmailError = null) }
-      when (val result = projectRepository.createInvite(projectId = projectId, email = trimmed)) {
+      when (
+        val result = projectRepository.createInvite(
+          projectId = projectId,
+          email = email,
+          placeholderSeatId = placeholderSeatId,
+        )
+      ) {
         is AppResult.Success -> {
           _uiState.update {
             it.copy(
               isSubmittingAction = false,
               inviteEmail = "",
               showInviteEmailBox = false,
-              inviteSentTo = trimmed,
+              inviteSentTo = email,
               invitePendingRegistration = result.data.pendingRegistration,
             )
           }
@@ -297,10 +332,46 @@ class ProjectDetailsViewModel @Inject constructor(
   }
 
   private fun respondToJoinRequest(projectId: String, memberId: String, accept: Boolean) {
-    val memberName = _uiState.value.pendingRequests.firstOrNull { it.memberId == memberId }?.fullName.orEmpty()
+    val requester = _uiState.value.pendingRequests.firstOrNull { it.memberId == memberId }
+    val unclaimed = _uiState.value.unclaimedSeats
+    if (accept && requester != null && unclaimed.isNotEmpty()) {
+      _uiState.update {
+        it.copy(
+          pendingConfirmDialog = ProjectDetailsDialog.ClaimUnclaimedSeat(
+            target = SeatClaimTarget.JoinRequest(requester),
+            seats = unclaimed,
+            selectedSeatId = unclaimed.first().id,
+          ),
+        )
+      }
+      return
+    }
+    performRespondToJoinRequest(
+      projectId = projectId,
+      memberId = memberId,
+      memberName = requester?.fullName.orEmpty(),
+      accept = accept,
+      placeholderSeatId = null,
+    )
+  }
+
+  private fun performRespondToJoinRequest(
+    projectId: String,
+    memberId: String,
+    memberName: String,
+    accept: Boolean,
+    placeholderSeatId: String?,
+  ) {
     viewModelScope.launch {
       _uiState.update { it.copy(isSubmittingAction = true) }
-      when (val result = projectRepository.respondToInvite(projectId = projectId, memberId = memberId, accept = accept)) {
+      when (
+        val result = projectRepository.respondToInvite(
+          projectId = projectId,
+          memberId = memberId,
+          accept = accept,
+          placeholderSeatId = placeholderSeatId,
+        )
+      ) {
         is AppResult.Success -> {
           _uiState.update { it.copy(isSubmittingAction = false) }
           val msg = if (accept) {
@@ -321,6 +392,27 @@ class ProjectDetailsViewModel @Inject constructor(
   private fun confirmPendingDialog(projectId: String) {
     val dialog = _uiState.value.pendingConfirmDialog ?: return
     _uiState.update { it.copy(pendingConfirmDialog = null) }
+    if (dialog is ProjectDetailsDialog.ClaimUnclaimedSeat) {
+      when (val target = dialog.target) {
+        is SeatClaimTarget.EmailInvite -> {
+          performEmailInvite(
+            projectId = projectId,
+            email = target.email,
+            placeholderSeatId = dialog.selectedSeatId,
+          )
+        }
+        is SeatClaimTarget.JoinRequest -> {
+          performRespondToJoinRequest(
+            projectId = projectId,
+            memberId = target.member.memberId,
+            memberName = target.member.fullName,
+            accept = true,
+            placeholderSeatId = dialog.selectedSeatId,
+          )
+        }
+      }
+      return
+    }
     viewModelScope.launch {
       _uiState.update { it.copy(isSubmittingAction = true) }
       when (dialog) {

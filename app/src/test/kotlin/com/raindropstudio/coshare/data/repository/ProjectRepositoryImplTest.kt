@@ -364,7 +364,12 @@ class ProjectRepositoryImplTest {
       }
     }
 
-    override suspend fun respondToMembership(projectId: String, memberId: String, accept: Boolean) {
+    override suspend fun respondToMembership(
+      projectId: String,
+      memberId: String,
+      accept: Boolean,
+      placeholderSeatId: String?,
+    ) {
       inviteList.removeAll { it.memberId == memberId }
       if (accept) {
         projectList.add(

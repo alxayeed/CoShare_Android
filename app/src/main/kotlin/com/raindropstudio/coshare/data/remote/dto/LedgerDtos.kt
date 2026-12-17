@@ -61,6 +61,8 @@ data class CapitalCallMemberDueDto(
   @Serializable(with = DecimalStringSerializer::class)
   val due: String = "0",
   @Serializable(with = DecimalStringSerializer::class)
+  val waived: String = "0",
+  @Serializable(with = DecimalStringSerializer::class)
   val paid: String = "0",
   @Serializable(with = DecimalStringSerializer::class)
   val remaining: String = "0",
@@ -84,7 +86,24 @@ data class CapitalCallDto(
   val status: String = "open",
   @SerialName("created_by") val createdBy: String = "",
   @SerialName("created_at") val createdAt: String,
+  @Serializable(with = DecimalStringSerializer::class)
+  @SerialName("unspent_vault_amount") val unspentVaultAmount: String = "0",
   val members: List<CapitalCallMemberDueDto> = emptyList(),
+)
+
+@Serializable
+data class CloseCapitalCallResolutionDto(
+  @SerialName("member_key") val memberKey: String,
+  @SerialName("is_placeholder") val isPlaceholder: Boolean = false,
+  val action: String,
+  @SerialName("carry_forward") val carryForward: Boolean = true,
+  val amount: String? = null,
+)
+
+@Serializable
+data class CloseCapitalCallRequest(
+  val resolutions: List<CloseCapitalCallResolutionDto> = emptyList(),
+  @SerialName("spend_remaining_pool") val spendRemainingPool: Boolean = true,
 )
 
 @Serializable

@@ -28,6 +28,8 @@ data class ProjectEntity(
   val memberCount: Int,
   @ColumnInfo(name = "vault_balance")
   val vaultBalance: String,
+  @ColumnInfo(name = "total_expenses", defaultValue = "0")
+  val totalExpenses: String = "0",
   @ColumnInfo(name = "my_net_position")
   val myNetPosition: String,
   @ColumnInfo(name = "sort_order")

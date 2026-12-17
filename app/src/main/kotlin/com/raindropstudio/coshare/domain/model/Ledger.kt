@@ -13,6 +13,7 @@ enum class LedgerEntryType(val wireValue: String) {
   ADVANCE_TO_CAPITAL("advance_to_capital"),
   CAPITAL_SETTLEMENT("capital_settlement"),
   PROFIT_DISTRIBUTION("profit_distribution"),
+  SEAT_CLAIM("seat_claim"),
   REVERSAL("reversal");
 
   companion object {
@@ -135,6 +136,8 @@ data class CapitalCallMemberDue(
   val extra: BigDecimal = BigDecimal.ZERO,
   /** A partner seat nobody has taken yet; shown as "Partner #n". */
   val isPlaceholder: Boolean = false,
+  /** Amount waived (not carried forward) when the round was closed. */
+  val waived: BigDecimal = BigDecimal.ZERO,
 )
 
 data class CapitalCall(
@@ -147,6 +150,7 @@ data class CapitalCall(
   val createdBy: String,
   val createdAt: Instant,
   val members: List<CapitalCallMemberDue>,
+  val unspentVaultAmount: BigDecimal = BigDecimal.ZERO,
 ) {
   val totalDue: BigDecimal
     get() = members.fold(BigDecimal.ZERO) { acc, m -> acc + m.due }
@@ -251,6 +255,24 @@ data class CreateCapitalCallInput(
   /** Set when recording a round that already happened. */
   val startedOn: LocalDate? = null,
   val alreadyClosed: Boolean = false,
+)
+
+enum class RoundMemberCloseAction(val wireValue: String) {
+  PAID_ON_BEHALF("paid_on_behalf"),
+  NOT_PAID("not_paid"),
+}
+
+data class RoundCloseMemberResolution(
+  val memberKey: String,
+  val isPlaceholder: Boolean,
+  val action: RoundMemberCloseAction,
+  val carryForward: Boolean = true,
+  val amount: BigDecimal? = null,
+)
+
+data class CloseCapitalCallInput(
+  val resolutions: List<RoundCloseMemberResolution> = emptyList(),
+  val spendRemainingPool: Boolean = true,
 )
 
 sealed interface PostEntryResult {

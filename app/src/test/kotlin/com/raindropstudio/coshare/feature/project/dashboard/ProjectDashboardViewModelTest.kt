@@ -6,6 +6,7 @@ import com.raindropstudio.coshare.domain.model.FeedTimePeriod
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.LedgerFeedPage
+import com.raindropstudio.coshare.domain.model.RoundMemberCloseAction
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatReplySummary
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
@@ -108,8 +109,8 @@ class ProjectDashboardViewModelTest {
     assertTrue(state.canDistributeProfit)
     assertEquals("53.8", state.myProfitSharePercentLabel)
     assertEquals("40.0", state.goalDisplay?.percentLabel)
-    assertEquals(1, state.openCapitalCalls.size)
-    assertEquals(BigDecimal("3500"), state.openCapitalCalls.first().myRemainingDue)
+    assertEquals(1, state.capitalCalls.size)
+    assertEquals(BigDecimal("3500"), state.capitalCalls.first().myRemainingDue)
     assertEquals(1, state.feedEntries.size)
   }
 
@@ -364,7 +365,7 @@ class ProjectDashboardViewModelTest {
       preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
-    val calls = viewModel.uiState.value.openCapitalCalls
+    val calls = viewModel.uiState.value.capitalCalls
     assertEquals(2, calls.size)
     val r2 = calls.first { it.call.id == "cc-2" }
     val r1 = calls.first { it.call.id == "cc-1" }
@@ -379,5 +380,138 @@ class ProjectDashboardViewModelTest {
     assertEquals(DashboardTab.FEED, stateAfterFilter.activeTab)
     assertEquals("cc-2", stateAfterFilter.feedFilter.capitalCallId)
     assertEquals(FeedTimePeriod.ALL_TIME, stateAfterFilter.feedFilter.timePeriod)
+  }
+
+  @Test
+  fun closeRoundSheet_collectsUnpaidResolutionsAndPoolFlushAndSubmits() = runTest {
+    val callWithUnpaid = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-close",
+      title = "Round 2",
+      unspentVaultAmount = BigDecimal("10600.00"),
+      members = listOf(
+        com.raindropstudio.coshare.domain.model.CapitalCallMemberDue(
+          userId = "u-1",
+          fullName = "Al Xayeed",
+          avatarUrl = null,
+          capitalBefore = BigDecimal("10000.00"),
+          due = BigDecimal("5300.00"),
+          paid = BigDecimal("5300.00"),
+          remaining = BigDecimal.ZERO,
+        ),
+        com.raindropstudio.coshare.domain.model.CapitalCallMemberDue(
+          userId = "u-2",
+          fullName = "Abid",
+          avatarUrl = null,
+          capitalBefore = BigDecimal("7500.00"),
+          due = BigDecimal("5300.00"),
+          paid = BigDecimal.ZERO,
+          remaining = BigDecimal("5300.00"),
+        ),
+        com.raindropstudio.coshare.domain.model.CapitalCallMemberDue(
+          userId = "seat-4",
+          fullName = "Partner #4",
+          avatarUrl = null,
+          capitalBefore = BigDecimal.ZERO,
+          due = BigDecimal("5300.00"),
+          paid = BigDecimal.ZERO,
+          remaining = BigDecimal("5300.00"),
+          isPlaceholder = true,
+        ),
+      ),
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      callsFlow.value = listOf(callWithUnpaid)
+    }
+
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "summary",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = ledgerRepo,
+      chatRepository = FakeChatRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    viewModel.onAction(ProjectDashboardAction.OpenCloseRoundSheet("cc-close"))
+    val initialSheet = viewModel.uiState.value.closeRoundSheet
+    assertNotNull(initialSheet)
+    assertEquals(2, initialSheet!!.memberDrafts.size)
+    assertEquals(BigDecimal("10600.00"), initialSheet.unspentVaultAmount)
+    assertTrue(initialSheet.spendRemainingPool)
+
+    // Mark Partner #4 paid on behalf, and waive Abid's unpaid share (carryForward = false)
+    viewModel.onAction(
+      ProjectDashboardAction.SetCloseRoundMemberPaidOnBehalf(
+        memberKey = "seat-4",
+        paidOnBehalf = true,
+      ),
+    )
+    viewModel.onAction(
+      ProjectDashboardAction.SetCloseRoundMemberCarryForward(
+        memberKey = "u-2",
+        carryForward = false,
+      ),
+    )
+    viewModel.onAction(ProjectDashboardAction.SubmitCloseRound)
+
+    assertEquals("cc-close", ledgerRepo.closedCallId)
+    val submitted = ledgerRepo.lastCloseInput
+    assertNotNull(submitted)
+    assertTrue(submitted!!.spendRemainingPool)
+    assertEquals(2, submitted.resolutions.size)
+    val abidRes = submitted.resolutions.first { it.memberKey == "u-2" }
+    val seat4Res = submitted.resolutions.first { it.memberKey == "seat-4" }
+    assertEquals(RoundMemberCloseAction.NOT_PAID, abidRes.action)
+    assertFalse(abidRes.carryForward)
+    assertEquals(RoundMemberCloseAction.PAID_ON_BEHALF, seat4Res.action)
+    assertTrue(seat4Res.isPlaceholder)
+    assertEquals(BigDecimal("5300.00"), seat4Res.amount)
+    assertNull(viewModel.uiState.value.closeRoundSheet)
+  }
+
+  @Test
+  fun closedRoundsRemainVisibleAndLocked_cannotBeEditedDeletedOrReclosed() = runTest {
+    val closedRound = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-closed",
+      title = "Starting Fund",
+      status = com.raindropstudio.coshare.domain.model.CapitalCallStatus.CLOSED,
+      createdAt = java.time.Instant.parse("2026-12-01T10:00:00Z"),
+    )
+    val openRound = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-open",
+      title = "Round 2",
+      status = com.raindropstudio.coshare.domain.model.CapitalCallStatus.OPEN,
+      createdAt = java.time.Instant.parse("2026-12-10T10:00:00Z"),
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      callsFlow.value = listOf(closedRound, openRound)
+    }
+
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "summary",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = ledgerRepo,
+      chatRepository = FakeChatRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    val calls = viewModel.uiState.value.capitalCalls
+    assertEquals(2, calls.size)
+    assertEquals("cc-open", calls[0].call.id)
+    assertEquals("cc-closed", calls[1].call.id)
+    assertEquals(1, calls[1].roundIndex)
+    assertEquals(2, calls[0].roundIndex)
+
+    viewModel.onAction(ProjectDashboardAction.OpenCloseRoundSheet("cc-closed"))
+    assertNull(viewModel.uiState.value.closeRoundSheet)
+
+    viewModel.onAction(ProjectDashboardAction.StartEditRound("cc-closed"))
+    assertFalse(viewModel.uiState.value.showCreateRoundSheet)
+
+    viewModel.onAction(ProjectDashboardAction.RequestDeleteRound("cc-closed"))
+    assertNull(viewModel.uiState.value.deleteRoundConfirmId)
   }
 }

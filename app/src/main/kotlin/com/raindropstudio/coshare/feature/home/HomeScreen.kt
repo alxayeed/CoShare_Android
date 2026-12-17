@@ -683,13 +683,13 @@ private fun ProjectListCard(
         leading = {
           Column {
             Text(
-              text = stringResource(R.string.home_vault_balance),
+              text = stringResource(R.string.home_total_spent),
               style = MaterialTheme.typography.labelMedium,
               color = colors.textSubtle,
             )
             Spacer(modifier = Modifier.height(2.dp))
             MoneyText(
-              amount = project.vaultBalance,
+              amount = project.totalExpenses,
               currencyCode = project.currency,
               style = MaterialTheme.typography.titleSmall,
             )
@@ -979,6 +979,7 @@ private fun HomeScreenPreview() {
             roleName = "Organizer",
             memberCount = 4,
             vaultBalance = BigDecimal("48500"),
+            totalExpenses = BigDecimal("21500"),
             myNetPosition = BigDecimal("26400"),
           ),
           ProjectOverview(
@@ -995,6 +996,7 @@ private fun HomeScreenPreview() {
             roleName = "Partner",
             memberCount = 6,
             vaultBalance = BigDecimal("112000"),
+            totalExpenses = BigDecimal("68000"),
             myNetPosition = BigDecimal("31000"),
           ),
         ),
@@ -1067,6 +1069,7 @@ private fun sampleHomePreviewState(): HomeUiState = HomeUiState(
       roleName = "Organizer",
       memberCount = 4,
       vaultBalance = BigDecimal("48500"),
+      totalExpenses = BigDecimal("21500"),
       myNetPosition = BigDecimal("26400"),
     ),
     ProjectOverview(
@@ -1083,6 +1086,7 @@ private fun sampleHomePreviewState(): HomeUiState = HomeUiState(
       roleName = "Partner",
       memberCount = 6,
       vaultBalance = BigDecimal("112000"),
+      totalExpenses = BigDecimal("68000"),
       myNetPosition = BigDecimal("31000"),
     ),
   ),

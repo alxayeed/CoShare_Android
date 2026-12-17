@@ -30,6 +30,7 @@ class EntryWordingTest {
     assertEquals(R.string.wording_advance_to_capital, resOf(LedgerEntryType.ADVANCE_TO_CAPITAL, null))
     assertEquals(R.string.wording_capital_settlement, resOf(LedgerEntryType.CAPITAL_SETTLEMENT, null))
     assertEquals(R.string.wording_profit_distribution, resOf(LedgerEntryType.PROFIT_DISTRIBUTION, null))
+    assertEquals(R.string.wording_seat_claim, resOf(LedgerEntryType.SEAT_CLAIM, null))
     assertEquals(R.string.wording_reversal, resOf(LedgerEntryType.REVERSAL, null))
   }
 

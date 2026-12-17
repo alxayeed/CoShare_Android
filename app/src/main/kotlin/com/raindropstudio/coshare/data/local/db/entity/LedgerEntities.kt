@@ -52,6 +52,8 @@ data class CapitalCallEntity(
   val createdBy: String,
   @ColumnInfo(name = "created_at_iso")
   val createdAtIso: String,
+  @ColumnInfo(name = "unspent_vault_amount")
+  val unspentVaultAmount: String = "0",
   @ColumnInfo(name = "members_json")
   val membersJson: String,
   @ColumnInfo(name = "sort_order")

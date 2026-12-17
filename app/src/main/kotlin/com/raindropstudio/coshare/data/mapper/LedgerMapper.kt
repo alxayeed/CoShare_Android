@@ -108,6 +108,7 @@ fun CapitalCallMemberDueDto.toDomain(): CapitalCallMemberDue = CapitalCallMember
   toPayNow = toPayNow?.let { MoneyFormatter.parseOrZero(it) } ?: MoneyFormatter.parseOrZero(remaining),
   extra = MoneyFormatter.parseOrZero(extra),
   isPlaceholder = isPlaceholder,
+  waived = MoneyFormatter.parseOrZero(waived),
 )
 
 fun CapitalCallDto.toDomain(): CapitalCall = CapitalCall(
@@ -120,6 +121,7 @@ fun CapitalCallDto.toDomain(): CapitalCall = CapitalCall(
   createdBy = createdBy,
   createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
   members = members.map { it.toDomain() },
+  unspentVaultAmount = MoneyFormatter.parseOrZero(unspentVaultAmount),
 )
 
 fun CapitalCallDto.toEntity(json: Json, sortOrder: Int): CapitalCallEntity = CapitalCallEntity(
@@ -131,6 +133,7 @@ fun CapitalCallDto.toEntity(json: Json, sortOrder: Int): CapitalCallEntity = Cap
   status = status,
   createdBy = createdBy,
   createdAtIso = createdAt,
+  unspentVaultAmount = unspentVaultAmount,
   membersJson = json.encodeToString(members),
   sortOrder = sortOrder,
 )
@@ -148,6 +151,7 @@ fun CapitalCallEntity.toDomain(json: Json): CapitalCall {
     createdBy = createdBy,
     createdAt = parseInstantOrNull(createdAtIso) ?: Instant.EPOCH,
     members = memberDtos.map { it.toDomain() },
+    unspentVaultAmount = MoneyFormatter.parseOrZero(unspentVaultAmount),
   )
 }
 

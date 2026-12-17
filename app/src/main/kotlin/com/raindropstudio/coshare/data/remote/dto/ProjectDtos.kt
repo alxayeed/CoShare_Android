@@ -31,6 +31,8 @@ data class ProjectOverviewDto(
   @Serializable(with = DecimalStringSerializer::class)
   @SerialName("vault_balance") val vaultBalance: String = "0",
   @Serializable(with = DecimalStringSerializer::class)
+  @SerialName("total_expenses") val totalExpenses: String = "0",
+  @Serializable(with = DecimalStringSerializer::class)
   @SerialName("my_net_position") val myNetPosition: String = "0",
 )
 
@@ -133,6 +135,7 @@ data class JoinProjectResponseDto(
 @Serializable
 data class RespondMembershipRequest(
   val accept: Boolean,
+  @SerialName("placeholder_seat_id") val placeholderSeatId: String? = null,
 )
 
 @Serializable

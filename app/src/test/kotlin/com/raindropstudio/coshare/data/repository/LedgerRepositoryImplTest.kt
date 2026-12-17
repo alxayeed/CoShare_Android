@@ -12,6 +12,7 @@ import com.raindropstudio.coshare.data.local.db.entity.ProjectSummaryEntity
 import com.raindropstudio.coshare.data.remote.CoShareHttpException
 import com.raindropstudio.coshare.data.remote.dto.AuditLogDto
 import com.raindropstudio.coshare.data.remote.dto.CapitalCallDto
+import com.raindropstudio.coshare.data.remote.dto.CloseCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateCapitalCallResponseDto
 import com.raindropstudio.coshare.data.remote.dto.UpdateCapitalCallRequest
@@ -314,7 +315,11 @@ class LedgerRepositoryImplTest {
     override suspend fun createCapitalCall(projectId: String, request: CreateCapitalCallRequest) =
       CreateCapitalCallResponseDto("cc-new")
 
-    override suspend fun closeCapitalCall(projectId: String, callId: String) = Unit
+    override suspend fun closeCapitalCall(
+      projectId: String,
+      callId: String,
+      request: CloseCapitalCallRequest,
+    ) = Unit
 
     override suspend fun updateCapitalCall(projectId: String, callId: String, request: UpdateCapitalCallRequest) = Unit
 
@@ -404,7 +409,12 @@ class LedgerRepositoryImplTest {
     override suspend fun getInvitePreview(inviteCode: String): InvitePreviewDto = InvitePreviewDto("p", "Bogra")
     override suspend fun joinByInviteCode(inviteCode: String): JoinProjectResponseDto = JoinProjectResponseDto("p", "Bogra", "m")
     override suspend fun createInvite(projectId: String, request: CreateInviteRequest): CreateInviteResponseDto = CreateInviteResponseDto("C")
-    override suspend fun respondToMembership(projectId: String, memberId: String, accept: Boolean) = Unit
+    override suspend fun respondToMembership(
+      projectId: String,
+      memberId: String,
+      accept: Boolean,
+      placeholderSeatId: String?,
+    ) = Unit
     override suspend fun removeOrLeaveMember(projectId: String, memberId: String) = Unit
     override suspend fun cancelEmailInvite(projectId: String, emailInviteId: String) = Unit
     override suspend fun transferOwnership(projectId: String, newOwnerUserId: String) = Unit

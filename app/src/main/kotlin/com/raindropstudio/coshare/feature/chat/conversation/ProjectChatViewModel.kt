@@ -1218,6 +1218,7 @@ class ProjectChatViewModel @AssistedInject constructor(
     LedgerEntryType.ADVANCE_TO_CAPITAL -> "Capital Convert"
     LedgerEntryType.CAPITAL_SETTLEMENT -> "Settlement"
     LedgerEntryType.PROFIT_DISTRIBUTION -> "Profit Share"
+    LedgerEntryType.SEAT_CLAIM -> "Seat Claim"
     LedgerEntryType.REVERSAL -> "Reversal"
   }
 

@@ -43,6 +43,15 @@ data class PendingEmailInvite(
   val roleName: String,
   val expiresAt: Instant,
   val createdAt: Instant,
+  val placeholderSeatId: String? = null,
+)
+
+data class UnclaimedPlaceholderSeat(
+  val id: String,
+  val seatNumber: Int,
+  val label: String,
+  val capital: BigDecimal,
+  val waivedAmount: BigDecimal,
 )
 
 data class ProjectRole(
@@ -76,6 +85,7 @@ data class ProjectDetails(
   val myPermissions: Set<String>,
   val members: List<ProjectMember>,
   val pendingEmailInvites: List<PendingEmailInvite> = emptyList(),
+  val unclaimedSeats: List<UnclaimedPlaceholderSeat> = emptyList(),
   val roles: List<ProjectRole>,
   val allPermissions: List<PermissionInfo>,
 ) {

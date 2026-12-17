@@ -158,10 +158,20 @@ class InvitePreviewViewModelTest {
       JoinProjectResult(projectId = "p-inv", projectName = "Gazipur Dairy Pool", memberId = "m-1"),
     )
 
-    override suspend fun createInvite(projectId: String, email: String?, refreshCode: Boolean) =
+    override suspend fun createInvite(
+      projectId: String,
+      email: String?,
+      refreshCode: Boolean,
+      placeholderSeatId: String?,
+    ) =
       AppResult.Error(AppError.Unknown)
 
-    override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean): AppResult<Unit> {
+    override suspend fun respondToInvite(
+      projectId: String,
+      memberId: String,
+      accept: Boolean,
+      placeholderSeatId: String?,
+    ): AppResult<Unit> {
       respondedCall = Triple(projectId, memberId, accept)
       return AppResult.Success(Unit)
     }

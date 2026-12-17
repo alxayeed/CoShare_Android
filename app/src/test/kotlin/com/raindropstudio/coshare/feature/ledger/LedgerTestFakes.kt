@@ -10,6 +10,7 @@ import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.CapitalCall
 import com.raindropstudio.coshare.domain.model.CapitalCallMemberDue
 import com.raindropstudio.coshare.domain.model.CapitalCallStatus
+import com.raindropstudio.coshare.domain.model.CloseCapitalCallInput
 import com.raindropstudio.coshare.domain.model.CreateCapitalCallInput
 import com.raindropstudio.coshare.domain.model.CreateLedgerEntryInput
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
@@ -92,6 +93,7 @@ internal class FakeLedgerRepo : LedgerRepository {
   var lastReverseReason: String? = null
   var lastCapitalCallInput: CreateCapitalCallInput? = null
   var closedCallId: String? = null
+  var lastCloseInput: CloseCapitalCallInput? = null
   var decidedSubmission: Pair<String, Boolean>? = null
 
   override fun observeProjectSummary(projectId: String): Flow<ProjectSummary?> = summaryFlow
@@ -107,8 +109,13 @@ internal class FakeLedgerRepo : LedgerRepository {
     return AppResult.Success("cc-new")
   }
 
-  override suspend fun closeCapitalCall(projectId: String, callId: String): AppResult<Unit> {
+  override suspend fun closeCapitalCall(
+    projectId: String,
+    callId: String,
+    input: CloseCapitalCallInput,
+  ): AppResult<Unit> {
     closedCallId = callId
+    lastCloseInput = input
     return AppResult.Success(Unit)
   }
 
@@ -214,10 +221,20 @@ internal class FakeLedgerProjectRepo(
   override suspend fun joinByInviteCode(inviteCode: String): AppResult<JoinProjectResult> =
     AppResult.Error(AppError.NotFound())
 
-  override suspend fun createInvite(projectId: String, email: String?, refreshCode: Boolean): AppResult<ProjectInviteResult> =
+  override suspend fun createInvite(
+    projectId: String,
+    email: String?,
+    refreshCode: Boolean,
+    placeholderSeatId: String?,
+  ): AppResult<ProjectInviteResult> =
     AppResult.Error(AppError.NotFound())
 
-  override suspend fun respondToInvite(projectId: String, memberId: String, accept: Boolean): AppResult<Unit> =
+  override suspend fun respondToInvite(
+    projectId: String,
+    memberId: String,
+    accept: Boolean,
+    placeholderSeatId: String?,
+  ): AppResult<Unit> =
     AppResult.Success(Unit)
 
   override suspend fun removeOrLeaveMember(projectId: String, memberId: String): AppResult<Unit> =

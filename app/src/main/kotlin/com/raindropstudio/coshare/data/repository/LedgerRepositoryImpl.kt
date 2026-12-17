@@ -6,6 +6,8 @@ import com.raindropstudio.coshare.data.local.db.dao.LedgerDao
 import com.raindropstudio.coshare.data.local.db.entity.OutboxEntryEntity
 import com.raindropstudio.coshare.data.mapper.toDomain
 import com.raindropstudio.coshare.data.mapper.toEntity
+import com.raindropstudio.coshare.data.remote.dto.CloseCapitalCallRequest
+import com.raindropstudio.coshare.data.remote.dto.CloseCapitalCallResolutionDto
 import com.raindropstudio.coshare.data.remote.dto.CreateCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.UpdateCapitalCallRequest
 import com.raindropstudio.coshare.data.remote.dto.DecideSubmissionRequest
@@ -18,6 +20,7 @@ import com.raindropstudio.coshare.data.remote.source.ProjectRemoteDataSource
 import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.CapitalCall
+import com.raindropstudio.coshare.domain.model.CloseCapitalCallInput
 import com.raindropstudio.coshare.domain.model.CreateCapitalCallInput
 import com.raindropstudio.coshare.domain.model.CreateLedgerEntryInput
 import com.raindropstudio.coshare.domain.model.DecideSubmissionResult
@@ -99,12 +102,32 @@ class LedgerRepositoryImpl @Inject constructor(
       }
     }
 
-  override suspend fun closeCapitalCall(projectId: String, callId: String): AppResult<Unit> =
+  override suspend fun closeCapitalCall(
+    projectId: String,
+    callId: String,
+    input: CloseCapitalCallInput,
+  ): AppResult<Unit> =
     safeCall(json) {
-      ledgerRemoteDataSource.closeCapitalCall(projectId = projectId, callId = callId)
+      ledgerRemoteDataSource.closeCapitalCall(
+        projectId = projectId,
+        callId = callId,
+        request = CloseCapitalCallRequest(
+          resolutions = input.resolutions.map { res ->
+            CloseCapitalCallResolutionDto(
+              memberKey = res.memberKey,
+              isPlaceholder = res.isPlaceholder,
+              action = res.action.wireValue,
+              carryForward = res.carryForward,
+              amount = res.amount?.toPlainString(),
+            )
+          },
+          spendRemainingPool = input.spendRemainingPool,
+        ),
+      )
     }.also { result ->
       if (result is AppResult.Success) {
         refreshCapitalCalls(projectId)
+        refreshProjectSummary(projectId)
       }
     }
 
