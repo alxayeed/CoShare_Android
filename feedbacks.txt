@@ -11,3 +11,4 @@
 - [2026-12-14] (v0.1.0+9) Added personal message bookmarking (starred messages), shared pinned messages with a top banner, message replies/quotes, emoji reactions, in-chat message search with match jumping, and live "[name] is typing..." indicators.
 - [2026-12-14] (v0.1.0+9) Added "Continue as Guest" mode that provisions a private, full-featured demo project (partners, collection rounds, expenses, revenue, rich chat, and guided tour) so testers can try full CRUD without creating an account.
 - [2026-12-17] (v0.1.0+9) Removed screen and back navigation transition animations for instant 0ms navigation across the app.
+- [2026-12-17] (v0.1.0+9) Added global 42-currency ISO-4217 support with a searchable currency picker, Profile Default Currency setting, regional digit grouping, and locked currency indicator when editing projects.

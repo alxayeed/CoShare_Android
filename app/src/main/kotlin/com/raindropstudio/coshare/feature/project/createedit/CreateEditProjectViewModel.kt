@@ -10,6 +10,7 @@ import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
@@ -19,6 +20,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,6 +28,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class CreateEditProjectViewModel @Inject constructor(
   private val projectRepository: ProjectRepository,
+  private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(CreateEditProjectUiState())
@@ -36,15 +39,27 @@ class CreateEditProjectViewModel @Inject constructor(
 
   private var initializedForId: String? = null
   private var hasInitialized = false
+  private var hasUserSelectedCurrency = false
   private var pendingCoverBytes: ByteArray? = null
 
   fun init(projectId: String?) {
     if (hasInitialized && initializedForId == projectId) return
     hasInitialized = true
     initializedForId = projectId
+    hasUserSelectedCurrency = false
     pendingCoverBytes = null
     if (projectId == null) {
       _uiState.value = CreateEditProjectUiState(isEditMode = false)
+      viewModelScope.launch {
+        val preferredCurrency = preferencesRepository.preferences.first().defaultCurrency
+        _uiState.update { state ->
+          if (!state.isEditMode && !hasUserSelectedCurrency) {
+            state.copy(currency = preferredCurrency)
+          } else {
+            state
+          }
+        }
+      }
     } else {
       loadForEdit(projectId)
     }
@@ -74,6 +89,7 @@ class CreateEditProjectViewModel @Inject constructor(
         _uiState.update { it.copy(showCurrencyPicker = false) }
       }
       is CreateEditProjectAction.SelectCurrency -> {
+        hasUserSelectedCurrency = true
         _uiState.update { it.copy(currency = action.currency, showCurrencyPicker = false) }
       }
       is CreateEditProjectAction.UpdateTargetCapital -> {

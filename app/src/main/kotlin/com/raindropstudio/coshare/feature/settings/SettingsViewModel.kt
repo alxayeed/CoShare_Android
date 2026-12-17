@@ -116,6 +116,13 @@ class SettingsViewModel @Inject constructor(
       is SettingsAction.SelectFeedView -> {
         viewModelScope.launch { preferencesRepository.setDefaultFeedView(action.style) }
       }
+      is SettingsAction.OpenCurrencyPicker -> {
+        _uiState.update { it.copy(showCurrencyPicker = action.show) }
+      }
+      is SettingsAction.SelectDefaultCurrency -> {
+        _uiState.update { it.copy(showCurrencyPicker = false) }
+        viewModelScope.launch { preferencesRepository.setDefaultCurrency(action.currencyCode) }
+      }
       SettingsAction.SignOut -> signOut()
       SettingsAction.OpenTour -> _events.tryEmit(SettingsEvent.NavigateToTour)
       is SettingsAction.OpenDeleteDialog -> {
@@ -167,6 +174,7 @@ class SettingsViewModel @Inject constructor(
             biometricLockEnabled = prefs.biometricLockEnabled,
             canUseBiometrics = canBiometric,
             defaultFeedView = prefs.defaultFeedView,
+            defaultCurrency = prefs.defaultCurrency,
           )
         }
       }

@@ -36,6 +36,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -54,14 +55,13 @@ import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
-import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareCurrencyPickerSheet
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
-import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
@@ -69,18 +69,12 @@ import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.PresetProjectColors
 import com.raindropstudio.coshare.core.ui.theme.normalizeHexOrNull
+import com.raindropstudio.coshare.core.ui.theme.tabular
+import com.raindropstudio.coshare.domain.model.CurrencyCatalog
 import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-
-private val SupportedCurrencies = listOf(
-  PickerOption("BDT", "BDT (৳)", "Bangladeshi Taka", "৳"),
-  PickerOption("USD", "USD ($)", "US Dollar", "$"),
-  PickerOption("EUR", "EUR (€)", "Euro", "€"),
-  PickerOption("GBP", "GBP (£)", "British Pound", "£"),
-  PickerOption("INR", "INR (₹)", "Indian Rupee", "₹"),
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -199,10 +193,9 @@ fun CreateEditProjectScreen(
     }
 
     if (uiState.showCurrencyPicker) {
-      CoShareBottomSheetPicker(
+      CoShareCurrencyPickerSheet(
         title = stringResource(R.string.create_project_currency_picker_title),
-        options = SupportedCurrencies,
-        selectedKey = uiState.currency,
+        selectedCode = uiState.currency,
         onSelect = { onAction(CreateEditProjectAction.SelectCurrency(it)) },
         onDismiss = { onAction(CreateEditProjectAction.DismissCurrencyPicker) },
         useProjectAccent = true,
@@ -371,16 +364,37 @@ private fun CreateEditFormBody(
     )
 
     Column(modifier = Modifier.fillMaxWidth()) {
-      Text(
-        text = stringResource(R.string.create_project_currency_label),
-        style = MaterialTheme.typography.labelMedium,
-        color = colors.textMuted,
+      val currencyOption = CurrencyCatalog.findByCode(uiState.currency)
+      CoShareAdaptiveSpaceBetween(
+        verticalSpacing = 2.dp,
+        leading = {
+          Text(
+            text = stringResource(R.string.create_project_currency_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+          )
+        },
+        trailing = {
+          Text(
+            text = stringResource(
+              if (uiState.isEditMode) {
+                R.string.create_project_currency_locked_hint
+              } else {
+                R.string.create_project_currency_defaults_hint
+              },
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textSubtle,
+          )
+        },
       )
       Spacer(modifier = Modifier.height(6.dp))
       Surface(
         onClick = { onAction(CreateEditProjectAction.OpenCurrencyPicker) },
         enabled = !uiState.isEditMode,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .alpha(if (uiState.isEditMode) 0.72f else 1f),
         shape = RoundedCornerShape(16.dp),
         color = colors.inputBg,
         border = BorderStroke(1.dp, colors.inputBorder),
@@ -388,17 +402,63 @@ private fun CreateEditFormBody(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          Text(
-            text = "${uiState.currency} ($currencySymbol)",
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = colors.textPrimary,
-          )
-          if (!uiState.isEditMode) {
+          Box(
+            modifier = Modifier
+              .size(36.dp)
+              .clip(RoundedCornerShape(10.dp))
+              .background(colors.project.primarySoft),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = currencyOption?.symbol ?: currencySymbol,
+              style = MaterialTheme.typography.labelLarge.tabular(),
+              fontWeight = FontWeight.Bold,
+              color = colors.project.primaryText,
+              maxLines = 1,
+            )
+          }
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = if (currencyOption != null) {
+                "${currencyOption.code} · ${currencyOption.name}"
+              } else {
+                "${uiState.currency} ($currencySymbol)"
+              },
+              style = MaterialTheme.typography.bodyMedium,
+              fontWeight = FontWeight.Bold,
+              color = colors.textPrimary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            if (currencyOption != null) {
+              Text(
+                text = currencyOption.country,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+          if (uiState.isEditMode) {
+            Surface(
+              shape = RoundedCornerShape(8.dp),
+              color = colors.surfaceSoft,
+              border = BorderStroke(1.dp, colors.surfaceBorder),
+            ) {
+              Text(
+                text = stringResource(R.string.create_project_currency_locked_pill),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textMuted,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+              )
+            }
+          } else {
             Icon(
               painter = painterResource(R.drawable.ic_chevron_down),
               contentDescription = null,
@@ -407,14 +467,6 @@ private fun CreateEditFormBody(
             )
           }
         }
-      }
-      if (uiState.isEditMode) {
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-          text = stringResource(R.string.create_project_currency_locked),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textSubtle,
-        )
       }
     }
 

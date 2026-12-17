@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.raindropstudio.coshare.domain.model.CurrencyCatalog
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -30,6 +31,8 @@ class UserPreferencesDataSource @Inject constructor(
         pushNotificationsEnabled = prefs[KEY_PUSH_ENABLED] ?: true,
         biometricLockEnabled = prefs[KEY_BIOMETRIC_ENABLED] ?: false,
         defaultFeedView = enumValueOrDefault(prefs[KEY_FEED_VIEW], FeedViewStyle.MEMO),
+        defaultCurrency = prefs[KEY_DEFAULT_CURRENCY]?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+          ?: CurrencyCatalog.DEFAULT_CODE,
         hasCompletedOnboarding = hasCompleted,
         completedOnboardingUserIds = completedUsers,
         completedTourUserIds = prefs[KEY_COMPLETED_TOUR_USERS] ?: emptySet(),
@@ -54,6 +57,12 @@ class UserPreferencesDataSource @Inject constructor(
 
   suspend fun setDefaultFeedView(style: FeedViewStyle) {
     dataStore.edit { it[KEY_FEED_VIEW] = style.name }
+  }
+
+  suspend fun setDefaultCurrency(currencyCode: String) {
+    val clean = currencyCode.trim().uppercase()
+    if (clean.isEmpty()) return
+    dataStore.edit { it[KEY_DEFAULT_CURRENCY] = clean }
   }
 
   suspend fun markOnboardingCompleted(userId: String) {
@@ -83,6 +92,7 @@ class UserPreferencesDataSource @Inject constructor(
     val KEY_PUSH_ENABLED = booleanPreferencesKey("push_notifications_enabled")
     val KEY_BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
     val KEY_FEED_VIEW = stringPreferencesKey("default_feed_view")
+    val KEY_DEFAULT_CURRENCY = stringPreferencesKey("default_currency")
     val KEY_HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
     val KEY_COMPLETED_ONBOARDING_USERS = stringSetPreferencesKey("completed_onboarding_user_ids")
     val KEY_COMPLETED_TOUR_USERS = stringSetPreferencesKey("completed_tour_user_ids")

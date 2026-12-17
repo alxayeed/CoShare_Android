@@ -12,6 +12,7 @@ import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.ChatRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -19,6 +20,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,6 +30,7 @@ class HomeViewModel @Inject constructor(
   private val projectRepository: ProjectRepository,
   private val authRepository: AuthRepository,
   private val chatRepository: ChatRepository,
+  private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(HomeUiState())
@@ -132,11 +135,14 @@ class HomeViewModel @Inject constructor(
 
   private fun observeDashboard() {
     viewModelScope.launch {
-      projectRepository.observeDashboard().collect { dashboard ->
+      combine(
+        projectRepository.observeDashboard(),
+        preferencesRepository.preferences,
+      ) { dashboard, prefs -> dashboard to prefs }.collect { (dashboard, prefs) ->
         val activeProjects = dashboard.projects.filter { it.status == ProjectStatus.ACTIVE }
         val currency = activeProjects.firstOrNull()?.currency
           ?: dashboard.projects.firstOrNull()?.currency
-          ?: "BDT"
+          ?: prefs.defaultCurrency
 
         _uiState.update {
           it.copy(

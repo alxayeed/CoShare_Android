@@ -23,6 +23,7 @@ data class UserPreferences(
   val pushNotificationsEnabled: Boolean = true,
   val biometricLockEnabled: Boolean = false,
   val defaultFeedView: FeedViewStyle = FeedViewStyle.MEMO,
+  val defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE,
   val hasCompletedOnboarding: Boolean = false,
   val completedOnboardingUserIds: Set<String> = emptySet(),
   /** Accounts that have already finished or skipped the "Take the tour" walkthrough. */

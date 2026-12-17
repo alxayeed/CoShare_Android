@@ -1,6 +1,7 @@
 package com.raindropstudio.coshare.feature.settings
 
 import com.raindropstudio.coshare.core.ui.error.UiText
+import com.raindropstudio.coshare.domain.model.CurrencyCatalog
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -45,6 +46,8 @@ data class SettingsUiState(
   val biometricLockEnabled: Boolean = false,
   val canUseBiometrics: Boolean = true,
   val defaultFeedView: FeedViewStyle = FeedViewStyle.MEMO,
+  val defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE,
+  val showCurrencyPicker: Boolean = false,
   val isSigningOut: Boolean = false,
   val showDeleteDialog: Boolean = false,
   val deleteConfirmInput: String = "",
@@ -70,6 +73,8 @@ sealed interface SettingsAction {
   data object RefreshBiometricAvailability : SettingsAction
   data class SelectFontSize(val scale: FontSizeScale) : SettingsAction
   data class SelectFeedView(val style: FeedViewStyle) : SettingsAction
+  data class OpenCurrencyPicker(val show: Boolean) : SettingsAction
+  data class SelectDefaultCurrency(val currencyCode: String) : SettingsAction
   data object SignOut : SettingsAction
   data object OpenTour : SettingsAction
   data class OpenDeleteDialog(val show: Boolean) : SettingsAction
