@@ -7,6 +7,7 @@ import com.raindropstudio.coshare.data.local.db.entity.ChatInboxEntity
 import com.raindropstudio.coshare.data.local.db.entity.ChatMessageEntity
 import com.raindropstudio.coshare.data.remote.dto.ChatInboxItemDto
 import com.raindropstudio.coshare.data.remote.dto.ChatMessageDto
+import com.raindropstudio.coshare.data.remote.dto.ChatReactionGroupDto
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
 import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
@@ -23,11 +24,15 @@ import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import java.io.IOException
 import java.math.BigDecimal
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -184,8 +189,11 @@ class ChatRepositoryImplTest {
     override suspend fun togglePin(projectId: String, messageId: String): TogglePinResponseDto =
       TogglePinResponseDto(messageId = messageId, isPinned = true)
 
+    var toggleReactionHandler: (suspend (String, String, String) -> ToggleReactionResponseDto)? = null
+
     override suspend fun toggleReaction(projectId: String, messageId: String, emoji: String): ToggleReactionResponseDto =
-      ToggleReactionResponseDto(messageId = messageId, reactions = emptyList())
+      toggleReactionHandler?.invoke(projectId, messageId, emoji)
+        ?: ToggleReactionResponseDto(messageId = messageId, reactions = emptyList())
   }
 
   private val fakeStorage = object : ReceiptFileStorage {
@@ -406,5 +414,95 @@ class ChatRepositoryImplTest {
     val afterRead = repo.observeChatInbox().first()
     assertEquals(0, afterRead.single().unreadCount)
     assertEquals(0, afterRead.single().unreadMentionCount)
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun toggleReaction_updatesRoomOptimisticallyBeforeRemoteCompletes_andReconciles() = runTest {
+    val dao = FakeChatDao()
+    val gate = CompletableDeferred<ToggleReactionResponseDto>()
+    val remote = FakeChatRemoteDataSource().apply {
+      toggleReactionHandler = { _, _, _ -> gate.await() }
+    }
+    val initialReactions = listOf(
+      ChatReactionGroupDto(emoji = "🎉", count = 2, userIds = listOf("u-2", "u-3"), reactedByMe = false),
+      ChatReactionGroupDto(emoji = "👍", count = 1, userIds = listOf("u-1"), reactedByMe = true),
+    )
+    dao.upsertMessage(
+      ChatMessageEntity(
+        id = "msg-1",
+        projectId = "p-1",
+        senderId = "u-2",
+        senderName = "Rahim",
+        senderAvatarUrl = null,
+        messageType = "text",
+        content = "Hello",
+        referencedEntryId = null,
+        referencedEntryJson = null,
+        readByJson = "[]",
+        reactionsJson = json.encodeToString(initialReactions),
+        createdAtIso = "2026-12-17T10:00:00Z",
+      ),
+    )
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
+
+    // Launch toggle while remote is suspended on gate
+    val deferred = async { repo.toggleReaction("p-1", "msg-1", "🎉") }
+    advanceUntilIdle()
+
+    // Room reflects optimistic increment immediately (2 -> 3, reactedByMe = true)
+    val optimisticMsg = repo.observeMessages("p-1").first().single()
+    val party = optimisticMsg.reactions.first { it.emoji == "🎉" }
+    assertEquals(3, party.count)
+    assertTrue(party.reactedByMe)
+
+    // Reconcile with authoritative server response
+    val serverReactions = listOf(
+      ChatReactionGroupDto(emoji = "🎉", count = 3, userIds = listOf("u-1", "u-2", "u-3"), reactedByMe = true),
+      ChatReactionGroupDto(emoji = "👍", count = 1, userIds = listOf("u-1"), reactedByMe = true),
+    )
+    gate.complete(ToggleReactionResponseDto(messageId = "msg-1", reactions = serverReactions))
+    val res = deferred.await()
+    assertTrue(res is AppResult.Success)
+    assertEquals(3, repo.observeMessages("p-1").first().single().reactions.first { it.emoji == "🎉" }.count)
+  }
+
+  @Test
+  fun toggleReaction_rollsBackOptimisticChangeWhenRemoteFails() = runTest {
+    val dao = FakeChatDao()
+    val remote = FakeChatRemoteDataSource().apply {
+      toggleReactionHandler = { _, _, _ -> throw IOException("Offline") }
+    }
+    val initialReactions = listOf(
+      ChatReactionGroupDto(emoji = "👍", count = 1, userIds = listOf("u-1"), reactedByMe = true),
+    )
+    dao.upsertMessage(
+      ChatMessageEntity(
+        id = "msg-1",
+        projectId = "p-1",
+        senderId = "u-2",
+        senderName = "Rahim",
+        senderAvatarUrl = null,
+        messageType = "text",
+        content = "Hello",
+        referencedEntryId = null,
+        referencedEntryJson = null,
+        readByJson = "[]",
+        reactionsJson = json.encodeToString(initialReactions),
+        createdAtIso = "2026-12-17T10:00:00Z",
+      ),
+    )
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
+
+    val result = repo.toggleReaction("p-1", "msg-1", "👍")
+    assertTrue(result is AppResult.Error)
+    assertEquals(AppError.NetworkUnavailable, (result as AppResult.Error).error)
+
+    // Rolled back cleanly to original reactions
+    val restored = repo.observeMessages("p-1").first().single().reactions
+    assertEquals(1, restored.size)
+    assertEquals("👍", restored.single().emoji)
+    assertEquals(1, restored.single().count)
+    assertTrue(restored.single().reactedByMe)
   }
 }
