@@ -554,6 +554,7 @@
     <string name="chat_action_copy_sub">Copy message content to clipboard</string>
     <string name="chat_action_info_title">Message Info</string>
     <string name="chat_action_info_sub">Delivery &amp; partner read timestamps</string>
+    <string name="chat_add_reaction_cd">React or more actions</string>
     <string name="app_version_label">Version %1$s+%2$d</string>
     <string name="chat_photo_failed">Couldn\'t load this photo. Tap to try again.</string>
     <string name="chat_photo_cd">Photo in chat</string>

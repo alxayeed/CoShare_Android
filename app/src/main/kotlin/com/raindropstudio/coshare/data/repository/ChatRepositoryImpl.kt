@@ -7,6 +7,7 @@ import com.raindropstudio.coshare.data.mapper.toDomain
 import com.raindropstudio.coshare.data.mapper.toDto
 import com.raindropstudio.coshare.data.mapper.toEntity
 import com.raindropstudio.coshare.data.remote.dto.ChatAttachmentDto
+import com.raindropstudio.coshare.data.remote.dto.ChatReactionGroupDto
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesDeliveredRequest
 import com.raindropstudio.coshare.data.remote.dto.MarkMessagesReadRequest
 import com.raindropstudio.coshare.data.remote.dto.SendChatMessageRequest
@@ -29,10 +30,14 @@ import java.io.File
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
 @Singleton
@@ -45,6 +50,8 @@ class ChatRepositoryImpl @Inject constructor(
 ) : ChatRepository {
 
   private val lastDeliveredAcked = ConcurrentHashMap<String, String>()
+  private val reactionMutexes = ConcurrentHashMap<String, Mutex>()
+  private val reactionVersions = ConcurrentHashMap<String, AtomicLong>()
 
   override fun observeChatInbox(): Flow<List<ChatInboxItem>> =
     chatDao.observeChatInbox().map { entities ->
@@ -410,10 +417,38 @@ class ChatRepositoryImpl @Inject constructor(
     projectId: String,
     messageId: String,
     emoji: String,
-  ): AppResult<List<ChatReactionGroup>> = safeCall(json) {
-    val res = remoteDataSource.toggleReaction(projectId, messageId, emoji)
-    chatDao.updateReactions(messageId, json.encodeToString(res.reactions))
-    res.reactions.map { it.toDomain() }
+  ): AppResult<List<ChatReactionGroup>> {
+    val existingEntity = chatDao.getMessageById(messageId)
+    val previousReactionsJson = existingEntity?.reactionsJson ?: "[]"
+    val version = reactionVersions.computeIfAbsent(messageId) { AtomicLong(0L) }.incrementAndGet()
+
+    if (existingEntity != null) {
+      val currentReactions = runCatching {
+        json.decodeFromString<List<ChatReactionGroupDto>>(previousReactionsJson)
+      }.getOrDefault(emptyList())
+      val optimistic = applyOptimisticReactionToggle(currentReactions, emoji)
+      chatDao.updateReactions(messageId, json.encodeToString(optimistic))
+    }
+
+    val mutex = reactionMutexes.computeIfAbsent(messageId) { Mutex() }
+    return safeCall(json) {
+      mutex.withLock {
+        try {
+          val res = remoteDataSource.toggleReaction(projectId, messageId, emoji)
+          if (reactionVersions[messageId]?.get() == version) {
+            chatDao.updateReactions(messageId, json.encodeToString(res.reactions))
+          }
+          res.reactions.map { it.toDomain() }
+        } catch (ce: CancellationException) {
+          throw ce
+        } catch (t: Throwable) {
+          if (existingEntity != null && reactionVersions[messageId]?.get() == version) {
+            chatDao.updateReactions(messageId, previousReactionsJson)
+          }
+          throw t
+        }
+      }
+    }
   }
 
   override suspend fun markMessagesRead(
@@ -436,4 +471,34 @@ class ChatRepositoryImpl @Inject constructor(
       request = MarkMessagesDeliveredRequest(lastDeliveredMessageId = lastDeliveredMessageId),
     )
   }
+}
+
+internal fun applyOptimisticReactionToggle(
+  current: List<ChatReactionGroupDto>,
+  emoji: String,
+): List<ChatReactionGroupDto> {
+  val trimmed = emoji.trim()
+  if (trimmed.isEmpty()) return current
+  val existingIdx = current.indexOfFirst { it.emoji == trimmed }
+  if (existingIdx < 0) {
+    return current + ChatReactionGroupDto(
+      emoji = trimmed,
+      count = 1,
+      userIds = emptyList(),
+      reactedByMe = true,
+    )
+  }
+  val mutable = current.toMutableList()
+  val existing = mutable[existingIdx]
+  if (existing.reactedByMe) {
+    val nextCount = existing.count - 1
+    if (nextCount <= 0) {
+      mutable.removeAt(existingIdx)
+    } else {
+      mutable[existingIdx] = existing.copy(count = nextCount, reactedByMe = false)
+    }
+  } else {
+    mutable[existingIdx] = existing.copy(count = existing.count + 1, reactedByMe = true)
+  }
+  return mutable
 }

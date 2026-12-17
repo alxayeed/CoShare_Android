@@ -80,6 +80,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -107,6 +108,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
@@ -344,6 +346,11 @@ fun ProjectChatScreen(
                         onReplyClick = jumpToMessage,
                         onReactionClick = { emoji ->
                           onAction(ProjectChatAction.ToggleReaction(item.id, emoji))
+                        },
+                        onOpenActions = if (!item.id.startsWith("local:")) {
+                          { actionMessageId = item.id }
+                        } else {
+                          null
                         },
                         onLongPress = {
                           if (!item.id.startsWith("local:")) {
@@ -697,6 +704,7 @@ private fun BubbleMessageRow(
   onFileClick: (ChatFileAttachmentUi) -> Unit,
   onReplyClick: (String) -> Unit,
   onReactionClick: (String) -> Unit,
+  onOpenActions: (() -> Unit)?,
   onLongPress: () -> Unit,
   onEntryClick: (String) -> Unit,
   onRetryClick: () -> Unit,
@@ -744,101 +752,116 @@ private fun BubbleMessageRow(
         bottomStart = 18.dp,
         bottomEnd = 4.dp,
       )
-      Box(
-        modifier = Modifier
-          .widthIn(max = 300.dp)
-          .clip(shape)
-          .background(colors.project.buttonGradient)
-          .combinedClickable(
-            onClick = {
-              when {
-                item.deliveryStatus == ChatDeliveryStatus.FAILED -> onRetryClick()
-                hasReceipts -> onReceiptsClick()
-              }
-            },
-            onLongClick = onLongPress,
-          )
-          .padding(horizontal = 14.dp, vertical = 10.dp),
+      val hasReactions = item.reactions.isNotEmpty()
+      Column(
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = if (hasReactions) Arrangement.spacedBy((-10).dp) else Arrangement.Top,
       ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          item.replyTo?.let { reply ->
-            ReplyQuoteBlock(
-              reply = reply,
-              isMine = true,
-              onClick = { onReplyClick(reply.messageId) },
+        Box(
+          modifier = Modifier
+            .widthIn(max = 300.dp)
+            .clip(shape)
+            .background(colors.project.buttonGradient)
+            .combinedClickable(
+              onClick = {
+                when {
+                  item.deliveryStatus == ChatDeliveryStatus.FAILED -> onRetryClick()
+                  hasReceipts -> onReceiptsClick()
+                }
+              },
+              onLongClick = onLongPress,
             )
-          }
-          if (resolvedPhotos.isNotEmpty()) {
-            ChatPhotoGrid(
-              photos = resolvedPhotos,
-              onPhotoClick = onPhotoClick,
-              onPhotoFailed = onPhotoFailed,
-            )
-          }
-          resolvedFiles.forEach { file ->
-            ChatFileAttachmentCard(
-              file = file,
-              isMine = true,
-              onClick = { onFileClick(file) },
-            )
-          }
-          if (item.content.isNotBlank()) {
-            Text(
-              text = buildMentionAnnotatedText(
-                content = item.content,
-                knownNames = item.mentionHighlightNames,
-                myFullName = item.myFullName,
-                highlightAll = item.mentionsAll || item.content.contains("@all", ignoreCase = true),
+            .padding(
+              start = 14.dp,
+              end = 14.dp,
+              top = 10.dp,
+              bottom = if (hasReactions) 14.dp else 10.dp,
+            ),
+        ) {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item.replyTo?.let { reply ->
+              ReplyQuoteBlock(
+                reply = reply,
                 isMine = true,
-                colors = colors,
-              ),
-              style = MaterialTheme.typography.bodyMedium,
-              color = Color.White,
-            )
-          }
-          item.referencedEntry?.let { entry ->
-            ReferencedEntryCard(
-              entry = entry,
-              onClick = { onEntryClick(entry.id) },
-            )
-          }
-          Row(
-            modifier = Modifier.align(Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-          ) {
-            if (item.isPinned) {
-              Icon(
-                painter = painterResource(R.drawable.ic_pin_filled),
-                contentDescription = "Pinned",
-                tint = Color.White.copy(alpha = 0.88f),
-                modifier = Modifier.size(12.dp),
+                onClick = { onReplyClick(reply.messageId) },
               )
             }
-            if (item.isBookmarked) {
-              Icon(
-                painter = painterResource(R.drawable.ic_bookmark_filled),
-                contentDescription = "Bookmarked",
-                tint = colors.warningHighlight,
-                modifier = Modifier.size(12.dp),
+            if (resolvedPhotos.isNotEmpty()) {
+              ChatPhotoGrid(
+                photos = resolvedPhotos,
+                onPhotoClick = onPhotoClick,
+                onPhotoFailed = onPhotoFailed,
               )
             }
-            Text(
-              text = item.timeLabel,
-              style = MaterialTheme.typography.labelSmall,
-              color = Color.White.copy(alpha = 0.82f),
-            )
-            DeliveryTick(status = item.deliveryStatus)
+            resolvedFiles.forEach { file ->
+              ChatFileAttachmentCard(
+                file = file,
+                isMine = true,
+                onClick = { onFileClick(file) },
+              )
+            }
+            if (item.content.isNotBlank()) {
+              Text(
+                text = buildMentionAnnotatedText(
+                  content = item.content,
+                  knownNames = item.mentionHighlightNames,
+                  myFullName = item.myFullName,
+                  highlightAll = item.mentionsAll || item.content.contains("@all", ignoreCase = true),
+                  isMine = true,
+                  colors = colors,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White,
+              )
+            }
+            item.referencedEntry?.let { entry ->
+              ReferencedEntryCard(
+                entry = entry,
+                onClick = { onEntryClick(entry.id) },
+              )
+            }
+            Row(
+              modifier = Modifier.align(Alignment.End),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              if (item.isPinned) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_pin_filled),
+                  contentDescription = "Pinned",
+                  tint = Color.White.copy(alpha = 0.88f),
+                  modifier = Modifier.size(12.dp),
+                )
+              }
+              if (item.isBookmarked) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_bookmark_filled),
+                  contentDescription = "Bookmarked",
+                  tint = colors.warningHighlight,
+                  modifier = Modifier.size(12.dp),
+                )
+              }
+              Text(
+                text = item.timeLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.82f),
+              )
+              DeliveryTick(status = item.deliveryStatus)
+            }
           }
         }
-      }
 
-      if (item.reactions.isNotEmpty()) {
-        MessageReactionsRow(
-          reactions = item.reactions,
-          alignEnd = true,
-          onToggle = onReactionClick,
-        )
+        if (hasReactions) {
+          MessageReactionsRow(
+            reactions = item.reactions,
+            alignEnd = true,
+            onToggle = onReactionClick,
+            onOpenActions = onOpenActions,
+            modifier = Modifier
+              .zIndex(1f)
+              .padding(end = 10.dp),
+          )
+        }
       }
 
       DeliveryCaption(
@@ -865,10 +888,12 @@ private fun BubbleMessageRow(
       horizontalArrangement = Arrangement.Start,
       verticalAlignment = Alignment.Bottom,
     ) {
+      val hasReactions = item.reactions.isNotEmpty()
       PartnerAvatar(
         name = item.senderName,
         avatarUrl = item.senderAvatarUrl,
         size = 28.dp,
+        modifier = Modifier.padding(bottom = if (hasReactions) 8.dp else 0.dp),
       )
       Spacer(modifier = Modifier.width(8.dp))
       Column(
@@ -904,94 +929,108 @@ private fun BubbleMessageRow(
           bottomEnd = 18.dp,
           bottomStart = 4.dp,
         )
-        CoShareCard(
-          shape = shape,
-          border = if (item.mentionsMe) BorderStroke(1.5.dp, colors.project.primaryBorder) else null,
-          modifier = Modifier.combinedClickable(
-            onClick = {},
-            onLongClick = onLongPress,
-          ),
+        Column(
+          horizontalAlignment = Alignment.Start,
+          verticalArrangement = if (hasReactions) Arrangement.spacedBy((-10).dp) else Arrangement.Top,
         ) {
-          Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+          CoShareCard(
+            shape = shape,
+            border = if (item.mentionsMe) BorderStroke(1.5.dp, colors.project.primaryBorder) else null,
+            modifier = Modifier.combinedClickable(
+              onClick = {},
+              onLongClick = onLongPress,
+            ),
           ) {
-            item.replyTo?.let { reply ->
-              ReplyQuoteBlock(
-                reply = reply,
-                isMine = false,
-                onClick = { onReplyClick(reply.messageId) },
-              )
-            }
-            if (resolvedPhotos.isNotEmpty()) {
-              ChatPhotoGrid(
-                photos = resolvedPhotos,
-                onPhotoClick = onPhotoClick,
-                onPhotoFailed = onPhotoFailed,
-              )
-            }
-            resolvedFiles.forEach { file ->
-              ChatFileAttachmentCard(
-                file = file,
-                isMine = false,
-                onClick = { onFileClick(file) },
-              )
-            }
-            if (item.content.isNotBlank()) {
-              Text(
-                text = buildMentionAnnotatedText(
-                  content = item.content,
-                  knownNames = item.mentionHighlightNames,
-                  myFullName = item.myFullName,
-                  highlightAll = item.mentionsAll || item.content.contains("@all", ignoreCase = true),
-                  isMine = false,
-                  colors = colors,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textPrimary,
-              )
-            }
-            item.referencedEntry?.let { entry ->
-              ReferencedEntryCard(
-                entry = entry,
-                onClick = { onEntryClick(entry.id) },
-              )
-            }
-            Row(
-              modifier = Modifier.align(Alignment.End),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Column(
+              modifier = Modifier.padding(
+                start = 14.dp,
+                end = 14.dp,
+                top = 10.dp,
+                bottom = if (hasReactions) 14.dp else 10.dp,
+              ),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              if (item.isPinned) {
-                Icon(
-                  painter = painterResource(R.drawable.ic_pin_filled),
-                  contentDescription = "Pinned",
-                  tint = colors.project.primaryText,
-                  modifier = Modifier.size(12.dp),
+              item.replyTo?.let { reply ->
+                ReplyQuoteBlock(
+                  reply = reply,
+                  isMine = false,
+                  onClick = { onReplyClick(reply.messageId) },
                 )
               }
-              if (item.isBookmarked) {
-                Icon(
-                  painter = painterResource(R.drawable.ic_bookmark_filled),
-                  contentDescription = "Bookmarked",
-                  tint = colors.warning,
-                  modifier = Modifier.size(12.dp),
+              if (resolvedPhotos.isNotEmpty()) {
+                ChatPhotoGrid(
+                  photos = resolvedPhotos,
+                  onPhotoClick = onPhotoClick,
+                  onPhotoFailed = onPhotoFailed,
                 )
               }
-              Text(
-                text = item.timeLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textSubtle,
-              )
+              resolvedFiles.forEach { file ->
+                ChatFileAttachmentCard(
+                  file = file,
+                  isMine = false,
+                  onClick = { onFileClick(file) },
+                )
+              }
+              if (item.content.isNotBlank()) {
+                Text(
+                  text = buildMentionAnnotatedText(
+                    content = item.content,
+                    knownNames = item.mentionHighlightNames,
+                    myFullName = item.myFullName,
+                    highlightAll = item.mentionsAll || item.content.contains("@all", ignoreCase = true),
+                    isMine = false,
+                    colors = colors,
+                  ),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = colors.textPrimary,
+                )
+              }
+              item.referencedEntry?.let { entry ->
+                ReferencedEntryCard(
+                  entry = entry,
+                  onClick = { onEntryClick(entry.id) },
+                )
+              }
+              Row(
+                modifier = Modifier.align(Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                if (item.isPinned) {
+                  Icon(
+                    painter = painterResource(R.drawable.ic_pin_filled),
+                    contentDescription = "Pinned",
+                    tint = colors.project.primaryText,
+                    modifier = Modifier.size(12.dp),
+                  )
+                }
+                if (item.isBookmarked) {
+                  Icon(
+                    painter = painterResource(R.drawable.ic_bookmark_filled),
+                    contentDescription = "Bookmarked",
+                    tint = colors.warning,
+                    modifier = Modifier.size(12.dp),
+                  )
+                }
+                Text(
+                  text = item.timeLabel,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.textSubtle,
+                )
+              }
             }
           }
-        }
-        if (item.reactions.isNotEmpty()) {
-          MessageReactionsRow(
-            reactions = item.reactions,
-            alignEnd = false,
-            onToggle = onReactionClick,
-          )
+          if (hasReactions) {
+            MessageReactionsRow(
+              reactions = item.reactions,
+              alignEnd = false,
+              onToggle = onReactionClick,
+              onOpenActions = onOpenActions,
+              modifier = Modifier
+                .zIndex(1f)
+                .padding(start = 10.dp),
+            )
+          }
         }
       }
     }
@@ -1140,30 +1179,70 @@ private fun MessageReactionsRow(
   reactions: List<ChatReactionUi>,
   alignEnd: Boolean,
   onToggle: (String) -> Unit,
+  onOpenActions: (() -> Unit)? = null,
+  modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
+  val activeBg = remember(colors) { colors.project.primarySoft.compositeOver(colors.card) }
   FlowRow(
-    horizontalArrangement = if (alignEnd) Arrangement.spacedBy(4.dp, Alignment.End) else Arrangement.spacedBy(4.dp),
+    horizontalArrangement = if (alignEnd) Arrangement.spacedBy(5.dp, Alignment.End) else Arrangement.spacedBy(5.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
-    modifier = Modifier.fillMaxWidth(),
+    itemVerticalAlignment = Alignment.CenterVertically,
+    modifier = modifier,
   ) {
     reactions.forEach { reaction ->
       Surface(
-        onClick = { onToggle(reaction.emoji) },
-        shape = RoundedCornerShape(50),
-        color = if (reaction.reactedByMe) colors.project.primarySoft else colors.card,
+        shape = CircleShape,
+        color = if (reaction.reactedByMe) activeBg else colors.card,
         border = BorderStroke(
-          width = 1.dp,
-          color = if (reaction.reactedByMe) colors.project.primaryBorder else colors.surfaceBorder,
+          width = if (reaction.reactedByMe) 1.25.dp else 1.dp,
+          color = if (reaction.reactedByMe) colors.project.primary else colors.surfaceBorder,
         ),
+        shadowElevation = 2.dp,
+        modifier = Modifier
+          .heightIn(min = 24.dp)
+          .clip(CircleShape)
+          .clickable(role = Role.Button) { onToggle(reaction.emoji) },
       ) {
-        Text(
-          text = "${reaction.emoji} ${reaction.count}",
-          style = MaterialTheme.typography.labelSmall,
-          color = if (reaction.reactedByMe) colors.project.primaryText else colors.textPrimary,
-          fontWeight = if (reaction.reactedByMe) FontWeight.Bold else FontWeight.Medium,
+        Row(
           modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text = reaction.emoji,
+            style = MaterialTheme.typography.labelSmall,
+          )
+          if (reaction.count > 0) {
+            Text(
+              text = reaction.count.toString(),
+              style = MaterialTheme.typography.labelSmall.tabular(),
+              color = if (reaction.reactedByMe) colors.project.primaryText else colors.textPrimary,
+              fontWeight = if (reaction.reactedByMe) FontWeight.Bold else FontWeight.SemiBold,
+            )
+          }
+        }
+      }
+    }
+    if (onOpenActions != null) {
+      Surface(
+        shape = CircleShape,
+        color = colors.card,
+        border = BorderStroke(1.dp, colors.surfaceBorder),
+        shadowElevation = 2.dp,
+        modifier = Modifier
+          .size(24.dp)
+          .clip(CircleShape)
+          .clickable(role = Role.Button, onClick = onOpenActions),
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          Icon(
+            painter = painterResource(R.drawable.ic_smile_plus),
+            contentDescription = stringResource(R.string.chat_add_reaction_cd),
+            tint = colors.textMuted,
+            modifier = Modifier.size(13.dp),
+          )
+        }
       }
     }
   }
@@ -2181,6 +2260,10 @@ private fun sampleChatPreviewState(): ProjectChatUiState {
       isUnreadMentionForMe = true,
       mentionHighlightNames = listOf("Tanvir Rahman", "Rahim Uddin"),
       myFullName = "Tanvir Rahman",
+      reactions = listOf(
+        ChatReactionUi("👍", 2, true),
+        ChatReactionUi("🎉", 1, false),
+      ),
       referencedEntry = ChatReferencedEntryUi(
         id = "e1",
         title = "Urea Fertilizer",
@@ -2204,6 +2287,7 @@ private fun sampleChatPreviewState(): ProjectChatUiState {
       mentionsAll = true,
       mentionHighlightNames = listOf("Tanvir Rahman", "Rahim Uddin"),
       myFullName = "Tanvir Rahman",
+      reactions = listOf(ChatReactionUi("🔥", 1, true)),
       referencedEntry = null,
     ),
   )
