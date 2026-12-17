@@ -58,10 +58,26 @@ enum class ChatMediaHubTab {
   STARRED,
 }
 
+enum class ChatSearchMatchKind {
+  TEXT,
+  DOC,
+  IMAGE,
+  LINK,
+}
+
+data class ChatSearchMatchUi(
+  val messageId: String,
+  val kind: ChatSearchMatchKind,
+  val title: String,
+  val senderShortName: String,
+  val timeLabel: String,
+)
+
 data class ChatMediaHubItemUi(
   val messageId: String,
   val senderName: String,
   val timeLabel: String,
+  val itemKey: String = messageId,
   val photoKey: String? = null,
   val localPhotoPath: String? = null,
   val fileAttachment: ChatFileAttachmentUi? = null,
@@ -173,7 +189,11 @@ data class ProjectChatUiState(
   val isSearchOpen: Boolean = false,
   val searchQuery: String = "",
   val searchMatchIds: List<String> = emptyList(),
+  val searchMatches: List<ChatSearchMatchUi> = emptyList(),
   val activeSearchMatchIndex: Int = 0,
+  val isSearchDropdownOpen: Boolean = false,
+  val searchJumpTargetId: String? = null,
+  val searchJumpNonce: Int = 0,
   val showMediaHub: Boolean = false,
   val mediaHubTab: ChatMediaHubTab = ChatMediaHubTab.MEDIA,
   val mediaHubPhotos: List<ChatMediaHubItemUi> = emptyList(),
@@ -222,6 +242,8 @@ sealed interface ProjectChatAction {
   data class OpenFileAttachment(val attachment: ChatFileAttachmentUi) : ProjectChatAction
   data class ToggleSearch(val open: Boolean) : ProjectChatAction
   data class UpdateSearchQuery(val query: String) : ProjectChatAction
+  data class SelectSearchMatch(val index: Int) : ProjectChatAction
+  data object DismissSearchDropdown : ProjectChatAction
   data object NextSearchMatch : ProjectChatAction
   data object PrevSearchMatch : ProjectChatAction
   data class OpenMediaHub(val show: Boolean, val initialTab: ChatMediaHubTab? = null) : ProjectChatAction

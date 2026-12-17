@@ -1,6 +1,8 @@
 package com.raindropstudio.coshare.feature.chat.conversation
 
 import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.ChatAttachment
+import com.raindropstudio.coshare.domain.model.ChatAttachmentKind
 import com.raindropstudio.coshare.domain.model.ChatMessage
 import com.raindropstudio.coshare.domain.model.ChatMessageType
 import com.raindropstudio.coshare.domain.model.ChatReplySummary
@@ -376,5 +378,136 @@ class ProjectChatViewModelTest {
       ),
     )
     assertTrue(viewModel.uiState.value.unreadMentionMessageIds.isEmpty())
+  }
+
+  @Test
+  fun search_matchesAcrossTextDocsPhotosAndLinks_andDropdownTogglesOnSelectionAndStep() = runTest {
+    val messages = listOf(
+      ChatMessage(
+        id = "m-text",
+        projectId = "p-1",
+        senderId = "u-1",
+        senderName = "Tanvir Rahman",
+        messageType = ChatMessageType.TEXT,
+        content = "Round #2 deposit confirmed",
+        createdAt = Instant.parse("2026-12-06T09:00:00Z"),
+      ),
+      ChatMessage(
+        id = "m-docs",
+        projectId = "p-1",
+        senderId = "u-2",
+        senderName = "Rahim Uddin",
+        messageType = ChatMessageType.TEXT,
+        content = "Attached two files",
+        attachments = listOf(
+          ChatAttachment(kind = ChatAttachmentKind.FILE, key = "k-1", name = "Fertilizer_Invoice.pdf", size = 4096),
+          ChatAttachment(kind = ChatAttachmentKind.FILE, key = "k-2", name = "Batch_Schedule.xlsx", size = 2048),
+        ),
+        createdAt = Instant.parse("2026-12-06T10:00:00Z"),
+      ),
+      ChatMessage(
+        id = "m-img",
+        projectId = "p-1",
+        senderId = "u-2",
+        senderName = "Rahim Uddin",
+        messageType = ChatMessageType.TEXT,
+        content = "Receipt slip uploaded",
+        attachments = listOf(
+          ChatAttachment(kind = ChatAttachmentKind.IMAGE, key = "img-k", name = "slip.jpg"),
+        ),
+        createdAt = Instant.parse("2026-12-06T11:00:00Z"),
+      ),
+      ChatMessage(
+        id = "m-link",
+        projectId = "p-1",
+        senderId = "u-1",
+        senderName = "Tanvir Rahman",
+        messageType = ChatMessageType.TEXT,
+        content = "Check rates at https://agro-rates.example.com/q4",
+        createdAt = Instant.parse("2026-12-06T12:00:00Z"),
+      ),
+    )
+    val viewModel = ProjectChatViewModel(
+      projectId = "p-1",
+      initialReferencedEntryId = null,
+      chatRepository = FakeChatRepository(messages),
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      checkPermissionUseCase = checkPermission,
+    )
+
+    viewModel.onAction(ProjectChatAction.ToggleSearch(true))
+    assertFalse(viewModel.uiState.value.isSearchDropdownOpen)
+
+    viewModel.onAction(ProjectChatAction.UpdateSearchQuery("schedule"))
+    var state = viewModel.uiState.value
+    assertTrue(state.isSearchDropdownOpen)
+    assertEquals(1, state.searchMatches.size)
+    assertEquals("m-docs", state.searchMatches.single().messageId)
+    assertEquals(ChatSearchMatchKind.DOC, state.searchMatches.single().kind)
+    assertEquals("Batch_Schedule.xlsx", state.searchMatches.single().title)
+
+    viewModel.onAction(ProjectChatAction.SelectSearchMatch(0))
+    state = viewModel.uiState.value
+    assertFalse(state.isSearchDropdownOpen)
+    assertEquals("m-docs", state.searchJumpTargetId)
+    assertEquals(1, state.searchJumpNonce)
+
+    viewModel.onAction(ProjectChatAction.UpdateSearchQuery("photo"))
+    state = viewModel.uiState.value
+    assertTrue(state.isSearchDropdownOpen)
+    assertEquals(ChatSearchMatchKind.IMAGE, state.searchMatches.single().kind)
+    assertEquals("m-img", state.searchMatches.single().messageId)
+
+    viewModel.onAction(ProjectChatAction.UpdateSearchQuery("link"))
+    state = viewModel.uiState.value
+    assertEquals(ChatSearchMatchKind.LINK, state.searchMatches.single().kind)
+    assertEquals("agro-rates.example.com", state.searchMatches.single().title)
+    assertEquals("m-link", state.searchMatches.single().messageId)
+
+    viewModel.onAction(ProjectChatAction.UpdateSearchQuery("r"))
+    assertTrue(viewModel.uiState.value.searchMatches.size >= 2)
+    val prevNonce = viewModel.uiState.value.searchJumpNonce
+    viewModel.onAction(ProjectChatAction.PrevSearchMatch)
+    assertFalse(viewModel.uiState.value.isSearchDropdownOpen)
+    assertEquals(prevNonce + 1, viewModel.uiState.value.searchJumpNonce)
+  }
+
+  @Test
+  fun mediaHubPhotosAndDocs_preserveRealMessageIdWithUniqueItemKeys() = runTest {
+    val multiMsg = ChatMessage(
+      id = "m-multi",
+      projectId = "p-1",
+      senderId = "u-1",
+      senderName = "Tanvir Rahman",
+      messageType = ChatMessageType.TEXT,
+      content = "Photos and docs",
+      attachments = listOf(
+        ChatAttachment(kind = ChatAttachmentKind.IMAGE, key = "img-1", name = "one.jpg"),
+        ChatAttachment(kind = ChatAttachmentKind.IMAGE, key = "img-2", name = "two.jpg"),
+        ChatAttachment(kind = ChatAttachmentKind.FILE, key = "doc-1", name = "one.pdf", size = 100),
+        ChatAttachment(kind = ChatAttachmentKind.FILE, key = "doc-2", name = "two.pdf", size = 200),
+      ),
+      createdAt = Instant.parse("2026-12-06T12:00:00Z"),
+    )
+    val viewModel = ProjectChatViewModel(
+      projectId = "p-1",
+      initialReferencedEntryId = null,
+      chatRepository = FakeChatRepository(listOf(multiMsg)),
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      checkPermissionUseCase = checkPermission,
+    )
+
+    val state = viewModel.uiState.value
+    assertEquals(2, state.mediaHubPhotos.size)
+    assertTrue(state.mediaHubPhotos.all { it.messageId == "m-multi" })
+    assertEquals(2, state.mediaHubPhotos.map { it.itemKey }.distinct().size)
+
+    assertEquals(2, state.mediaHubDocs.size)
+    assertTrue(state.mediaHubDocs.all { it.messageId == "m-multi" })
+    assertEquals(2, state.mediaHubDocs.map { it.itemKey }.distinct().size)
   }
 }
