@@ -9,6 +9,8 @@ import com.raindropstudio.coshare.domain.model.ChatMessageType
 import com.raindropstudio.coshare.domain.model.ChatReplySummary
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
 import com.raindropstudio.coshare.domain.model.CreatedProjectResult
+import com.raindropstudio.coshare.domain.model.FeedViewStyle
+import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.InvitePreview
 import com.raindropstudio.coshare.domain.model.JoinProjectResult
 import com.raindropstudio.coshare.domain.model.ProjectEditable
@@ -16,10 +18,13 @@ import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.model.ProjectsDashboard
 import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
+import com.raindropstudio.coshare.domain.model.ThemePreference
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
 import com.raindropstudio.coshare.domain.model.User
+import com.raindropstudio.coshare.domain.model.UserPreferences
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.ChatRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import java.math.BigDecimal
 import java.time.Instant
@@ -85,7 +90,7 @@ class HomeViewModelTest {
       ),
     )
 
-    val viewModel = HomeViewModel(projectRepo, authRepo, FakeChatRepository())
+    val viewModel = HomeViewModel(projectRepo, authRepo, FakeChatRepository(), FakePreferencesRepository())
     val state = viewModel.uiState.value
 
     assertEquals("Tanvir", state.userFirstName)
@@ -96,7 +101,7 @@ class HomeViewModelTest {
 
   @Test
   fun submitEmptyJoinCode_setsValidationError() = runTest {
-    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository())
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository(), FakePreferencesRepository())
     viewModel.onAction(HomeAction.OpenJoinCodeSheet)
     viewModel.onAction(HomeAction.SubmitJoinCodeLookup)
 
@@ -105,7 +110,7 @@ class HomeViewModelTest {
 
   @Test
   fun submitValidJoinCode_emitsNavigateToInviteByCode() = runTest {
-    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository())
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository(), FakePreferencesRepository())
     viewModel.onAction(HomeAction.OpenJoinCodeSheet)
     viewModel.onAction(HomeAction.UpdateJoinCode("csh-abc123"))
     viewModel.onAction(HomeAction.SubmitJoinCodeLookup)
@@ -117,7 +122,7 @@ class HomeViewModelTest {
 
   @Test
   fun openProfileOrSettings_emitsNavigateToSettings() = runTest {
-    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository())
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), FakeChatRepository(), FakePreferencesRepository())
     viewModel.onAction(HomeAction.OpenProfileOrSettings)
 
     val event = viewModel.events.first()
@@ -155,7 +160,7 @@ class HomeViewModelTest {
       ),
     )
 
-    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), chatRepo)
+    val viewModel = HomeViewModel(FakeProjectRepository(), FakeAuthRepository(), chatRepo, FakePreferencesRepository())
     assertEquals(7, viewModel.uiState.value.unreadChatCount)
     assertEquals(3, viewModel.uiState.value.unreadMentionCount)
 
@@ -327,5 +332,17 @@ class HomeViewModelTest {
       projectId: String,
       lastDeliveredMessageId: String,
     ): AppResult<Unit> = AppResult.Success(Unit)
+  }
+
+  private class FakePreferencesRepository : PreferencesRepository {
+    override val preferences: Flow<UserPreferences> = MutableStateFlow(UserPreferences())
+    override suspend fun setThemePreference(theme: ThemePreference) = Unit
+    override suspend fun setFontSizeScale(scale: FontSizeScale) = Unit
+    override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
+    override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
+    override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
+    override suspend fun setDefaultCurrency(currencyCode: String) = Unit
+    override suspend fun markOnboardingCompleted(userId: String) = Unit
+    override suspend fun markTourCompleted(userId: String) = Unit
   }
 }

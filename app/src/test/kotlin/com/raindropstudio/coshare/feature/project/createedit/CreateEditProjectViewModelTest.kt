@@ -4,13 +4,18 @@ import com.raindropstudio.coshare.domain.model.AppError
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.CreateProjectInput
 import com.raindropstudio.coshare.domain.model.CreatedProjectResult
+import com.raindropstudio.coshare.domain.model.FeedViewStyle
+import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.InvitePreview
 import com.raindropstudio.coshare.domain.model.JoinProjectResult
 import com.raindropstudio.coshare.domain.model.ProjectEditable
 import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.model.ProjectsDashboard
+import com.raindropstudio.coshare.domain.model.ThemePreference
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
+import com.raindropstudio.coshare.domain.model.UserPreferences
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -47,7 +52,7 @@ class CreateEditProjectViewModelTest {
 
   @Test
   fun submitBlankName_setsNameValidationError() = runTest {
-    val vm = CreateEditProjectViewModel(RecordingProjectRepository())
+    val vm = CreateEditProjectViewModel(RecordingProjectRepository(), FakePreferencesRepository())
     vm.init(null)
     vm.onAction(CreateEditProjectAction.Submit)
 
@@ -55,8 +60,23 @@ class CreateEditProjectViewModelTest {
   }
 
   @Test
+  fun initNewProject_defaultsToUserPreferredCurrency_andEditModeLocksCurrency() = runTest {
+    val vm = CreateEditProjectViewModel(
+      RecordingProjectRepository(),
+      FakePreferencesRepository(defaultCurrency = "AED"),
+    )
+    vm.init(null)
+    assertEquals("AED", vm.uiState.value.currency)
+
+    vm.init("proj-1")
+    assertEquals("BDT", vm.uiState.value.currency)
+    vm.onAction(CreateEditProjectAction.OpenCurrencyPicker)
+    assertEquals(false, vm.uiState.value.showCurrencyPicker)
+  }
+
+  @Test
   fun confirmInvalidCustomColor_setsHexError_thenValidNormalizesHex() = runTest {
-    val vm = CreateEditProjectViewModel(RecordingProjectRepository())
+    val vm = CreateEditProjectViewModel(RecordingProjectRepository(), FakePreferencesRepository())
     vm.init(null)
     vm.onAction(CreateEditProjectAction.OpenCustomColorDialog)
     vm.onAction(CreateEditProjectAction.UpdateCustomColorHex("XYZ"))
@@ -74,7 +94,7 @@ class CreateEditProjectViewModelTest {
   @Test
   fun submitValidCreate_callsRepositoryAndEmitsNavigateToProject() = runTest {
     val repo = RecordingProjectRepository()
-    val vm = CreateEditProjectViewModel(repo)
+    val vm = CreateEditProjectViewModel(repo, FakePreferencesRepository())
     vm.init(null)
     vm.onAction(CreateEditProjectAction.UpdateName("Bogra Agro Batch 01"))
     vm.onAction(CreateEditProjectAction.UpdateTargetCapital("100000"))
@@ -91,6 +111,23 @@ class CreateEditProjectViewModelTest {
     assertEquals("Bogra Agro Batch 01", repo.lastCreateInput?.name)
     assertEquals(BigDecimal("100000.00"), repo.lastCreateInput?.targetCapital)
     assertEquals("#4F46E5", repo.lastCreateInput?.colorHex)
+  }
+
+  private class FakePreferencesRepository(
+    defaultCurrency: String = "BDT",
+  ) : PreferencesRepository {
+    override val preferences: Flow<UserPreferences> = MutableStateFlow(
+      UserPreferences(defaultCurrency = defaultCurrency),
+    )
+
+    override suspend fun setThemePreference(theme: ThemePreference) = Unit
+    override suspend fun setFontSizeScale(scale: FontSizeScale) = Unit
+    override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
+    override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
+    override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
+    override suspend fun setDefaultCurrency(currencyCode: String) = Unit
+    override suspend fun markOnboardingCompleted(userId: String) = Unit
+    override suspend fun markTourCompleted(userId: String) = Unit
   }
 
   private class RecordingProjectRepository : ProjectRepository {

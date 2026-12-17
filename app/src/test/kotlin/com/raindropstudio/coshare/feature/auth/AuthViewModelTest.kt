@@ -145,6 +145,7 @@ class AuthViewModelTest {
     override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
     override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
     override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
+    override suspend fun setDefaultCurrency(currencyCode: String) = Unit
     override suspend fun markOnboardingCompleted(userId: String) {
       flow.update {
         it.copy(

@@ -31,6 +31,9 @@ class PreferencesRepositoryImpl @Inject constructor(
   override suspend fun setDefaultFeedView(style: FeedViewStyle) =
     dataSource.setDefaultFeedView(style)
 
+  override suspend fun setDefaultCurrency(currencyCode: String) =
+    dataSource.setDefaultCurrency(currencyCode)
+
   override suspend fun markOnboardingCompleted(userId: String) =
     dataSource.markOnboardingCompleted(userId)
 

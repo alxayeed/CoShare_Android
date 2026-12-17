@@ -59,6 +59,7 @@ import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.AppVersionLabel
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareCurrencyPickerSheet
 import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
@@ -71,6 +72,7 @@ import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.SegmentItem
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
+import com.raindropstudio.coshare.domain.model.CurrencyCatalog
 import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
@@ -175,6 +177,16 @@ fun SettingsScreen(
       selectedKey = uiState.editCountryCode,
       onSelect = { code -> onAction(SettingsAction.SelectCountryCode(code)) },
       onDismiss = { onAction(SettingsAction.OpenCountryPicker(false)) },
+      useProjectAccent = false,
+    )
+  }
+
+  if (uiState.showCurrencyPicker) {
+    CoShareCurrencyPickerSheet(
+      title = stringResource(R.string.currency_picker_default_title),
+      selectedCode = uiState.defaultCurrency,
+      onSelect = { code -> onAction(SettingsAction.SelectDefaultCurrency(code)) },
+      onDismiss = { onAction(SettingsAction.OpenCurrencyPicker(false)) },
       useProjectAccent = false,
     )
   }
@@ -338,6 +350,11 @@ private fun ViewProfileSection(
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     SectionHeaderText(text = stringResource(R.string.settings_section_preferences))
     CoShareCard(modifier = Modifier.fillMaxWidth()) {
+      DefaultCurrencyRow(
+        currencyCode = uiState.defaultCurrency,
+        onClick = { onAction(SettingsAction.OpenCurrencyPicker(true)) },
+      )
+      CoShareDivider()
       PreferenceSegmentedRow(
         title = stringResource(R.string.settings_theme_label),
         subtitle = stringResource(R.string.settings_theme_desc),
@@ -681,6 +698,81 @@ private fun ProfileDetailRow(
       )
     },
   )
+}
+
+@Composable
+private fun DefaultCurrencyRow(
+  currencyCode: String,
+  onClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val currency = CurrencyCatalog.getOrDefault(currencyCode)
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable(role = Role.Button, onClick = onClick)
+      .padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      modifier = Modifier
+        .size(34.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .background(colors.brandSoft),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_globe_currency),
+        contentDescription = null,
+        tint = colors.brandPrimary,
+        modifier = Modifier.size(18.dp),
+      )
+    }
+
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = stringResource(R.string.settings_default_currency_label),
+        style = MaterialTheme.typography.titleSmall,
+        color = colors.textPrimary,
+      )
+      Text(
+        text = stringResource(R.string.settings_default_currency_desc, currency.country),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.textMuted,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+      Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = colors.brandSoft,
+      ) {
+        Text(
+          text = stringResource(
+            R.string.settings_default_currency_badge,
+            currency.code,
+            currency.symbol,
+          ),
+          style = MaterialTheme.typography.labelMedium,
+          fontWeight = FontWeight.Bold,
+          color = colors.brandPrimary,
+          modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+        )
+      }
+      Icon(
+        painter = painterResource(R.drawable.ic_chevron_right),
+        contentDescription = null,
+        tint = colors.textMuted,
+        modifier = Modifier.size(14.dp),
+      )
+    }
+  }
 }
 
 @Composable

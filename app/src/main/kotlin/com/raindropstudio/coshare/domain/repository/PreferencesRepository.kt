@@ -19,6 +19,8 @@ interface PreferencesRepository {
 
   suspend fun setDefaultFeedView(style: FeedViewStyle)
 
+  suspend fun setDefaultCurrency(currencyCode: String)
+
   suspend fun markOnboardingCompleted(userId: String)
 
   suspend fun markTourCompleted(userId: String)

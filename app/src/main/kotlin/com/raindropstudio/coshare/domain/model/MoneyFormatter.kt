@@ -34,7 +34,7 @@ object MoneyFormatter {
     val integerPart = parts[0]
     val fractionalPart = parts.getOrNull(1) ?: "00"
 
-    val grouped = if (currency.equals("BDT", ignoreCase = true) || currency.equals("INR", ignoreCase = true)) {
+    val grouped = if (CurrencyCatalog.findByCode(currency)?.useSouthAsianGrouping == true) {
       formatSouthAsianGrouping(integerPart)
     } else {
       formatInternationalGrouping(integerPart)
@@ -49,14 +49,8 @@ object MoneyFormatter {
     return "$signPrefix$symbol $formattedNumber"
   }
 
-  fun currencySymbol(currency: String): String = when (currency.uppercase()) {
-    "BDT" -> "৳"
-    "USD" -> "$"
-    "EUR" -> "€"
-    "GBP" -> "£"
-    "INR" -> "₹"
-    else -> currency.uppercase()
-  }
+  fun currencySymbol(currency: String): String =
+    CurrencyCatalog.findByCode(currency)?.symbol ?: currency.uppercase()
 
   private fun formatSouthAsianGrouping(digits: String): String {
     if (digits.length <= 3) return digits

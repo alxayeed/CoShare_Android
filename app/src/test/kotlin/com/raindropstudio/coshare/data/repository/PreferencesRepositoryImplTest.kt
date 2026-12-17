@@ -33,6 +33,7 @@ class PreferencesRepositoryImplTest {
     repo.setPushNotificationsEnabled(enabled = false)
     repo.setBiometricLockEnabled(enabled = true)
     repo.setDefaultFeedView(FeedViewStyle.CARDS)
+    repo.setDefaultCurrency("usd")
     repo.markOnboardingCompleted("user-42")
     repo.markTourCompleted("user-42")
     repo.markTourCompleted("")
@@ -44,6 +45,7 @@ class PreferencesRepositoryImplTest {
         pushNotificationsEnabled = false,
         biometricLockEnabled = true,
         defaultFeedView = FeedViewStyle.CARDS,
+        defaultCurrency = "USD",
         hasCompletedOnboarding = true,
         completedOnboardingUserIds = setOf("user-42"),
         completedTourUserIds = setOf("user-42"),
