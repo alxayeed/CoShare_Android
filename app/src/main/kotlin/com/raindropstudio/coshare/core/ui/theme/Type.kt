@@ -70,6 +70,14 @@ object CoShareTextStyles {
     lineHeight = 16.sp,
     fontFeatureSettings = "tnum",
   )
+
+  val microBadge = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 8.sp,
+    lineHeight = 10.sp,
+    letterSpacing = (-0.01).em,
+  )
 }
 
 val CoShareTypography = Typography(

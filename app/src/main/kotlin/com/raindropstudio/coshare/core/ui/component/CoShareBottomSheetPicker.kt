@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +44,7 @@ data class PickerOption<T>(
   val title: String,
   val subtitle: String? = null,
   val badgeText: String? = null,
+  @param:DrawableRes val iconRes: Int? = null,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,7 +154,7 @@ fun <T> CoSharePickerSheetContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
           ) {
-            if (!option.badgeText.isNullOrBlank()) {
+            if (option.iconRes != null || !option.badgeText.isNullOrBlank()) {
               Box(
                 modifier = Modifier
                   .size(40.dp)
@@ -159,17 +162,26 @@ fun <T> CoSharePickerSheetContent(
                     brush = if (selected) {
                       if (useProjectAccent) colors.project.buttonGradient else colors.brandGradient
                     } else {
-                      androidx.compose.ui.graphics.SolidColor(colors.card)
+                      SolidColor(if (option.iconRes != null) accentSoft else colors.card)
                     },
-                    shape = CircleShape,
+                    shape = if (option.iconRes != null) RoundedCornerShape(12.dp) else CircleShape,
                   ),
                 contentAlignment = Alignment.Center,
               ) {
-                Text(
-                  text = option.badgeText,
-                  style = MaterialTheme.typography.titleSmall,
-                  color = if (selected) Color.White else colors.textPrimary,
-                )
+                if (option.iconRes != null) {
+                  Icon(
+                    painter = painterResource(option.iconRes),
+                    contentDescription = null,
+                    tint = if (selected) Color.White else accentText,
+                    modifier = Modifier.size(18.dp),
+                  )
+                } else {
+                  Text(
+                    text = option.badgeText.orEmpty(),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (selected) Color.White else colors.textPrimary,
+                  )
+                }
               }
             }
 

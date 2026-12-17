@@ -48,7 +48,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -230,25 +229,37 @@ fun ProjectChatScreen(
               modifier = Modifier
                 .size(34.dp)
                 .clip(CircleShape)
+                .background(if (uiState.isSearchOpen) colors.project.primarySoft else Color.Transparent)
                 .clickable(role = Role.Button) {
                   onAction(ProjectChatAction.ToggleSearch(!uiState.isSearchOpen))
                 }
                 .semantics { contentDescription = "Search messages" },
               contentAlignment = Alignment.Center,
             ) {
-              Text(text = "🔍", style = MaterialTheme.typography.bodyMedium)
+              Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                tint = if (uiState.isSearchOpen) colors.project.primaryText else colors.textMuted,
+                modifier = Modifier.size(18.dp),
+              )
             }
             Box(
               modifier = Modifier
                 .size(34.dp)
                 .clip(CircleShape)
+                .background(if (uiState.showMediaHub) colors.project.primarySoft else Color.Transparent)
                 .clickable(role = Role.Button) {
                   onAction(ProjectChatAction.OpenMediaHub(show = true))
                 }
                 .semantics { contentDescription = "Media, Docs, Links and Starred" },
               contentAlignment = Alignment.Center,
             ) {
-              Text(text = "📁", style = MaterialTheme.typography.bodyMedium)
+              Icon(
+                painter = painterResource(R.drawable.ic_docs_hub),
+                contentDescription = null,
+                tint = if (uiState.showMediaHub) colors.project.primaryText else colors.textMuted,
+                modifier = Modifier.size(19.dp),
+              )
             }
           }
         },
@@ -452,19 +463,19 @@ ChatComposerBar(
             key = "camera",
             title = stringResource(R.string.chat_attach_camera),
             subtitle = stringResource(R.string.chat_attach_camera_sub),
-            badgeText = "📷",
+            iconRes = R.drawable.ic_camera,
           ),
           PickerOption(
             key = "gallery",
             title = stringResource(R.string.chat_attach_gallery),
             subtitle = stringResource(R.string.chat_attach_gallery_sub),
-            badgeText = "🖼",
+            iconRes = R.drawable.ic_gallery,
           ),
           PickerOption(
             key = "document",
-            title = "Documents / Files",
-            subtitle = "PDF, Word, Excel, CSV, TXT or ZIP · up to 3 files (10 MB each)",
-            badgeText = "📄",
+            title = stringResource(R.string.chat_attach_document),
+            subtitle = stringResource(R.string.chat_attach_document_sub),
+            iconRes = R.drawable.ic_file_doc,
           ),
         ),
         selectedKey = "",
@@ -797,13 +808,19 @@ private fun BubbleMessageRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
             if (item.isPinned) {
-              Text(text = "📌", style = MaterialTheme.typography.labelSmall)
+              Icon(
+                painter = painterResource(R.drawable.ic_pin_filled),
+                contentDescription = "Pinned",
+                tint = Color.White.copy(alpha = 0.88f),
+                modifier = Modifier.size(12.dp),
+              )
             }
             if (item.isBookmarked) {
-              Text(
-                text = "★",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFFFDE68A),
+              Icon(
+                painter = painterResource(R.drawable.ic_bookmark_filled),
+                contentDescription = "Bookmarked",
+                tint = colors.warningHighlight,
+                modifier = Modifier.size(12.dp),
               )
             }
             Text(
@@ -811,11 +828,7 @@ private fun BubbleMessageRow(
               style = MaterialTheme.typography.labelSmall,
               color = Color.White.copy(alpha = 0.82f),
             )
-            Text(
-              text = deliveryTick(item.deliveryStatus),
-              style = MaterialTheme.typography.labelSmall,
-              color = Color.White.copy(alpha = 0.88f),
-            )
+            DeliveryTick(status = item.deliveryStatus)
           }
         }
       }
@@ -950,13 +963,19 @@ private fun BubbleMessageRow(
               horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
               if (item.isPinned) {
-                Text(text = "📌", style = MaterialTheme.typography.labelSmall)
+                Icon(
+                  painter = painterResource(R.drawable.ic_pin_filled),
+                  contentDescription = "Pinned",
+                  tint = colors.project.primaryText,
+                  modifier = Modifier.size(12.dp),
+                )
               }
               if (item.isBookmarked) {
-                Text(
-                  text = "★",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = Color(0xFFD97706),
+                Icon(
+                  painter = painterResource(R.drawable.ic_bookmark_filled),
+                  contentDescription = "Bookmarked",
+                  tint = colors.warning,
+                  modifier = Modifier.size(12.dp),
                 )
               }
               Text(
@@ -1086,9 +1105,9 @@ private fun ChatFileAttachmentCard(
       .clickable(enabled = file.key.isNotBlank(), role = Role.Button, onClick = onClick)
       .padding(horizontal = 10.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Text(text = "📄", style = MaterialTheme.typography.titleMedium)
+    ChatFileTypeTile(fileName = file.name, isOnGradient = isMine)
     Column(modifier = Modifier.weight(1f)) {
       Text(
         text = file.name,
@@ -1106,11 +1125,11 @@ private fun ChatFileAttachmentCard(
         )
       }
     }
-    Text(
-      text = "↗",
-      style = MaterialTheme.typography.labelMedium,
-      color = if (isMine) Color.White else colors.project.primaryText,
-      fontWeight = FontWeight.Bold,
+    Icon(
+      painter = painterResource(R.drawable.ic_open_external),
+      contentDescription = null,
+      tint = if (isMine) Color.White.copy(alpha = 0.9f) else colors.project.primaryText,
+      modifier = Modifier.size(15.dp),
     )
   }
 }
@@ -1406,13 +1425,35 @@ private fun DeliveryCaption(
   }
 }
 
-private fun deliveryTick(status: ChatDeliveryStatus): String = when (status) {
-  ChatDeliveryStatus.SENDING -> "…"
-  ChatDeliveryStatus.SENT -> "✓"
-  ChatDeliveryStatus.DELIVERED,
-  ChatDeliveryStatus.SEEN,
-  -> "✓✓"
-  ChatDeliveryStatus.FAILED -> "!"
+@Composable
+private fun DeliveryTick(status: ChatDeliveryStatus) {
+  when (status) {
+    ChatDeliveryStatus.SENDING -> Text(
+      text = "…",
+      style = MaterialTheme.typography.labelSmall,
+      color = Color.White.copy(alpha = 0.85f),
+    )
+    ChatDeliveryStatus.SENT -> Icon(
+      painter = painterResource(R.drawable.ic_check),
+      contentDescription = null,
+      tint = Color.White.copy(alpha = 0.88f),
+      modifier = Modifier.size(13.dp),
+    )
+    ChatDeliveryStatus.DELIVERED,
+    ChatDeliveryStatus.SEEN,
+    -> Icon(
+      painter = painterResource(R.drawable.ic_receipts_check),
+      contentDescription = null,
+      tint = Color.White.copy(alpha = if (status == ChatDeliveryStatus.SEEN) 0.96f else 0.78f),
+      modifier = Modifier.size(14.dp),
+    )
+    ChatDeliveryStatus.FAILED -> Text(
+      text = "!",
+      style = MaterialTheme.typography.labelSmall,
+      fontWeight = FontWeight.Bold,
+      color = Color.White,
+    )
+  }
 }
 
 @Composable
@@ -1521,6 +1562,12 @@ private fun ChatComposerBar(
                   .clip(RoundedCornerShape(2.dp))
                   .background(colors.project.primary),
               )
+              Icon(
+                painter = painterResource(R.drawable.ic_reply),
+                contentDescription = null,
+                tint = colors.project.primaryText,
+                modifier = Modifier.size(14.dp),
+              )
               Column(modifier = Modifier.weight(1f)) {
                 Text(
                   text = "Replying to ${reply.senderName}",
@@ -1570,7 +1617,12 @@ private fun ChatComposerBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
-                Text(text = "📄", style = MaterialTheme.typography.bodyMedium)
+                Icon(
+                  painter = painterResource(R.drawable.ic_file_doc),
+                  contentDescription = null,
+                  tint = colors.project.primaryText,
+                  modifier = Modifier.size(18.dp),
+                )
                 Column(modifier = Modifier.weight(1f)) {
                   Text(
                     text = file.name,
@@ -1950,7 +2002,7 @@ private fun buildMentionAnnotatedText(
           }
         }
         is ChatRichSpan.Link -> {
-          val linkColor = if (isMine) Color(0xFFE0F2FE) else colors.project.primaryText
+          val linkColor = if (isMine) colors.onGradientLink else colors.project.primaryText
           withLink(
             LinkAnnotation.Url(
               url = span.url,
