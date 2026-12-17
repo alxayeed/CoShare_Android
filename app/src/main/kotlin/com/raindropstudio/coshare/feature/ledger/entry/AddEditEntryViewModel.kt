@@ -25,6 +25,7 @@ import com.raindropstudio.coshare.domain.model.ProjectSummary
 import com.raindropstudio.coshare.domain.model.RecordMoneyAction
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.LedgerRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import com.raindropstudio.coshare.domain.usecase.PreviewCapitalSettlementUseCase
 import com.raindropstudio.coshare.domain.usecase.ValidateEntryInputUseCase
@@ -55,6 +56,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
   private val validateEntryInputUseCase: ValidateEntryInputUseCase,
   private val previewCapitalSettlementUseCase: PreviewCapitalSettlementUseCase,
   private val receiptFileStorage: ReceiptFileStorage,
+  private val preferencesRepository: PreferencesRepository,
   private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
 
@@ -215,9 +217,10 @@ class AddEditEntryViewModel @AssistedInject constructor(
         projectRepository.observeProjectDetails(projectId),
         ledgerRepository.observeProjectSummary(projectId),
         ledgerRepository.observeCapitalCalls(projectId),
-      ) { details, summary, calls ->
-        Triple(details, summary, calls)
-      }.collect { (details, summary, calls) ->
+        preferencesRepository.preferences,
+      ) { details, summary, calls, prefs ->
+        MetadataSnapshot(details, summary, calls, prefs.defaultCurrency)
+      }.collect { (details, summary, calls, preferredCurrency) ->
         latestSummary = summary
         val userId = details?.myUserId?.takeIf { it.isNotBlank() } ?: fallbackUserId
         val permissions = details?.myPermissions.orEmpty()
@@ -262,7 +265,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
           val myRemaining = openCall?.members?.firstOrNull { it.userId == userId }?.remaining
           val nextState = state.copy(
             colorHex = details?.colorHex ?: state.colorHex,
-            currency = summary?.currency ?: details?.currency ?: state.currency,
+            currency = preferredCurrency,
             canDistributeProfit = canDistribute,
             currentUserId = userId,
             openCapitalCall = openCall,
@@ -515,6 +518,13 @@ class AddEditEntryViewModel @AssistedInject constructor(
     }
     return sb.toString()
   }
+
+  private data class MetadataSnapshot(
+    val details: com.raindropstudio.coshare.domain.model.ProjectDetails?,
+    val summary: ProjectSummary?,
+    val calls: List<CapitalCall>,
+    val preferredCurrency: String,
+  )
 }
 
 private const val KEY_DRAFT_AMOUNT = "draft_amount"

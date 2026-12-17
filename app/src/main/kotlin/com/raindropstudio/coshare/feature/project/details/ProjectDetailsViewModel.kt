@@ -10,6 +10,7 @@ import com.raindropstudio.coshare.domain.model.MembershipStatus
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
 import com.raindropstudio.coshare.domain.model.ProjectStatus
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +33,7 @@ import kotlin.time.Duration.Companion.seconds
 class ProjectDetailsViewModel @Inject constructor(
   private val projectRepository: ProjectRepository,
   private val checkPermission: CheckPermissionUseCase,
+  private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(ProjectDetailsUiState())
@@ -50,7 +54,12 @@ class ProjectDetailsViewModel @Inject constructor(
 
     observeJob?.cancel()
     observeJob = viewModelScope.launch {
-      projectRepository.observeProjectDetails(projectId).collectLatest { details ->
+      combine(
+        projectRepository.observeProjectDetails(projectId),
+        preferencesRepository.preferences,
+      ) { details, prefs ->
+        details?.copy(currency = prefs.defaultCurrency)
+      }.collectLatest { details ->
         if (details != null) {
           applyDetails(details)
           resolveCoverPhotoIfNeeded(projectId, details.coverPhotoKey)
@@ -124,7 +133,8 @@ class ProjectDetailsViewModel @Inject constructor(
       }
       when (val result = projectRepository.refreshProjectDetails(projectId)) {
         is AppResult.Success -> {
-          applyDetails(result.data)
+          val preferredCurrency = preferencesRepository.preferences.first().defaultCurrency
+          applyDetails(result.data.copy(currency = preferredCurrency))
           _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = null) }
           resolveCoverPhotoIfNeeded(projectId, result.data.coverPhotoKey)
         }

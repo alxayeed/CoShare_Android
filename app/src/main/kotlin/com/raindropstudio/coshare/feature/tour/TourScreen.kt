@@ -74,6 +74,7 @@ fun TourScreen(
   fullName: String,
   onFinish: () -> Unit,
   modifier: Modifier = Modifier,
+  currency: String = com.raindropstudio.coshare.domain.model.CurrencyCatalog.DEFAULT_CODE,
 ) {
   val steps = TourSteps.all
   val doneIndex = steps.size + 1
@@ -89,15 +90,15 @@ fun TourScreen(
   Box(modifier = modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalTourRegistry provides registries.getValue(screenToShow)) {
       when (screenToShow) {
-        TourScreen.HOME -> HomeScreen(TourSampleData.home(firstName, fullName), onAction = {})
+        TourScreen.HOME -> HomeScreen(TourSampleData.home(firstName, fullName, currency), onAction = {})
         TourScreen.FEED -> ProjectDashboardScreen(
-          TourSampleData.dashboard(DashboardTab.FEED), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
+          TourSampleData.dashboard(DashboardTab.FEED, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
         )
         TourScreen.SUMMARY -> ProjectDashboardScreen(
-          TourSampleData.dashboard(DashboardTab.SUMMARY), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
+          TourSampleData.dashboard(DashboardTab.SUMMARY, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
         )
-        TourScreen.CHAT -> ProjectChatScreen(TourSampleData.chat(), onAction = {}, onBackClick = {})
-        TourScreen.DETAILS -> ProjectDetailsScreen(TourSampleData.details(), onAction = {})
+        TourScreen.CHAT -> ProjectChatScreen(TourSampleData.chat(currency), onAction = {}, onBackClick = {})
+        TourScreen.DETAILS -> ProjectDetailsScreen(TourSampleData.details(currency), onAction = {})
       }
     }
 

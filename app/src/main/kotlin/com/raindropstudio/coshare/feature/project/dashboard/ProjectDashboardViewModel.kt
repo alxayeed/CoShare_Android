@@ -139,6 +139,8 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       }
       is ProjectDashboardAction.SelectFeedViewMode -> {
         _uiState.update { it.copy(feedViewMode = action.mode) }
+        val style = if (action.mode == FeedViewMode.CARDS) FeedViewStyle.CARDS else FeedViewStyle.MEMO
+        viewModelScope.launch { preferencesRepository.setDefaultFeedView(style) }
       }
       is ProjectDashboardAction.StartEditRound -> {
         val call = _uiState.value.openCapitalCalls.firstOrNull { it.call.id == action.callId }?.call
@@ -288,7 +290,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
 
       val currentUserId = (authRepository.authState.value as? AuthState.Authenticated)?.user?.id.orEmpty()
 
-      combine(
+      val projectDataFlow = combine(
         projectRepository.observeProjectOverview(projectId),
         projectRepository.observeProjectDetails(projectId),
         ledgerRepository.observeProjectSummary(projectId),
@@ -303,6 +305,10 @@ class ProjectDashboardViewModel @AssistedInject constructor(
           calls = calls,
           submissions = submissions,
         )
+      }
+
+      combine(projectDataFlow, preferencesRepository.preferences) { data, prefs ->
+        data.copy(defaultCurrency = prefs.defaultCurrency)
       }.collect { data ->
         applyCombinedData(data)
       }
@@ -332,7 +338,8 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     latestSummaryTargetEndDate = details?.targetEndDate ?: overview?.targetEndDate
 
     val projectName = details?.name ?: overview?.name ?: _uiState.value.projectName
-    val currency = summary?.currency ?: details?.currency ?: overview?.currency ?: "BDT"
+    val currency = data.defaultCurrency
+    val adjustedSummary = summary?.copy(currency = currency)
     val colorHex = details?.colorHex ?: overview?.colorHex ?: _uiState.value.colorHex
     val activeMemberCount = details?.members?.count { it.status == MembershipStatus.ACTIVE }
       ?: overview?.memberCount
@@ -425,7 +432,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         canDistributeProfit = canDistribute,
         canApproveHeld = canApproveHeld,
         currentUserId = userId,
-        summary = summary,
+        summary = adjustedSummary,
         mySummary = mySummary,
         myProfitSharePercentLabel = sharePercentLabel,
         goalDisplay = goalDisplay,
@@ -720,6 +727,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     val summary: ProjectSummary?,
     val calls: List<CapitalCall>,
     val submissions: List<com.raindropstudio.coshare.domain.model.HeldSubmission>,
+    val defaultCurrency: String = "BDT",
   )
 
   private companion object {

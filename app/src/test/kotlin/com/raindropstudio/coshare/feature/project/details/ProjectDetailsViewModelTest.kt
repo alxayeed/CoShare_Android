@@ -22,6 +22,7 @@ import com.raindropstudio.coshare.domain.model.ProjectsDashboard
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
+import com.raindropstudio.coshare.feature.ledger.FakeLedgerPreferencesRepo
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,7 +62,7 @@ class ProjectDetailsViewModelTest {
   @Test
   fun loadAsOrganizer_computesRbacCapabilitiesAndPartitionsMembers() = runTest {
     val repo = FakeDetailsProjectRepository(sampleDetails(asOrganizer = true))
-    val viewModel = ProjectDetailsViewModel(repo, checkPermission)
+    val viewModel = ProjectDetailsViewModel(repo, checkPermission, FakeLedgerPreferencesRepo())
 
     viewModel.load("p-1")
 
@@ -85,7 +86,7 @@ class ProjectDetailsViewModelTest {
   @Test
   fun loadAsPartner_allowsLeavingAndDisallowsGovernanceMutations() = runTest {
     val repo = FakeDetailsProjectRepository(sampleDetails(asOrganizer = false))
-    val viewModel = ProjectDetailsViewModel(repo, checkPermission)
+    val viewModel = ProjectDetailsViewModel(repo, checkPermission, FakeLedgerPreferencesRepo())
 
     viewModel.load("p-1")
 
@@ -102,7 +103,7 @@ class ProjectDetailsViewModelTest {
   @Test
   fun submitEmailInvite_validatesAndQueuesInvite() = runTest {
     val repo = FakeDetailsProjectRepository(sampleDetails(asOrganizer = true))
-    val viewModel = ProjectDetailsViewModel(repo, checkPermission)
+    val viewModel = ProjectDetailsViewModel(repo, checkPermission, FakeLedgerPreferencesRepo())
     viewModel.load("p-1")
 
     viewModel.onAction(ProjectDetailsAction.ToggleInviteEmailBox)
@@ -128,7 +129,7 @@ class ProjectDetailsViewModelTest {
   @Test
   fun approveRequestAndRemoveMemberAndLeaveProject_delegateToRepository() = runTest {
     val repo = FakeDetailsProjectRepository(sampleDetails(asOrganizer = true))
-    val orgVm = ProjectDetailsViewModel(repo, checkPermission)
+    val orgVm = ProjectDetailsViewModel(repo, checkPermission, FakeLedgerPreferencesRepo())
     orgVm.load("p-1")
 
     orgVm.onAction(ProjectDetailsAction.RespondToJoinRequest("m-3", accept = true))
@@ -141,7 +142,7 @@ class ProjectDetailsViewModelTest {
     assertEquals("p-1" to "m-2", repo.lastRemovedCall)
 
     val partnerRepo = FakeDetailsProjectRepository(sampleDetails(asOrganizer = false))
-    val partnerVm = ProjectDetailsViewModel(partnerRepo, checkPermission)
+    val partnerVm = ProjectDetailsViewModel(partnerRepo, checkPermission, FakeLedgerPreferencesRepo())
     partnerVm.load("p-1")
     partnerVm.onAction(ProjectDetailsAction.RequestLeaveProject)
     partnerVm.onAction(ProjectDetailsAction.ConfirmDialog)
@@ -155,7 +156,7 @@ class ProjectDetailsViewModelTest {
   @Test
   fun copyInviteCode_emitsClipboardEventAndSetsCopiedFlag() = runTest {
     val repo = FakeDetailsProjectRepository(sampleDetails(asOrganizer = true))
-    val viewModel = ProjectDetailsViewModel(repo, checkPermission)
+    val viewModel = ProjectDetailsViewModel(repo, checkPermission, FakeLedgerPreferencesRepo())
     viewModel.load("p-1")
 
     viewModel.onAction(ProjectDetailsAction.CopyInviteCode)
@@ -167,7 +168,7 @@ class ProjectDetailsViewModelTest {
   @Test
   fun cancelPendingEmailInvite_confirmsDialogAndDelegatesToRepository() = runTest {
     val repo = FakeDetailsProjectRepository(sampleDetails(asOrganizer = true))
-    val viewModel = ProjectDetailsViewModel(repo, checkPermission)
+    val viewModel = ProjectDetailsViewModel(repo, checkPermission, FakeLedgerPreferencesRepo())
     viewModel.load("p-1")
 
     val pendingEmail = viewModel.uiState.value.pendingEmailInvites.single()

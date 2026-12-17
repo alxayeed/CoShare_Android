@@ -11,6 +11,7 @@ import com.raindropstudio.coshare.domain.model.LedgerEntryDetail
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.LedgerRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
 import dagger.assisted.Assisted
@@ -23,6 +24,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -35,6 +38,7 @@ class EntryDetailViewModel @AssistedInject constructor(
   private val projectRepository: ProjectRepository,
   private val authRepository: AuthRepository,
   private val checkPermissionUseCase: CheckPermissionUseCase,
+  private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
   @AssistedFactory
@@ -102,9 +106,14 @@ class EntryDetailViewModel @AssistedInject constructor(
 
   private fun observeProjectMetadata() {
     viewModelScope.launch {
-      projectRepository.observeProjectDetails(projectId).collect { details ->
-        if (details != null) {
-          _uiState.update { state ->
+      combine(
+        projectRepository.observeProjectDetails(projectId),
+        preferencesRepository.preferences,
+      ) { details, prefs ->
+        details to prefs.defaultCurrency
+      }.collect { (details, preferredCurrency) ->
+        _uiState.update { state ->
+          if (details != null) {
             val currentUserId = details.myUserId.takeIf { it.isNotBlank() }
               ?: (authRepository.authState.value as? AuthState.Authenticated)?.user?.id.orEmpty()
             val canEdit = computeCanEditOrReverse(
@@ -115,9 +124,11 @@ class EntryDetailViewModel @AssistedInject constructor(
             )
             state.copy(
               colorHex = details.colorHex,
-              currency = details.currency,
+              currency = preferredCurrency,
               canEditOrReverse = canEdit,
             )
+          } else {
+            state.copy(currency = preferredCurrency)
           }
         }
       }
@@ -141,6 +152,7 @@ class EntryDetailViewModel @AssistedInject constructor(
         }
       }
 
+      val preferredCurrency = preferencesRepository.preferences.first().defaultCurrency
       when (val res = ledgerRepository.getEntryDetail(projectId, entryId)) {
         is AppResult.Success -> {
           val detail = res.data
@@ -155,7 +167,7 @@ class EntryDetailViewModel @AssistedInject constructor(
               isRefreshing = false,
               detail = detail,
               colorHex = details?.colorHex ?: it.colorHex,
-              currency = details?.currency ?: it.currency,
+              currency = preferredCurrency,
               canEditOrReverse = computeCanEditOrReverse(detail, permissions, isOrganizer, currentUserId),
             )
           }

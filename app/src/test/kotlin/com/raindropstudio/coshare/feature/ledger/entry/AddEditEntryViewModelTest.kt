@@ -8,6 +8,7 @@ import com.raindropstudio.coshare.domain.model.RecordMoneyAction
 import com.raindropstudio.coshare.domain.usecase.PreviewCapitalSettlementUseCase
 import com.raindropstudio.coshare.domain.usecase.ValidateEntryInputUseCase
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerAuthRepo
+import com.raindropstudio.coshare.feature.ledger.FakeLedgerPreferencesRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerProjectRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerRepo
 import com.raindropstudio.coshare.feature.ledger.FakeTestReceiptStorage
@@ -58,6 +59,7 @@ class AddEditEntryViewModelTest {
       validateEntryInputUseCase = validateUseCase,
       previewCapitalSettlementUseCase = previewSettlementUseCase,
       receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     assertEquals(RecordMoneyAction.PUT_MONEY_IN, viewModel.uiState.value.selectedAction)
@@ -105,6 +107,7 @@ class AddEditEntryViewModelTest {
       validateEntryInputUseCase = validateUseCase,
       previewCapitalSettlementUseCase = previewSettlementUseCase,
       receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     val state = viewModel.uiState.value
@@ -141,6 +144,7 @@ class AddEditEntryViewModelTest {
       validateEntryInputUseCase = validateUseCase,
       previewCapitalSettlementUseCase = previewSettlementUseCase,
       receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
     assertEquals("8000.50", viewModel.uiState.value.amountInput)
 
@@ -155,6 +159,7 @@ class AddEditEntryViewModelTest {
       validateEntryInputUseCase = validateUseCase,
       previewCapitalSettlementUseCase = previewSettlementUseCase,
       receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
     assertEquals("1200", noisy.uiState.value.amountInput)
   }

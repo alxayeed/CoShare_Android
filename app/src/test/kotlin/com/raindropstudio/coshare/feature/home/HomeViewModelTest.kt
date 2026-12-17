@@ -168,6 +168,44 @@ class HomeViewModelTest {
     assertEquals(HomeEvent.NavigateToChatInbox, viewModel.events.first())
   }
 
+  @Test
+  fun selectingDefaultCurrency_updatesPrimaryAndProjectDisplayCurrenciesAppwide() = runTest {
+    val projectRepo = FakeProjectRepository(
+      initialDashboard = ProjectsDashboard(
+        portfolioNetPosition = BigDecimal("80900"),
+        projects = listOf(
+          ProjectOverview(
+            id = "p-1",
+            name = "Bogra Agro Batch 01",
+            description = null,
+            projectType = "shared_business",
+            currency = "BDT",
+            colorHex = "#0891B2",
+            coverPhotoKey = null,
+            targetCapital = null,
+            targetEndDate = null,
+            status = ProjectStatus.ACTIVE,
+            roleName = "Organizer",
+            memberCount = 4,
+            vaultBalance = BigDecimal("48500"),
+            myNetPosition = BigDecimal("26400"),
+          ),
+        ),
+        pendingInvites = emptyList(),
+      ),
+    )
+    val prefsRepo = FakePreferencesRepository()
+    val viewModel = HomeViewModel(projectRepo, FakeAuthRepository(), FakeChatRepository(), prefsRepo)
+
+    assertEquals("BDT", viewModel.uiState.value.primaryCurrency)
+    assertEquals("BDT", viewModel.uiState.value.projects.single().currency)
+
+    prefsRepo.setDefaultCurrency("USD")
+
+    assertEquals("USD", viewModel.uiState.value.primaryCurrency)
+    assertEquals("USD", viewModel.uiState.value.projects.single().currency)
+  }
+
   private class FakeAuthRepository : AuthRepository {
     override val authState: StateFlow<AuthState> = MutableStateFlow(
       AuthState.Authenticated(
@@ -335,13 +373,16 @@ class HomeViewModelTest {
   }
 
   private class FakePreferencesRepository : PreferencesRepository {
-    override val preferences: Flow<UserPreferences> = MutableStateFlow(UserPreferences())
+    private val state = MutableStateFlow(UserPreferences())
+    override val preferences: Flow<UserPreferences> = state
     override suspend fun setThemePreference(theme: ThemePreference) = Unit
     override suspend fun setFontSizeScale(scale: FontSizeScale) = Unit
     override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
     override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
     override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
-    override suspend fun setDefaultCurrency(currencyCode: String) = Unit
+    override suspend fun setDefaultCurrency(currencyCode: String) {
+      state.value = state.value.copy(defaultCurrency = currencyCode)
+    }
     override suspend fun markOnboardingCompleted(userId: String) = Unit
     override suspend fun markTourCompleted(userId: String) = Unit
   }

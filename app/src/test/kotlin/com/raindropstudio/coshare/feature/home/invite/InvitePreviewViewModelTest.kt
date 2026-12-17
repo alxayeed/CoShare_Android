@@ -13,6 +13,7 @@ import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectsDashboard
 import com.raindropstudio.coshare.domain.model.UpdateProjectInput
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
+import com.raindropstudio.coshare.feature.ledger.FakeLedgerPreferencesRepo
 import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,7 +58,7 @@ class InvitePreviewViewModelTest {
       ),
     )
 
-    val viewModel = InvitePreviewViewModel(repo)
+    val viewModel = InvitePreviewViewModel(repo, FakeLedgerPreferencesRepo())
     viewModel.load(inviteCode = "CSH-JOIN99", projectId = null)
 
     val state = viewModel.uiState.value
@@ -78,7 +79,7 @@ class InvitePreviewViewModelTest {
       ),
     )
 
-    val viewModel = InvitePreviewViewModel(repo)
+    val viewModel = InvitePreviewViewModel(repo, FakeLedgerPreferencesRepo())
     viewModel.load(inviteCode = null, projectId = "p-inv")
     viewModel.onAction(InvitePreviewAction.AcceptOrRequestJoin)
 
@@ -98,7 +99,7 @@ class InvitePreviewViewModelTest {
       ),
     )
 
-    val viewModel = InvitePreviewViewModel(repo)
+    val viewModel = InvitePreviewViewModel(repo, FakeLedgerPreferencesRepo())
     viewModel.load(inviteCode = null, projectId = "p-inv")
     viewModel.onAction(InvitePreviewAction.DeclineInvite)
 

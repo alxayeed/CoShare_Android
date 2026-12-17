@@ -1,6 +1,5 @@
 package com.raindropstudio.coshare.feature.chat.conversation
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,10 +64,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
-import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
 import java.io.File
-
-internal val QUICK_REACTION_EMOJIS = listOf("👍", "❤️", "😂", "😮", "🙏", "✅", "🎉", "🔥")
 
 @Composable
 internal fun ChatFileTypeTile(
@@ -540,187 +536,6 @@ internal fun TypingIndicatorRow(
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )
-  }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun MessageActionsSheet(
-  message: ChatTimelineItem.MessageItem,
-  onReact: (String) -> Unit,
-  onReply: () -> Unit,
-  onToggleBookmark: () -> Unit,
-  onTogglePin: () -> Unit,
-  onCopy: () -> Unit,
-  onShowReceipts: (() -> Unit)?,
-  onDismiss: () -> Unit,
-) {
-  val colors = CoShareTheme.colors
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    containerColor = colors.card,
-  ) {
-    MessageActionsSheetContent(
-      message = message,
-      onReact = onReact,
-      onReply = onReply,
-      onToggleBookmark = onToggleBookmark,
-      onTogglePin = onTogglePin,
-      onCopy = onCopy,
-      onShowReceipts = onShowReceipts,
-      onDismiss = onDismiss,
-    )
-  }
-}
-
-@Composable
-internal fun MessageActionsSheetContent(
-  message: ChatTimelineItem.MessageItem,
-  onReact: (String) -> Unit,
-  onReply: () -> Unit,
-  onToggleBookmark: () -> Unit,
-  onTogglePin: () -> Unit,
-  onCopy: () -> Unit,
-  onShowReceipts: (() -> Unit)?,
-  onDismiss: () -> Unit,
-) {
-  val colors = CoShareTheme.colors
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .navigationBarsPadding()
-      .padding(horizontal = 16.dp, vertical = 8.dp),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(bottom = 2.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-      QUICK_REACTION_EMOJIS.forEach { emoji ->
-        val reacted = message.reactions.any { it.emoji == emoji && it.reactedByMe }
-        Surface(
-          onClick = {
-            onReact(emoji)
-            onDismiss()
-          },
-          shape = CircleShape,
-          color = if (reacted) colors.project.primarySoft else colors.surfaceSoft,
-          border = if (reacted) BorderStroke(1.dp, colors.project.primaryBorder) else null,
-          modifier = Modifier.size(38.dp),
-        ) {
-          Box(contentAlignment = Alignment.Center) {
-            Text(text = emoji, style = MaterialTheme.typography.titleMedium)
-          }
-        }
-      }
-    }
-
-    CoShareDivider()
-
-    MessageActionRow(
-      iconRes = R.drawable.ic_reply,
-      title = stringResource(R.string.chat_action_reply_title),
-      subtitle = stringResource(R.string.chat_action_reply_sub),
-      onClick = { onReply(); onDismiss() },
-    )
-    MessageActionRow(
-      iconRes = if (message.isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
-      title = stringResource(
-        if (message.isBookmarked) R.string.chat_action_bookmark_remove_title else R.string.chat_action_bookmark_add_title,
-      ),
-      subtitle = stringResource(R.string.chat_action_bookmark_sub),
-      iconTint = if (message.isBookmarked) colors.warning else colors.textMuted,
-      iconBg = if (message.isBookmarked) colors.warningSoft else colors.surfaceSoft,
-      iconBorder = if (message.isBookmarked) colors.warning.copy(alpha = 0.35f) else colors.surfaceBorder,
-      onClick = { onToggleBookmark(); onDismiss() },
-    )
-    MessageActionRow(
-      iconRes = if (message.isPinned) R.drawable.ic_pin_filled else R.drawable.ic_pin,
-      title = stringResource(
-        if (message.isPinned) R.string.chat_action_pin_remove_title else R.string.chat_action_pin_add_title,
-      ),
-      subtitle = stringResource(R.string.chat_action_pin_sub),
-      iconTint = if (message.isPinned) colors.project.primaryText else colors.textMuted,
-      iconBg = if (message.isPinned) colors.project.primarySoft else colors.surfaceSoft,
-      iconBorder = if (message.isPinned) colors.project.primaryBorder else colors.surfaceBorder,
-      onClick = { onTogglePin(); onDismiss() },
-    )
-    if (message.content.isNotBlank()) {
-      MessageActionRow(
-        iconRes = R.drawable.ic_copy,
-        title = stringResource(R.string.chat_action_copy_title),
-        subtitle = stringResource(R.string.chat_action_copy_sub),
-        onClick = { onCopy(); onDismiss() },
-      )
-    }
-    if (onShowReceipts != null) {
-      MessageActionRow(
-        iconRes = R.drawable.ic_receipts_check,
-        title = stringResource(R.string.chat_action_info_title),
-        subtitle = stringResource(R.string.chat_action_info_sub),
-        onClick = { onShowReceipts(); onDismiss() },
-      )
-    }
-
-    Spacer(modifier = Modifier.height(6.dp))
-  }
-}
-
-@Composable
-private fun MessageActionRow(
-  @DrawableRes iconRes: Int,
-  title: String,
-  subtitle: String,
-  onClick: () -> Unit,
-  iconTint: Color = CoShareTheme.colors.textMuted,
-  iconBg: Color = CoShareTheme.colors.surfaceSoft,
-  iconBorder: Color = CoShareTheme.colors.surfaceBorder,
-) {
-  val colors = CoShareTheme.colors
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .clip(RoundedCornerShape(12.dp))
-      .clickable(role = Role.Button, onClick = onClick)
-      .padding(horizontal = 8.dp, vertical = 8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    Surface(
-      shape = RoundedCornerShape(10.dp),
-      color = iconBg,
-      border = BorderStroke(1.dp, iconBorder),
-      modifier = Modifier.size(36.dp),
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Icon(
-          painter = painterResource(iconRes),
-          contentDescription = null,
-          tint = iconTint,
-          modifier = Modifier.size(18.dp),
-        )
-      }
-    }
-    Column(
-      modifier = Modifier.weight(1f),
-      verticalArrangement = Arrangement.spacedBy(1.dp),
-    ) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.textPrimary,
-        fontWeight = FontWeight.SemiBold,
-      )
-      Text(
-        text = subtitle,
-        style = MaterialTheme.typography.labelSmall,
-        color = colors.textMuted,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-    }
   }
 }
 
@@ -1208,41 +1023,6 @@ private fun HubEmptyState(message: String) {
       style = MaterialTheme.typography.bodyMedium,
       color = colors.textMuted,
     )
-  }
-}
-
-@PreviewLightDark
-@Composable
-private fun MessageActionsSheetPreview() {
-  CoShareTheme(accentHex = "#0891B2") {
-    Surface(color = CoShareTheme.colors.card) {
-      MessageActionsSheetContent(
-        message = ChatTimelineItem.MessageItem(
-          stableKey = "m1",
-          id = "m1",
-          senderName = "Tanvir Rahman",
-          senderShortName = "Tanvir",
-          senderAvatarUrl = null,
-          isOrganizerSender = true,
-          isMine = true,
-          content = "Uploaded fertilizer invoice PDF & slip photo.",
-          timeLabel = "10:18 AM",
-          deliveryStatus = ChatDeliveryStatus.SEEN,
-          seenByNames = "Rahim, Karim",
-          referencedEntry = null,
-          isBookmarked = true,
-          isPinned = true,
-          reactions = listOf(ChatReactionUi("👍", 2, true)),
-        ),
-        onReact = {},
-        onReply = {},
-        onToggleBookmark = {},
-        onTogglePin = {},
-        onCopy = {},
-        onShowReceipts = {},
-        onDismiss = {},
-      )
-    }
   }
 }
 

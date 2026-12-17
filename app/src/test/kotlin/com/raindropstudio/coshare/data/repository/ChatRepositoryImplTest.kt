@@ -450,21 +450,76 @@ class ChatRepositoryImplTest {
     val deferred = async { repo.toggleReaction("p-1", "msg-1", "🎉") }
     advanceUntilIdle()
 
-    // Room reflects optimistic increment immediately (2 -> 3, reactedByMe = true)
+    // Room reflects optimistic switch immediately: 🎉 (2 -> 3, reactedByMe = true) and previous 👍 removed
     val optimisticMsg = repo.observeMessages("p-1").first().single()
     val party = optimisticMsg.reactions.first { it.emoji == "🎉" }
     assertEquals(3, party.count)
     assertTrue(party.reactedByMe)
+    assertTrue(optimisticMsg.reactions.none { it.emoji == "👍" })
 
-    // Reconcile with authoritative server response
+    // Reconcile with authoritative single-reaction server response
     val serverReactions = listOf(
       ChatReactionGroupDto(emoji = "🎉", count = 3, userIds = listOf("u-1", "u-2", "u-3"), reactedByMe = true),
-      ChatReactionGroupDto(emoji = "👍", count = 1, userIds = listOf("u-1"), reactedByMe = true),
     )
     gate.complete(ToggleReactionResponseDto(messageId = "msg-1", reactions = serverReactions))
     val res = deferred.await()
     assertTrue(res is AppResult.Success)
-    assertEquals(3, repo.observeMessages("p-1").first().single().reactions.first { it.emoji == "🎉" }.count)
+    val finalReactions = repo.observeMessages("p-1").first().single().reactions
+    assertEquals(1, finalReactions.count { it.reactedByMe })
+    assertEquals(3, finalReactions.first { it.emoji == "🎉" }.count)
+  }
+
+  @Test
+  fun toggleReaction_withLegacyServerReturningTwoMyReactions_cleansUpPreviousReaction() = runTest {
+    val dao = FakeChatDao()
+    val calls = mutableListOf<String>()
+    val remote = FakeChatRemoteDataSource().apply {
+      toggleReactionHandler = { _, _, emoji ->
+        calls += emoji
+        if (emoji == "🎉" && calls.size == 1) {
+          ToggleReactionResponseDto(
+            messageId = "msg-1",
+            reactions = listOf(
+              ChatReactionGroupDto(emoji = "👍", count = 1, userIds = listOf("u-1"), reactedByMe = true),
+              ChatReactionGroupDto(emoji = "🎉", count = 1, userIds = listOf("u-1"), reactedByMe = true),
+            ),
+          )
+        } else {
+          ToggleReactionResponseDto(
+            messageId = "msg-1",
+            reactions = listOf(
+              ChatReactionGroupDto(emoji = "🎉", count = 1, userIds = listOf("u-1"), reactedByMe = true),
+            ),
+          )
+        }
+      }
+    }
+    dao.upsertMessage(
+      ChatMessageEntity(
+        id = "msg-1",
+        projectId = "p-1",
+        senderId = "u-2",
+        senderName = "Rahim",
+        senderAvatarUrl = null,
+        messageType = "text",
+        content = "Hello",
+        referencedEntryId = null,
+        referencedEntryJson = null,
+        readByJson = "[]",
+        reactionsJson = json.encodeToString(
+          listOf(ChatReactionGroupDto(emoji = "👍", count = 1, userIds = listOf("u-1"), reactedByMe = true)),
+        ),
+        createdAtIso = "2026-12-17T10:00:00Z",
+      ),
+    )
+    val repo = ChatRepositoryImpl(dao, remote, fakeRealtime, fakeStorage, json)
+
+    val result = repo.toggleReaction("p-1", "msg-1", "🎉")
+    assertTrue(result is AppResult.Success)
+    assertEquals(listOf("🎉", "👍"), calls)
+    val finalReactions = repo.observeMessages("p-1").first().single().reactions
+    assertEquals(1, finalReactions.size)
+    assertEquals("🎉", finalReactions.single().emoji)
   }
 
   @Test

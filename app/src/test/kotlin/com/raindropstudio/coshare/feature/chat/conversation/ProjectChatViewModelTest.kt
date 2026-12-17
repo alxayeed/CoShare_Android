@@ -12,6 +12,7 @@ import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import com.raindropstudio.coshare.domain.repository.ChatRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerAuthRepo
+import com.raindropstudio.coshare.feature.ledger.FakeLedgerPreferencesRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerProjectRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerRepo
 import com.raindropstudio.coshare.feature.ledger.sampleLedgerEntry
@@ -177,6 +178,7 @@ class ProjectChatViewModelTest {
       ledgerRepository = FakeLedgerRepo(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     val state = viewModel.uiState.value
@@ -222,6 +224,7 @@ class ProjectChatViewModelTest {
       ledgerRepository = FakeLedgerRepo(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     // Opening the chat does not mark anything read; the screen does that once the newest message is visible.
@@ -264,6 +267,7 @@ class ProjectChatViewModelTest {
       ledgerRepository = ledgerRepo,
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     assertNotNull(viewModel.uiState.value.selectedAttachment)
@@ -318,6 +322,7 @@ class ProjectChatViewModelTest {
       ledgerRepository = FakeLedgerRepo(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     assertEquals(listOf("Rahim Uddin"), viewModel.uiState.value.mentionHighlightNames)
@@ -364,6 +369,7 @@ class ProjectChatViewModelTest {
       ledgerRepository = FakeLedgerRepo(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     assertEquals(listOf("m-mention-1"), viewModel.uiState.value.unreadMentionMessageIds)
@@ -435,6 +441,7 @@ class ProjectChatViewModelTest {
       ledgerRepository = FakeLedgerRepo(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     viewModel.onAction(ProjectChatAction.ToggleSearch(true))
@@ -499,6 +506,7 @@ class ProjectChatViewModelTest {
       ledgerRepository = FakeLedgerRepo(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     val state = viewModel.uiState.value

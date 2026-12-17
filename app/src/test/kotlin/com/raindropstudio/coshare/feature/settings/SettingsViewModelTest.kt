@@ -135,7 +135,6 @@ class SettingsViewModelTest {
 
     vm.onAction(SettingsAction.SelectTheme(ThemePreference.DARK))
     vm.onAction(SettingsAction.SelectFontSize(FontSizeScale.LARGE))
-    vm.onAction(SettingsAction.SelectFeedView(FeedViewStyle.CARDS))
     vm.onAction(SettingsAction.OpenCurrencyPicker(true))
     assertTrue(vm.uiState.value.showCurrencyPicker)
     vm.onAction(SettingsAction.SelectDefaultCurrency("EUR"))
@@ -144,7 +143,6 @@ class SettingsViewModelTest {
     val state = vm.uiState.value
     assertEquals(ThemePreference.DARK, state.themePreference)
     assertEquals(FontSizeScale.LARGE, state.fontSizeScale)
-    assertEquals(FeedViewStyle.CARDS, state.defaultFeedView)
     assertEquals("EUR", state.defaultCurrency)
     assertFalse(state.showCurrencyPicker)
     assertTrue(state.pushNotificationsEnabled)

@@ -5,11 +5,13 @@ import com.raindropstudio.coshare.domain.model.CapitalCall
 import com.raindropstudio.coshare.domain.model.CapitalCallMemberDue
 import com.raindropstudio.coshare.domain.model.CapitalCallStatus
 import com.raindropstudio.coshare.domain.model.ChatDeliveryStatus
+import com.raindropstudio.coshare.domain.model.CurrencyCatalog
 import com.raindropstudio.coshare.domain.model.CustodyType
 import com.raindropstudio.coshare.domain.model.LedgerEntry
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.model.MemberSummary
 import com.raindropstudio.coshare.domain.model.MembershipStatus
+import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import com.raindropstudio.coshare.domain.model.PendingEmailInvite
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectMember
@@ -40,16 +42,21 @@ internal object TourSampleData {
   private const val COLOR = "#7C3AED"
   private const val ME = "tour-u-1"
 
-  fun home(firstName: String, fullName: String): HomeUiState = HomeUiState(
+  fun home(
+    firstName: String,
+    fullName: String,
+    currency: String = CurrencyCatalog.DEFAULT_CODE,
+  ): HomeUiState = HomeUiState(
     userFirstName = firstName,
     userFullName = fullName,
     isLoading = false,
     portfolioNetPosition = BigDecimal("883901.87"),
+    primaryCurrency = currency,
     activeProjectsCount = 3,
     projects = listOf(
-      overview("tour-p-1", "Sylhet Eco Cottage", COLOR, "Organizer", 3, "815000", "366750"),
-      overview("tour-p-2", "Chattogram Logistics Van", "#D97706", "Organizer", 2, "528000", "312888.89"),
-      overview("tour-p-3", "Padma Cold Storage", "#4F46E5", "Partner", 3, "580000", "124200"),
+      overview("tour-p-1", "Sylhet Eco Cottage", COLOR, "Organizer", 3, "815000", "366750", currency),
+      overview("tour-p-2", "Chattogram Logistics Van", "#D97706", "Organizer", 2, "528000", "312888.89", currency),
+      overview("tour-p-3", "Padma Cold Storage", "#4F46E5", "Partner", 3, "580000", "124200", currency),
     ),
   )
 
@@ -61,12 +68,13 @@ internal object TourSampleData {
     members: Int,
     cash: String,
     net: String,
+    currency: String = CurrencyCatalog.DEFAULT_CODE,
   ) = ProjectOverview(
     id = id,
     name = name,
     description = null,
     projectType = "shared_business",
-    currency = "BDT",
+    currency = currency,
     colorHex = colorHex,
     coverPhotoKey = null,
     targetCapital = null,
@@ -125,7 +133,10 @@ internal object TourSampleData {
     amount = BigDecimal(amount),
   )
 
-  fun dashboard(tab: DashboardTab): ProjectDashboardUiState {
+  fun dashboard(
+    tab: DashboardTab,
+    currency: String = CurrencyCatalog.DEFAULT_CODE,
+  ): ProjectDashboardUiState {
     val members = listOf(
       member(ME, "Al Xayeed", "Organizer", "450000", "366750"),
       member("tour-u-2", "Tanvir Hasan", "Partner", "300000", "244500"),
@@ -149,7 +160,7 @@ internal object TourSampleData {
     return ProjectDashboardUiState(
       projectId = PROJECT_ID,
       projectName = "Sylhet Eco Cottage",
-      currency = "BDT",
+      currency = currency,
       colorHex = COLOR,
       memberCount = 3,
       roleName = "Organizer",
@@ -161,7 +172,7 @@ internal object TourSampleData {
       isSummaryLoading = false,
       summary = ProjectSummary(
         projectId = PROJECT_ID,
-        currency = "BDT",
+        currency = currency,
         vaultBalance = BigDecimal("815000"),
         isVaultDeficit = false,
         totalCapital = BigDecimal("1000000"),
@@ -196,11 +207,12 @@ internal object TourSampleData {
     )
   }
 
-  fun chat(): ProjectChatUiState = ProjectChatUiState(
+  fun chat(currency: String = CurrencyCatalog.DEFAULT_CODE): ProjectChatUiState = ProjectChatUiState(
     projectId = PROJECT_ID,
     projectName = "Sylhet Eco Cottage",
     memberCount = 3,
     colorHex = COLOR,
+    currency = currency,
     isLoading = false,
     items = listOf(
       ChatTimelineItem.DateSeparator("tour-d1", UiText.DynamicString("Today")),
@@ -209,7 +221,7 @@ internal object TourSampleData {
         entryId = null,
         actorName = "Al",
         summary = "Land & architectural planning capital",
-        amountText = "৳ 4,50,000",
+        amountText = MoneyFormatter.format(BigDecimal("450000"), currency),
         isPositive = true,
         timeLabel = "1:23 AM",
       ),
@@ -218,7 +230,7 @@ internal object TourSampleData {
         entryId = null,
         actorName = "Tanvir",
         summary = "Timber & foundation capital",
-        amountText = "৳ 3,00,000",
+        amountText = MoneyFormatter.format(BigDecimal("300000"), currency),
         isPositive = true,
         timeLabel = "1:23 AM",
       ),
@@ -238,7 +250,7 @@ internal object TourSampleData {
           id = "tour-e1",
           title = "Site grading & bamboo/timber advance",
           subtitle = "Expense",
-          amountText = "-৳ 1,85,000",
+          amountText = MoneyFormatter.format(BigDecimal("-185000"), currency),
           isPositive = false,
         ),
       ),
@@ -259,7 +271,7 @@ internal object TourSampleData {
     ),
   )
 
-  fun details(): ProjectDetailsUiState {
+  fun details(currency: String = CurrencyCatalog.DEFAULT_CODE): ProjectDetailsUiState {
     val members = listOf(
       projectMember("m-1", ME, "Al Xayeed", "Organizer", "450000", "45"),
       projectMember("m-2", "tour-u-2", "Tanvir Hasan", "Partner", "300000", "30"),
@@ -272,7 +284,7 @@ internal object TourSampleData {
         name = "Sylhet Eco Cottage",
         description = "Boutique hillside A-frame eco stay near Sreemangal tea gardens.",
         projectType = "shared_business",
-        currency = "BDT",
+        currency = currency,
         colorHex = COLOR,
         coverPhotoKey = null,
         targetCapital = BigDecimal("1500000"),

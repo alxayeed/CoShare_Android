@@ -302,4 +302,26 @@ class ProjectDashboardViewModelTest {
     assertEquals(3, viewModel.uiState.value.unreadChatCount)
     assertEquals(2, viewModel.uiState.value.unreadMentionCount)
   }
+
+  @Test
+  fun defaultCurrencyChange_updatesDashboardAndSummaryCurrencyReactively() = runTest {
+    val prefsRepo = FakeLedgerPreferencesRepo()
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "summary",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      chatRepository = FakeChatRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = prefsRepo,
+    )
+
+    assertEquals("BDT", viewModel.uiState.value.currency)
+    assertEquals("BDT", viewModel.uiState.value.summary?.currency)
+
+    prefsRepo.setDefaultCurrency("EUR")
+
+    assertEquals("EUR", viewModel.uiState.value.currency)
+    assertEquals("EUR", viewModel.uiState.value.summary?.currency)
+  }
 }

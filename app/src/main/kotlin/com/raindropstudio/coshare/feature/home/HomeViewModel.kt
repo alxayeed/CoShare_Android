@@ -140,17 +140,15 @@ class HomeViewModel @Inject constructor(
         preferencesRepository.preferences,
       ) { dashboard, prefs -> dashboard to prefs }.collect { (dashboard, prefs) ->
         val activeProjects = dashboard.projects.filter { it.status == ProjectStatus.ACTIVE }
-        val currency = activeProjects.firstOrNull()?.currency
-          ?: dashboard.projects.firstOrNull()?.currency
-          ?: prefs.defaultCurrency
+        val currency = prefs.defaultCurrency
 
         _uiState.update {
           it.copy(
             portfolioNetPosition = dashboard.portfolioNetPosition,
             primaryCurrency = currency,
             activeProjectsCount = activeProjects.size,
-            projects = dashboard.projects,
-            pendingInvites = dashboard.pendingInvites,
+            projects = dashboard.projects.map { project -> project.copy(currency = currency) },
+            pendingInvites = dashboard.pendingInvites.map { invite -> invite.copy(currency = currency) },
           )
         }
         resolveCoverUrls(dashboard.projects)

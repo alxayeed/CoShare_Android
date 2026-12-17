@@ -7,6 +7,7 @@ import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.error.toUiText
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.MembershipStatus
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -14,6 +15,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -21,6 +23,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class InvitePreviewViewModel @Inject constructor(
   private val projectRepository: ProjectRepository,
+  private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
   private val _uiState = MutableStateFlow(InvitePreviewUiState())
@@ -74,8 +77,13 @@ class InvitePreviewViewModel @Inject constructor(
 
       when (result) {
         is AppResult.Success -> {
+          val preferredCurrency = preferencesRepository.preferences.first().defaultCurrency
           _uiState.update {
-            it.copy(isLoading = false, preview = result.data, errorMessage = null)
+            it.copy(
+              isLoading = false,
+              preview = result.data.copy(currency = preferredCurrency),
+              errorMessage = null,
+            )
           }
           val photoKey = result.data.coverPhotoKey
           if (!photoKey.isNullOrBlank()) {

@@ -3,6 +3,7 @@ package com.raindropstudio.coshare.feature.tour
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.CurrencyCatalog
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,6 +21,17 @@ class TourViewModel @Inject constructor(
 
   private val _name = MutableStateFlow(nameOf(authRepository.authState.value))
   val name: StateFlow<Pair<String, String>> = _name.asStateFlow()
+
+  private val _defaultCurrency = MutableStateFlow(CurrencyCatalog.DEFAULT_CODE)
+  val defaultCurrency: StateFlow<String> = _defaultCurrency.asStateFlow()
+
+  init {
+    viewModelScope.launch {
+      preferencesRepository.preferences.collect { prefs ->
+        _defaultCurrency.value = prefs.defaultCurrency
+      }
+    }
+  }
 
   /** Remembers that this account has seen the tour, so it is not offered again automatically. */
   fun markCompleted() {

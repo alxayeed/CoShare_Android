@@ -430,11 +430,18 @@ class ChatRepositoryImpl @Inject constructor(
       chatDao.updateReactions(messageId, json.encodeToString(optimistic))
     }
 
+    val trimmed = emoji.trim()
     val mutex = reactionMutexes.computeIfAbsent(messageId) { Mutex() }
     return safeCall(json) {
       mutex.withLock {
         try {
-          val res = remoteDataSource.toggleReaction(projectId, messageId, emoji)
+          var res = remoteDataSource.toggleReaction(projectId, messageId, trimmed)
+          val staleEmojis = res.reactions
+            .filter { it.reactedByMe && it.emoji != trimmed }
+            .map { it.emoji }
+          for (stale in staleEmojis) {
+            res = remoteDataSource.toggleReaction(projectId, messageId, stale)
+          }
           if (reactionVersions[messageId]?.get() == version) {
             chatDao.updateReactions(messageId, json.encodeToString(res.reactions))
           }
@@ -479,26 +486,39 @@ internal fun applyOptimisticReactionToggle(
 ): List<ChatReactionGroupDto> {
   val trimmed = emoji.trim()
   if (trimmed.isEmpty()) return current
-  val existingIdx = current.indexOfFirst { it.emoji == trimmed }
-  if (existingIdx < 0) {
-    return current + ChatReactionGroupDto(
+  val alreadyReactedSame = current.any { it.emoji == trimmed && it.reactedByMe }
+  if (alreadyReactedSame) {
+    return current.mapNotNull { group ->
+      if (group.emoji == trimmed) {
+        val nextCount = group.count - 1
+        if (nextCount <= 0) null else group.copy(count = nextCount, reactedByMe = false)
+      } else {
+        group
+      }
+    }
+  }
+
+  // Enforce at most one reaction per user per message: remove any previous reaction by me first.
+  val withoutMyPrevious = current.mapNotNull { group ->
+    if (group.reactedByMe && group.emoji != trimmed) {
+      val nextCount = group.count - 1
+      if (nextCount <= 0) null else group.copy(count = nextCount, reactedByMe = false)
+    } else {
+      group
+    }
+  }.toMutableList()
+
+  val targetIdx = withoutMyPrevious.indexOfFirst { it.emoji == trimmed }
+  if (targetIdx < 0) {
+    withoutMyPrevious += ChatReactionGroupDto(
       emoji = trimmed,
       count = 1,
       userIds = emptyList(),
       reactedByMe = true,
     )
-  }
-  val mutable = current.toMutableList()
-  val existing = mutable[existingIdx]
-  if (existing.reactedByMe) {
-    val nextCount = existing.count - 1
-    if (nextCount <= 0) {
-      mutable.removeAt(existingIdx)
-    } else {
-      mutable[existingIdx] = existing.copy(count = nextCount, reactedByMe = false)
-    }
   } else {
-    mutable[existingIdx] = existing.copy(count = existing.count + 1, reactedByMe = true)
+    val existing = withoutMyPrevious[targetIdx]
+    withoutMyPrevious[targetIdx] = existing.copy(count = existing.count + 1, reactedByMe = true)
   }
-  return mutable
+  return withoutMyPrevious
 }

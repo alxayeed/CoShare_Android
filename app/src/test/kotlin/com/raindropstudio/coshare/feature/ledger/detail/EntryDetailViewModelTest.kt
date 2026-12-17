@@ -5,6 +5,7 @@ import com.raindropstudio.coshare.domain.model.LedgerEntryDetail
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerAuthRepo
+import com.raindropstudio.coshare.feature.ledger.FakeLedgerPreferencesRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerProjectRepo
 import com.raindropstudio.coshare.feature.ledger.FakeLedgerRepo
 import com.raindropstudio.coshare.feature.ledger.sampleLedgerEntry
@@ -51,6 +52,7 @@ class EntryDetailViewModelTest {
       projectRepository = projectRepo,
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     val state = viewModel.uiState.value
@@ -85,6 +87,7 @@ class EntryDetailViewModelTest {
       projectRepository = projectRepo,
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     assertFalse(viewModel.uiState.value.canEditOrReverse)
@@ -100,6 +103,7 @@ class EntryDetailViewModelTest {
       projectRepository = FakeLedgerProjectRepo(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     viewModel.onAction(EntryDetailAction.ToggleReverseForm(true))
@@ -128,6 +132,7 @@ class EntryDetailViewModelTest {
       projectRepository = FakeLedgerProjectRepo(),
       authRepository = FakeLedgerAuthRepo(),
       checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
     val events = mutableListOf<EntryDetailEvent>()

@@ -113,9 +113,6 @@ class SettingsViewModel @Inject constructor(
       is SettingsAction.SelectFontSize -> {
         viewModelScope.launch { preferencesRepository.setFontSizeScale(action.scale) }
       }
-      is SettingsAction.SelectFeedView -> {
-        viewModelScope.launch { preferencesRepository.setDefaultFeedView(action.style) }
-      }
       is SettingsAction.OpenCurrencyPicker -> {
         _uiState.update { it.copy(showCurrencyPicker = action.show) }
       }
@@ -173,7 +170,6 @@ class SettingsViewModel @Inject constructor(
             pushNotificationsEnabled = prefs.pushNotificationsEnabled,
             biometricLockEnabled = prefs.biometricLockEnabled,
             canUseBiometrics = canBiometric,
-            defaultFeedView = prefs.defaultFeedView,
             defaultCurrency = prefs.defaultCurrency,
           )
         }

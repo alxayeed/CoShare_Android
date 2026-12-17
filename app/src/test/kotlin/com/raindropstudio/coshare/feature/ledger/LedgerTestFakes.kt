@@ -285,17 +285,24 @@ internal class FakeLedgerAuthRepo(
 
 internal class FakeLedgerPreferencesRepo(
   initialFeedView: FeedViewStyle = FeedViewStyle.MEMO,
+  initialDefaultCurrency: String = "BDT",
 ) : PreferencesRepository {
-  override val preferences: Flow<UserPreferences> = MutableStateFlow(
-    UserPreferences(defaultFeedView = initialFeedView),
+  private val state = MutableStateFlow(
+    UserPreferences(
+      defaultFeedView = initialFeedView,
+      defaultCurrency = initialDefaultCurrency,
+    ),
   )
+  override val preferences: Flow<UserPreferences> = state
 
   override suspend fun setThemePreference(theme: ThemePreference) = Unit
   override suspend fun setFontSizeScale(scale: FontSizeScale) = Unit
   override suspend fun setPushNotificationsEnabled(enabled: Boolean) = Unit
   override suspend fun setBiometricLockEnabled(enabled: Boolean) = Unit
   override suspend fun setDefaultFeedView(style: FeedViewStyle) = Unit
-  override suspend fun setDefaultCurrency(currencyCode: String) = Unit
+  override suspend fun setDefaultCurrency(currencyCode: String) {
+    state.value = state.value.copy(defaultCurrency = currencyCode)
+  }
   override suspend fun markOnboardingCompleted(userId: String) = Unit
 
   override suspend fun markTourCompleted(userId: String) = Unit

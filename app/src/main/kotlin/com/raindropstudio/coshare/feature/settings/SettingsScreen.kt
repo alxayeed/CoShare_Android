@@ -73,7 +73,6 @@ import com.raindropstudio.coshare.core.ui.component.SegmentItem
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
 import com.raindropstudio.coshare.domain.model.CurrencyCatalog
-import com.raindropstudio.coshare.domain.model.FeedViewStyle
 import com.raindropstudio.coshare.domain.model.FontSizeScale
 import com.raindropstudio.coshare.domain.model.ThemePreference
 
@@ -385,17 +384,6 @@ private fun ViewProfileSection(
         ),
         checked = uiState.biometricLockEnabled,
         onCheckedChange = { onAction(SettingsAction.ToggleBiometricLock(it)) },
-      )
-      CoShareDivider()
-      PreferenceSegmentedRow(
-        title = stringResource(R.string.settings_default_feed_label),
-        subtitle = stringResource(R.string.settings_default_feed_desc),
-        items = listOf(
-          SegmentItem(FeedViewStyle.MEMO, stringResource(R.string.feed_view_memo)),
-          SegmentItem(FeedViewStyle.CARDS, stringResource(R.string.feed_view_cards)),
-        ),
-        selectedKey = uiState.defaultFeedView,
-        onSelect = { onAction(SettingsAction.SelectFeedView(it)) },
       )
       CoShareDivider()
       PreferenceSegmentedRow(
@@ -722,11 +710,12 @@ private fun DefaultCurrencyRow(
         .background(colors.brandSoft),
       contentAlignment = Alignment.Center,
     ) {
-      Icon(
-        painter = painterResource(R.drawable.ic_globe_currency),
-        contentDescription = null,
-        tint = colors.brandPrimary,
-        modifier = Modifier.size(18.dp),
+      Text(
+        text = currency.symbol,
+        style = MaterialTheme.typography.labelLarge.tabular(),
+        fontWeight = FontWeight.Bold,
+        color = colors.brandPrimary,
+        maxLines = 1,
       )
     }
 
@@ -970,7 +959,6 @@ private fun SettingsViewPreview() {
         themePreference = ThemePreference.LIGHT,
         pushNotificationsEnabled = true,
         biometricLockEnabled = true,
-        defaultFeedView = FeedViewStyle.MEMO,
         fontSizeScale = FontSizeScale.MEDIUM,
       ),
       onAction = {},

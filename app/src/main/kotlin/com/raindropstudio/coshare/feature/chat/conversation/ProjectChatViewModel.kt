@@ -30,6 +30,7 @@ import com.raindropstudio.coshare.domain.model.ReferencedEntrySummary
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.ChatRepository
 import com.raindropstudio.coshare.domain.repository.LedgerRepository
+import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import com.raindropstudio.coshare.domain.usecase.CheckPermissionUseCase
 import dagger.assisted.Assisted
@@ -62,6 +63,7 @@ class ProjectChatViewModel @AssistedInject constructor(
   private val ledgerRepository: LedgerRepository,
   private val authRepository: AuthRepository,
   private val checkPermissionUseCase: CheckPermissionUseCase,
+  private val preferencesRepository: PreferencesRepository,
 ) : ViewModel() {
 
   @AssistedFactory
@@ -233,7 +235,7 @@ class ProjectChatViewModel @AssistedInject constructor(
 
   private fun observeStreams() {
     viewModelScope.launch {
-      combine(
+      val chatDataFlow = combine(
         chatRepository.observeMessages(projectId),
         projectRepository.observeProjectDetails(projectId),
         ledgerRepository.observeCachedFeedEntries(projectId),
@@ -241,7 +243,10 @@ class ProjectChatViewModel @AssistedInject constructor(
         anchor,
       ) { messages, details, feedEntries, auth, unreadAnchor ->
         StreamSnapshot(messages, details, feedEntries, auth, unreadAnchor)
-      }.collect { snap ->
+      }
+      combine(chatDataFlow, preferencesRepository.preferences) { snap, prefs ->
+        snap to prefs.defaultCurrency
+      }.collect { (snap, preferredCurrency) ->
         latestMessages = snap.messages
         latestCachedEntries = snap.feedEntries
         val authUser = (snap.auth as? AuthState.Authenticated)?.user
@@ -250,7 +255,7 @@ class ProjectChatViewModel @AssistedInject constructor(
         currentUserName = authUser?.fullName?.takeIf { it.isNotBlank() }
           ?: snap.details?.members?.firstOrNull { it.userId == currentUserId }?.fullName
           ?: "Partner"
-        latestCurrency = snap.details?.currency ?: "BDT"
+        latestCurrency = preferredCurrency
 
         val canSend = snap.details == null ||
           snap.details.isMyRoleOrganizer ||

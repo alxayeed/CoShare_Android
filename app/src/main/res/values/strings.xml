@@ -135,7 +135,6 @@
     <string name="home_account_role_note">Switch accounts or manage session</string>
     <string name="home_offline_cache_notice">Showing cached ventures. Check your connection to sync updates.</string>
     <string name="home_open_inbox_cd">Open chat inbox</string>
-    <string name="home_unread_mentions_cd">Unread mentions across projects</string>
 
     <!-- Invite Preview (Screen 2b) -->
     <string name="invite_title">Project Invite</string>
@@ -554,7 +553,8 @@
     <string name="chat_action_copy_sub">Copy message content to clipboard</string>
     <string name="chat_action_info_title">Message Info</string>
     <string name="chat_action_info_sub">Delivery &amp; partner read timestamps</string>
-    <string name="chat_add_reaction_cd">React or more actions</string>
+    <string name="chat_selection_clear_cd">Clear selected message</string>
+    <string name="chat_add_reaction_cd">React or select message</string>
     <string name="chat_search_placeholder">Search msg, doc, photo, link…</string>
     <string name="chat_search_clear_cd">Clear search</string>
     <string name="chat_search_try_label">Try:</string>
@@ -646,7 +646,7 @@
     <string name="settings_profile_saved">Profile updated.</string>
     <string name="settings_section_preferences">APP PREFERENCES</string>
     <string name="settings_default_currency_label">Default Currency</string>
-    <string name="settings_default_currency_desc">For new projects &amp; portfolio (%1$s)</string>
+    <string name="settings_default_currency_desc">Applied across all screens (%1$s)</string>
     <string name="settings_default_currency_badge">%1$s (%2$s)</string>
     <string name="settings_theme_label">Appearance</string>
     <string name="settings_theme_desc">App theme mode</string>
@@ -662,8 +662,6 @@
     <string name="settings_biometric_prompt_subtitle">Confirm your identity to lock CoShare on launch.</string>
     <string name="settings_biometric_enabled_toast">Biometric app lock enabled.</string>
     <string name="settings_biometric_cancelled_toast">Biometric verification cancelled. App lock remains off.</string>
-    <string name="settings_default_feed_label">Default Feed View</string>
-    <string name="settings_default_feed_desc">Memo or cards</string>
     <string name="settings_font_size_label">Font Size</string>
     <string name="settings_font_size_desc">Text scale across app</string>
     <string name="settings_font_small">Small</string>

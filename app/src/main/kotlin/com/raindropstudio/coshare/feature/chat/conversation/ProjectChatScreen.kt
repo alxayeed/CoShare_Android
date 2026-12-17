@@ -1,6 +1,7 @@
 package com.raindropstudio.coshare.feature.chat.conversation
 
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -10,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,10 +66,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -76,7 +80,13 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import com.raindropstudio.coshare.core.ui.component.PickerOption
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import java.io.File
+import kotlin.math.roundToInt
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import androidx.compose.runtime.LaunchedEffect
@@ -127,7 +137,6 @@ import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareColors
-import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
 import com.raindropstudio.coshare.feature.tour.TourTarget
@@ -168,10 +177,28 @@ fun ProjectChatScreen(
     }
     // The message whose "who received / who saw it" list is open.
     var receiptsMessageId by rememberSaveable { mutableStateOf<String?>(null) }
-    // The message whose action sheet (react / reply / bookmark / pin / copy) is open.
-    var actionMessageId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The message selected via long-press (shows floating emoji bar + TopAppBar action icons).
+    var selectedMessageId by rememberSaveable { mutableStateOf<String?>(null) }
+    var listContainerBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
+    var selectedBubbleBoundsInRoot by remember { mutableStateOf<Rect?>(null) }
 
     val items = uiState.items
+    val selectedMessage = remember(selectedMessageId, items) {
+      selectedMessageId?.let { id ->
+        items.filterIsInstance<ChatTimelineItem.MessageItem>().firstOrNull { it.id == id }
+      }
+    }
+    LaunchedEffect(selectedMessageId, selectedMessage) {
+      if (selectedMessageId != null && selectedMessage == null) {
+        selectedMessageId = null
+        selectedBubbleBoundsInRoot = null
+      } else if (selectedMessageId == null) {
+        selectedBubbleBoundsInRoot = null
+      }
+    }
+    BackHandler(enabled = selectedMessage != null) {
+      selectedMessageId = null
+    }
     var jumpedMessageId by remember { mutableStateOf<String?>(null) }
     var jumpPulseNonce by remember { mutableIntStateOf(0) }
     val jumpToMessage: (String) -> Unit = { targetId ->
@@ -244,58 +271,92 @@ fun ProjectChatScreen(
         .fillMaxSize()
         .background(colors.canvas),
     ) {
-      CoShareTopAppBar(
-        title = uiState.projectName.ifBlank { stringResource(R.string.chat_screen_title) },
-        subtitle = if (uiState.memberCount > 0) {
-          stringResource(R.string.chat_screen_subtitle, uiState.memberCount)
-        } else {
-          stringResource(R.string.chat_screen_title)
-        },
-        onBackClick = onBackClick,
-        trailingContent = {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-          ) {
-            Box(
-              modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(if (uiState.isSearchOpen) colors.project.primarySoft else Color.Transparent)
-                .clickable(role = Role.Button) {
-                  onAction(ProjectChatAction.ToggleSearch(!uiState.isSearchOpen))
-                }
-                .semantics { contentDescription = "Search messages" },
-              contentAlignment = Alignment.Center,
+      if (selectedMessage != null) {
+        val hasReceipts = selectedMessage.isMine &&
+          selectedMessage.deliveryStatus in setOf(
+            ChatDeliveryStatus.SENT,
+            ChatDeliveryStatus.DELIVERED,
+            ChatDeliveryStatus.SEEN,
+          )
+        ChatSelectionTopBar(
+          message = selectedMessage,
+          hasReceipts = hasReceipts,
+          onClearSelection = { selectedMessageId = null },
+          onReply = {
+            onAction(ProjectChatAction.StartReply(selectedMessage.id))
+            selectedMessageId = null
+          },
+          onToggleBookmark = {
+            onAction(ProjectChatAction.ToggleBookmark(selectedMessage.id))
+            selectedMessageId = null
+          },
+          onTogglePin = {
+            onAction(ProjectChatAction.TogglePin(selectedMessage.id))
+            selectedMessageId = null
+          },
+          onCopy = {
+            clipboardManager.setText(AnnotatedString(selectedMessage.content))
+            selectedMessageId = null
+          },
+          onShowReceipts = {
+            receiptsMessageId = selectedMessage.id
+            selectedMessageId = null
+          },
+        )
+      } else {
+        CoShareTopAppBar(
+          title = uiState.projectName.ifBlank { stringResource(R.string.chat_screen_title) },
+          subtitle = if (uiState.memberCount > 0) {
+            stringResource(R.string.chat_screen_subtitle, uiState.memberCount)
+          } else {
+            stringResource(R.string.chat_screen_title)
+          },
+          onBackClick = onBackClick,
+          trailingContent = {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-              Icon(
-                painter = painterResource(R.drawable.ic_search),
-                contentDescription = null,
-                tint = if (uiState.isSearchOpen) colors.project.primaryText else colors.textMuted,
-                modifier = Modifier.size(18.dp),
-              )
+              Box(
+                modifier = Modifier
+                  .size(34.dp)
+                  .clip(CircleShape)
+                  .background(if (uiState.isSearchOpen) colors.project.primarySoft else Color.Transparent)
+                  .clickable(role = Role.Button) {
+                    onAction(ProjectChatAction.ToggleSearch(!uiState.isSearchOpen))
+                  }
+                  .semantics { contentDescription = "Search messages" },
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_search),
+                  contentDescription = null,
+                  tint = if (uiState.isSearchOpen) colors.project.primaryText else colors.textMuted,
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+              Box(
+                modifier = Modifier
+                  .size(34.dp)
+                  .clip(CircleShape)
+                  .background(if (uiState.showMediaHub) colors.project.primarySoft else Color.Transparent)
+                  .clickable(role = Role.Button) {
+                    onAction(ProjectChatAction.OpenMediaHub(show = true))
+                  }
+                  .semantics { contentDescription = "Media, Docs, Links and Starred" },
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_docs_hub),
+                  contentDescription = null,
+                  tint = if (uiState.showMediaHub) colors.project.primaryText else colors.textMuted,
+                  modifier = Modifier.size(19.dp),
+                )
+              }
             }
-            Box(
-              modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(if (uiState.showMediaHub) colors.project.primarySoft else Color.Transparent)
-                .clickable(role = Role.Button) {
-                  onAction(ProjectChatAction.OpenMediaHub(show = true))
-                }
-                .semantics { contentDescription = "Media, Docs, Links and Starred" },
-              contentAlignment = Alignment.Center,
-            ) {
-              Icon(
-                painter = painterResource(R.drawable.ic_docs_hub),
-                contentDescription = null,
-                tint = if (uiState.showMediaHub) colors.project.primaryText else colors.textMuted,
-                modifier = Modifier.size(19.dp),
-              )
-            }
-          }
-        },
-      )
+          },
+        )
+      }
 
       if (uiState.isSearchOpen) {
         ChatSearchBar(
@@ -323,125 +384,210 @@ fun ProjectChatScreen(
         onUnpin = { onAction(ProjectChatAction.TogglePin(it)) },
       )
 
-      PullToRefreshBox(
-        isRefreshing = uiState.isRefreshing,
-        onRefresh = { onAction(ProjectChatAction.Refresh) },
+      Box(
         modifier = Modifier
           .weight(1f)
-          .fillMaxWidth(),
+          .fillMaxWidth()
+          .onGloballyPositioned { listContainerBoundsInRoot = it.boundsInRoot() },
       ) {
-        CoShareAdaptiveContainer(
-          maxContentWidth = 960.dp,
+        PullToRefreshBox(
+          isRefreshing = uiState.isRefreshing,
+          onRefresh = { onAction(ProjectChatAction.Refresh) },
           modifier = Modifier.fillMaxSize(),
         ) {
-          when {
-            (uiState.isLoading && uiState.items.isEmpty()) || !uiState.isReady -> ProjectChatSkeleton()
-            uiState.items.isEmpty() -> {
-              Box(
-                modifier = Modifier
-                  .fillMaxSize()
-                  .padding(24.dp),
-                contentAlignment = Alignment.Center,
-              ) {
-                EmptyStateView(
-                  title = stringResource(R.string.chat_empty_title),
-                  message = stringResource(R.string.chat_empty_desc),
-                )
+          CoShareAdaptiveContainer(
+            maxContentWidth = 960.dp,
+            modifier = Modifier.fillMaxSize(),
+          ) {
+            when {
+              (uiState.isLoading && uiState.items.isEmpty()) || !uiState.isReady -> ProjectChatSkeleton()
+              uiState.items.isEmpty() -> {
+                Box(
+                  modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  EmptyStateView(
+                    title = stringResource(R.string.chat_empty_title),
+                    message = stringResource(R.string.chat_empty_desc),
+                  )
+                }
               }
-            }
-            else -> {
-              LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-              ) {
-                items(
-                  items = uiState.items,
-                  key = { it.stableKey },
-                ) { item ->
-                  when (item) {
-                    is ChatTimelineItem.UnreadDivider -> UnreadDividerRow(count = item.count)
-                    is ChatTimelineItem.DateSeparator -> {
-                      DateDividerRow(label = item.label.asString())
-                    }
-                    is ChatTimelineItem.LedgerEventPill -> {
-                      LedgerEventPillItem(
-                        item = item,
-                      ) { item.entryId?.let { onAction(ProjectChatAction.ClickEntry(it)) } }
-                    }
-                    is ChatTimelineItem.MessageItem -> {
-                      val photoModel = item.localPhotoPath?.let(::File)
-                        ?: item.photoKey?.let { uiState.photoUrls[it] }
-                      BubbleMessageRow(
-                        item = item,
-                        photoModel = photoModel,
-                        photoUrls = uiState.photoUrls,
-                        isHighlighted = item.id == jumpedMessageId,
-                        jumpPulseNonce = jumpPulseNonce,
-                        onPhotoFailed = { key -> onAction(ProjectChatAction.PhotoLoadFailed(key)) },
-                        onPhotoClick = { pathOrUrl ->
-                          openPhotoViewer(
-                            pathOrUrl,
-                            item.id,
-                            item.content.takeIf { it.isNotBlank() }?.replace('\n', ' ')?.trim() ?: "Photo",
-                            "${item.senderShortName} · ${item.timeLabel}",
-                          )
-                        },
-                        onFileClick = { onAction(ProjectChatAction.OpenFileAttachment(it)) },
-                        onReplyClick = jumpToMessage,
-                        onReactionClick = { emoji ->
-                          onAction(ProjectChatAction.ToggleReaction(item.id, emoji))
-                        },
-                        onOpenActions = if (!item.id.startsWith("local:")) {
-                          { actionMessageId = item.id }
-                        } else {
-                          null
-                        },
-                        onLongPress = {
-                          if (!item.id.startsWith("local:")) {
-                            actionMessageId = item.id
-                          }
-                        },
-                        onEntryClick = { onAction(ProjectChatAction.ClickEntry(it)) },
-                        onRetryClick = { onAction(ProjectChatAction.RetryFailedMessage(item.id)) },
-                        onReceiptsClick = { receiptsMessageId = item.id },
-                      )
+              else -> {
+                LazyColumn(
+                  state = listState,
+                  modifier = Modifier.fillMaxSize(),
+                  contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                  verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  items(
+                    items = uiState.items,
+                    key = { it.stableKey },
+                  ) { item ->
+                    when (item) {
+                      is ChatTimelineItem.UnreadDivider -> UnreadDividerRow(count = item.count)
+                      is ChatTimelineItem.DateSeparator -> {
+                        DateDividerRow(label = item.label.asString())
+                      }
+                      is ChatTimelineItem.LedgerEventPill -> {
+                        LedgerEventPillItem(
+                          item = item,
+                        ) { item.entryId?.let { onAction(ProjectChatAction.ClickEntry(it)) } }
+                      }
+                      is ChatTimelineItem.MessageItem -> {
+                        val photoModel = item.localPhotoPath?.let(::File)
+                          ?: item.photoKey?.let { uiState.photoUrls[it] }
+                        val isSelected = item.id == selectedMessage?.id
+                        BubbleMessageRow(
+                          item = item,
+                          photoModel = photoModel,
+                          photoUrls = uiState.photoUrls,
+                          isHighlighted = item.id == jumpedMessageId,
+                          isSelected = isSelected,
+                          jumpPulseNonce = jumpPulseNonce,
+                          onSelectedBubbleBounds = if (isSelected) {
+                            { bounds -> selectedBubbleBoundsInRoot = bounds }
+                          } else {
+                            null
+                          },
+                          onRowTapWhenSelected = if (selectedMessage != null) {
+                            { selectedMessageId = null }
+                          } else {
+                            null
+                          },
+                          onPhotoFailed = { key -> onAction(ProjectChatAction.PhotoLoadFailed(key)) },
+                          onPhotoClick = { pathOrUrl ->
+                            if (selectedMessage != null) {
+                              selectedMessageId = null
+                            } else {
+                              openPhotoViewer(
+                                pathOrUrl,
+                                item.id,
+                                item.content.takeIf { it.isNotBlank() }?.replace('\n', ' ')?.trim() ?: "Photo",
+                                "${item.senderShortName} · ${item.timeLabel}",
+                              )
+                            }
+                          },
+                          onFileClick = { file ->
+                            if (selectedMessage != null) {
+                              selectedMessageId = null
+                            } else {
+                              onAction(ProjectChatAction.OpenFileAttachment(file))
+                            }
+                          },
+                          onReplyClick = { targetId ->
+                            if (selectedMessage != null) {
+                              selectedMessageId = null
+                            } else {
+                              jumpToMessage(targetId)
+                            }
+                          },
+                          onReactionClick = { emoji ->
+                            onAction(ProjectChatAction.ToggleReaction(item.id, emoji))
+                          },
+                          onOpenActions = if (!item.id.startsWith("local:")) {
+                            {
+                              selectedBubbleBoundsInRoot = null
+                              selectedMessageId = item.id
+                            }
+                          } else {
+                            null
+                          },
+                          onLongPress = {
+                            if (!item.id.startsWith("local:")) {
+                              selectedBubbleBoundsInRoot = null
+                              selectedMessageId = item.id
+                            }
+                          },
+                          onEntryClick = { entryId ->
+                            if (selectedMessage != null) {
+                              selectedMessageId = null
+                            } else {
+                              onAction(ProjectChatAction.ClickEntry(entryId))
+                            }
+                          },
+                          onRetryClick = { onAction(ProjectChatAction.RetryFailedMessage(item.id)) },
+                          onReceiptsClick = { receiptsMessageId = item.id },
+                        )
+                      }
                     }
                   }
                 }
               }
             }
           }
+          val showJumpToMention = uiState.isReady && uiState.unreadMentionMessageIds.isNotEmpty()
+          val showJumpToLatest = !atBottom && uiState.isReady && items.isNotEmpty()
+          if (showJumpToLatest && selectedMessage == null) {
+            JumpToLatestButton(
+              unread = unreadBelow,
+              onClick = { coroutineScope.launch { listState.animateScrollToItem(items.lastIndex) } },
+              modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 16.dp),
+            )
+          }
+          if (showJumpToMention && selectedMessage == null) {
+            JumpToMentionButton(
+              count = uiState.unreadMentionMessageIds.size,
+              onClick = {
+                val targetId = uiState.unreadMentionMessageIds.firstOrNull()
+                val idx = items.indexOfFirst { it is ChatTimelineItem.MessageItem && it.id == targetId }
+                if (idx >= 0) {
+                  coroutineScope.launch { listState.animateScrollToItem(idx) }
+                }
+              },
+              modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
+            )
+          }
         }
-        val showJumpToMention = uiState.isReady && uiState.unreadMentionMessageIds.isNotEmpty()
-        val showJumpToLatest = !atBottom && uiState.isReady && items.isNotEmpty()
-        if (showJumpToMention || showJumpToLatest) {
-          Column(
+
+        if (selectedMessage != null) {
+          val density = LocalDensity.current
+          var barHeightPx by remember { mutableIntStateOf(with(density) { 50.dp.roundToPx() }) }
+          val gapPx = with(density) { 8.dp.roundToPx() }
+          val topPadPx = with(density) { 8.dp.roundToPx() }
+          val containerBounds = listContainerBoundsInRoot
+          val bubbleBounds = selectedBubbleBoundsInRoot
+          val yOffsetPx = if (containerBounds != null && bubbleBounds != null) {
+            val bubbleTop = (bubbleBounds.top - containerBounds.top).roundToInt()
+            val bubbleBottom = (bubbleBounds.bottom - containerBounds.top).roundToInt()
+            val containerH = containerBounds.height.roundToInt()
+            val aboveY = bubbleTop - barHeightPx - gapPx
+            if (aboveY >= topPadPx) {
+              aboveY
+            } else {
+              (bubbleBottom + gapPx).coerceAtMost((containerH - barHeightPx - gapPx).coerceAtLeast(topPadPx))
+            }
+          } else {
+            topPadPx
+          }
+
+          Box(
             modifier = Modifier
-              .align(Alignment.BottomEnd)
-              .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+              .matchParentSize()
+              .zIndex(2f)
+              .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { selectedMessageId = null },
+              ),
           ) {
-            if (showJumpToMention) {
-              JumpToMentionButton(
-                count = uiState.unreadMentionMessageIds.size,
-                onClick = {
-                  val targetId = uiState.unreadMentionMessageIds.firstOrNull()
-                  val idx = items.indexOfFirst { it is ChatTimelineItem.MessageItem && it.id == targetId }
-                  if (idx >= 0) {
-                    coroutineScope.launch { listState.animateScrollToItem(idx) }
-                  }
-                },
-              )
-            }
-            if (showJumpToLatest) {
-              JumpToLatestButton(
-                unread = unreadBelow,
-                onClick = { coroutineScope.launch { listState.animateScrollToItem(items.lastIndex) } },
-              )
-            }
+            ChatFloatingReactionBar(
+              message = selectedMessage,
+              onReact = { emoji ->
+                onAction(ProjectChatAction.ToggleReaction(selectedMessage.id, emoji))
+                selectedMessageId = null
+              },
+              modifier = Modifier
+                .align(if (selectedMessage.isMine) Alignment.TopEnd else Alignment.TopStart)
+                .padding(horizontal = 14.dp)
+                .offset { IntOffset(0, yOffsetPx) }
+                .onSizeChanged { barHeightPx = it.height },
+            )
           }
         }
       }
@@ -454,26 +600,6 @@ ChatComposerBar(
         onAction = onAction,
       )
 }
-    }
-
-    actionMessageId?.let { id ->
-      val message = uiState.items.filterIsInstance<ChatTimelineItem.MessageItem>().firstOrNull { it.id == id }
-      if (message == null) {
-        actionMessageId = null
-      } else {
-        val hasReceipts = message.isMine &&
-          message.deliveryStatus in setOf(ChatDeliveryStatus.SENT, ChatDeliveryStatus.DELIVERED, ChatDeliveryStatus.SEEN)
-        MessageActionsSheet(
-          message = message,
-          onReact = { emoji -> onAction(ProjectChatAction.ToggleReaction(message.id, emoji)) },
-          onReply = { onAction(ProjectChatAction.StartReply(message.id)) },
-          onToggleBookmark = { onAction(ProjectChatAction.ToggleBookmark(message.id)) },
-          onTogglePin = { onAction(ProjectChatAction.TogglePin(message.id)) },
-          onCopy = { clipboardManager.setText(AnnotatedString(message.content)) },
-          onShowReceipts = if (hasReceipts) ({ receiptsMessageId = message.id }) else null,
-          onDismiss = { actionMessageId = null },
-        )
-      }
     }
 
     if (uiState.showMediaHub) {
@@ -826,7 +952,10 @@ private fun BubbleMessageRow(
   photoModel: Any?,
   photoUrls: Map<String, String>,
   isHighlighted: Boolean,
+  isSelected: Boolean = false,
   jumpPulseNonce: Int = 0,
+  onSelectedBubbleBounds: ((Rect) -> Unit)? = null,
+  onRowTapWhenSelected: (() -> Unit)? = null,
   onPhotoClick: (String) -> Unit,
   onPhotoFailed: (String) -> Unit,
   onFileClick: (ChatFileAttachmentUi) -> Unit,
@@ -851,16 +980,28 @@ private fun BubbleMessageRow(
       pulseScale.snapTo(1f)
     }
   }
-  val highlightModifier = if (isHighlighted) {
-    Modifier
-      .graphicsLayer {
-        scaleX = pulseScale.value
-        scaleY = pulseScale.value
-      }
-      .clip(RoundedCornerShape(16.dp))
-      .background(colors.project.primarySoft.copy(alpha = 0.50f))
-      .border(1.5.dp, colors.project.primary, RoundedCornerShape(16.dp))
-      .padding(6.dp)
+  val highlightModifier = when {
+    isHighlighted -> {
+      Modifier
+        .graphicsLayer {
+          scaleX = pulseScale.value
+          scaleY = pulseScale.value
+        }
+        .clip(RoundedCornerShape(16.dp))
+        .background(colors.project.primarySoft.copy(alpha = 0.50f))
+        .border(1.5.dp, colors.project.primary, RoundedCornerShape(16.dp))
+        .padding(6.dp)
+    }
+    isSelected -> {
+      Modifier
+        .clip(RoundedCornerShape(16.dp))
+        .background(colors.project.primarySoft.copy(alpha = 0.42f))
+        .padding(6.dp)
+    }
+    else -> Modifier
+  }
+  val measureSelectedModifier = if (onSelectedBubbleBounds != null) {
+    Modifier.onGloballyPositioned { coords -> onSelectedBubbleBounds.invoke(coords.boundsInRoot()) }
   } else {
     Modifier
   }
@@ -904,11 +1045,13 @@ private fun BubbleMessageRow(
         Box(
           modifier = Modifier
             .widthIn(max = 300.dp)
+            .then(measureSelectedModifier)
             .clip(shape)
             .background(colors.project.buttonGradient)
             .combinedClickable(
               onClick = {
                 when {
+                  onRowTapWhenSelected != null -> onRowTapWhenSelected()
                   item.deliveryStatus == ChatDeliveryStatus.FAILED -> onRetryClick()
                   hasReceipts -> onReceiptsClick()
                 }
@@ -1071,8 +1214,8 @@ private fun BubbleMessageRow(
           CoShareCard(
             shape = shape,
             border = if (item.mentionsMe) BorderStroke(1.5.dp, colors.project.primaryBorder) else null,
-            modifier = Modifier.combinedClickable(
-              onClick = {},
+            modifier = measureSelectedModifier.combinedClickable(
+              onClick = { onRowTapWhenSelected?.invoke() },
               onLongClick = onLongPress,
             ),
           ) {
@@ -2355,6 +2498,208 @@ private fun ProjectChatMentionPickerPreview() {
       onAction = {},
       onBackClick = {},
     )
+  }
+}
+
+private val QUICK_REACTION_EMOJIS = listOf("👍", "❤️", "😂", "😮", "🙏", "✅", "🎉", "🔥")
+
+@Composable
+private fun ChatSelectionTopBar(
+  message: ChatTimelineItem.MessageItem,
+  hasReceipts: Boolean,
+  onClearSelection: () -> Unit,
+  onReply: () -> Unit,
+  onToggleBookmark: () -> Unit,
+  onTogglePin: () -> Unit,
+  onCopy: () -> Unit,
+  onShowReceipts: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  val bookmarkCd = stringResource(
+    if (message.isBookmarked) R.string.chat_action_bookmark_remove_title else R.string.chat_action_bookmark_add_title,
+  )
+  val pinCd = stringResource(
+    if (message.isPinned) R.string.chat_action_pin_remove_title else R.string.chat_action_pin_add_title,
+  )
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .background(colors.header)
+      .statusBarsPadding(),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .defaultMinSize(minHeight = 52.dp)
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClearSelection),
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.ic_chevron_left),
+            contentDescription = stringResource(R.string.chat_selection_clear_cd),
+            tint = colors.textPrimary,
+            modifier = Modifier.size(20.dp),
+          )
+        }
+        Text(
+          text = "1",
+          style = MaterialTheme.typography.titleMedium.tabular(),
+          fontWeight = FontWeight.Bold,
+          color = colors.textPrimary,
+        )
+      }
+
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        SelectionAppBarIconButton(
+          iconRes = R.drawable.ic_reply,
+          contentDescription = stringResource(R.string.chat_action_reply_title),
+          tint = colors.textPrimary,
+          onClick = onReply,
+        )
+        SelectionAppBarIconButton(
+          iconRes = if (message.isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
+          contentDescription = bookmarkCd,
+          tint = if (message.isBookmarked) colors.warning else colors.textPrimary,
+          onClick = onToggleBookmark,
+        )
+        SelectionAppBarIconButton(
+          iconRes = if (message.isPinned) R.drawable.ic_pin_filled else R.drawable.ic_pin,
+          contentDescription = pinCd,
+          tint = if (message.isPinned) colors.project.primaryText else colors.textPrimary,
+          onClick = onTogglePin,
+        )
+        if (message.content.isNotBlank()) {
+          SelectionAppBarIconButton(
+            iconRes = R.drawable.ic_copy,
+            contentDescription = stringResource(R.string.chat_action_copy_title),
+            tint = colors.textPrimary,
+            onClick = onCopy,
+          )
+        }
+        if (hasReceipts) {
+          SelectionAppBarIconButton(
+            iconRes = R.drawable.ic_receipts_check,
+            contentDescription = stringResource(R.string.chat_action_info_title),
+            tint = colors.textPrimary,
+            onClick = onShowReceipts,
+          )
+        }
+      }
+    }
+    CoShareDivider()
+  }
+}
+
+@Composable
+private fun SelectionAppBarIconButton(
+  iconRes: Int,
+  contentDescription: String,
+  tint: Color,
+  onClick: () -> Unit,
+) {
+  Box(
+    modifier = Modifier
+      .size(38.dp)
+      .clip(CircleShape)
+      .clickable(role = Role.Button, onClick = onClick)
+      .semantics { this.contentDescription = contentDescription },
+    contentAlignment = Alignment.Center,
+  ) {
+    Icon(
+      painter = painterResource(iconRes),
+      contentDescription = null,
+      tint = tint,
+      modifier = Modifier.size(19.dp),
+    )
+  }
+}
+
+@Composable
+private fun ChatFloatingReactionBar(
+  message: ChatTimelineItem.MessageItem,
+  onReact: (String) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = CoShareTheme.colors
+  val myEmoji = remember(message.reactions) {
+    message.reactions.firstOrNull { it.reactedByMe }?.emoji
+  }
+  Surface(
+    shape = CircleShape,
+    color = colors.card,
+    border = BorderStroke(1.dp, colors.cardBorder),
+    shadowElevation = 6.dp,
+    modifier = modifier,
+  ) {
+    Row(
+      modifier = Modifier
+        .horizontalScroll(rememberScrollState())
+        .padding(horizontal = 8.dp, vertical = 6.dp),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      QUICK_REACTION_EMOJIS.forEach { emoji ->
+        val selected = emoji == myEmoji
+        Box(
+          modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(if (selected) colors.project.primarySoft else Color.Transparent)
+            .then(
+              if (selected) Modifier.border(1.dp, colors.project.primary, CircleShape) else Modifier,
+            )
+            .clickable(role = Role.Button) { onReact(emoji) },
+          contentAlignment = Alignment.Center,
+        ) {
+          Text(
+            text = emoji,
+            style = MaterialTheme.typography.titleMedium,
+          )
+        }
+      }
+    }
+  }
+}
+
+@PreviewLightDark
+@Composable
+private fun ProjectChatSelectionPreview() {
+  CoShareTheme(accentHex = "#0891B2") {
+    val msg = sampleChatPreviewState().items.filterIsInstance<ChatTimelineItem.MessageItem>().first()
+    Column(modifier = Modifier.background(CoShareTheme.colors.canvas)) {
+      ChatSelectionTopBar(
+        message = msg,
+        hasReceipts = true,
+        onClearSelection = {},
+        onReply = {},
+        onToggleBookmark = {},
+        onTogglePin = {},
+        onCopy = {},
+        onShowReceipts = {},
+      )
+      Spacer(modifier = Modifier.height(12.dp))
+      ChatFloatingReactionBar(
+        message = msg,
+        onReact = {},
+        modifier = Modifier.padding(horizontal = 14.dp),
+      )
+      Spacer(modifier = Modifier.height(12.dp))
+    }
   }
 }
 

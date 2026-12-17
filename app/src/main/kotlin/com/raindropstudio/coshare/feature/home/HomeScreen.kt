@@ -139,7 +139,6 @@ fun HomeScreen(
           avatarName = uiState.userFullName.ifBlank { "CoShare" },
           avatarUrl = uiState.userAvatarUrl,
           unreadChatCount = uiState.unreadChatCount,
-          unreadMentionCount = uiState.unreadMentionCount,
           onInboxClick = { onAction(HomeAction.OpenChatInbox) },
           onAvatarClick = { onAction(HomeAction.OpenProfileOrSettings) },
         )
@@ -254,7 +253,6 @@ private fun HomeTopHeader(
   avatarName: String,
   avatarUrl: String?,
   unreadChatCount: Int,
-  unreadMentionCount: Int,
   onInboxClick: () -> Unit,
   onAvatarClick: () -> Unit,
 ) {
@@ -298,7 +296,6 @@ private fun HomeTopHeader(
     ) {
       HomeInboxButton(
         unreadChatCount = unreadChatCount,
-        unreadMentionCount = unreadMentionCount,
         onClick = onInboxClick,
       )
 
@@ -321,7 +318,6 @@ private fun HomeTopHeader(
 @Composable
 private fun HomeInboxButton(
   unreadChatCount: Int,
-  unreadMentionCount: Int,
   onClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -342,24 +338,6 @@ private fun HomeInboxButton(
           modifier = Modifier.size(20.dp),
         )
       }
-    }
-
-    if (unreadMentionCount > 0) {
-      val mentionCd = stringResource(R.string.home_unread_mentions_cd)
-      Text(
-        text = "@",
-        style = MaterialTheme.typography.labelSmall,
-        color = colors.brandPrimary,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier
-          .align(Alignment.TopStart)
-          .offset(x = (-4).dp, y = (-4).dp)
-          .clip(CircleShape)
-          .background(colors.brandSoft)
-          .border(1.5.dp, colors.canvas, CircleShape)
-          .padding(horizontal = 5.dp, vertical = 1.dp)
-          .semantics { contentDescription = mentionCd },
-      )
     }
 
     if (unreadChatCount > 0) {
