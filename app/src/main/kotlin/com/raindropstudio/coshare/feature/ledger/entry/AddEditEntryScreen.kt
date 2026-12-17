@@ -262,9 +262,32 @@ private fun AddEditEntryForm(
           subtitle = sub,
           onClick = { onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.SOURCE)) },
         )
-        if (uiState.selectedCustody == CustodyType.PERSONAL) {
-          RoundLinkSection(uiState = uiState, onAction = onAction)
+        if (uiState.payDueMode) {
+          val isPocket = uiState.selectedCustody == CustodyType.PERSONAL
+          Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            color = if (isPocket) colors.project.primarySoft else colors.warningSoft,
+            border = BorderStroke(
+              1.dp,
+              if (isPocket) colors.project.primaryBorder else colors.warning.copy(alpha = 0.35f),
+            ),
+          ) {
+            Text(
+              text = stringResource(
+                if (isPocket) {
+                  R.string.add_entry_pay_due_previous_hint
+                } else {
+                  R.string.add_entry_pay_due_pocket_notice
+                },
+              ),
+              style = MaterialTheme.typography.bodyMedium,
+              color = colors.textPrimary,
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+          }
         }
+        RoundLinkSection(uiState = uiState, onAction = onAction)
       }
       RecordMoneyAction.SOLD_EARNED -> {
         val (title, sub) = custodyDisplay(uiState.selectedCustody, isIncome = true)
@@ -499,12 +522,24 @@ private fun RoundLinkSection(
   onAction: (AddEditEntryAction) -> Unit,
 ) {
   val openCall = uiState.openCapitalCall ?: return
+  val isSpendingSharedFunds = uiState.selectedAction == RecordMoneyAction.PAID_FOR_PROJECT &&
+    uiState.selectedCustody != CustodyType.PERSONAL
+  val canSwitchRound = uiState.availableOpenRounds.size > 1
   CapitalCallLinkCard(
     call = openCall,
     roundIndex = uiState.openRoundIndex,
     myRemainingDue = uiState.openRoundMyRemainingDue,
     currency = uiState.currency,
     linked = uiState.linkOpenCapitalCall,
+    isSpendingSharedFunds = isSpendingSharedFunds,
+    canSwitchRound = canSwitchRound,
+    onCardClick = {
+      if (canSwitchRound) {
+        onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.ROUND))
+      } else {
+        onAction(AddEditEntryAction.ToggleLinkCapitalCall(!uiState.linkOpenCapitalCall))
+      }
+    },
     onToggle = { onAction(AddEditEntryAction.ToggleLinkCapitalCall(it)) },
   )
 }
@@ -516,11 +551,14 @@ private fun CapitalCallLinkCard(
   myRemainingDue: BigDecimal?,
   currency: String,
   linked: Boolean,
+  isSpendingSharedFunds: Boolean,
+  canSwitchRound: Boolean,
+  onCardClick: () -> Unit,
   onToggle: (Boolean) -> Unit,
 ) {
   val colors = CoShareTheme.colors
   CoShareCard(
-    onClick = { onToggle(!linked) },
+    onClick = onCardClick,
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
   ) {
@@ -531,15 +569,19 @@ private fun CapitalCallLinkCard(
       leading = {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
-            text = stringResource(R.string.add_entry_round_count_title, "Round #$roundIndex"),
+            text = stringResource(
+              if (isSpendingSharedFunds) R.string.add_entry_round_spend_title else R.string.add_entry_round_count_title,
+              "Round #$roundIndex",
+            ),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary,
           )
-          val subText = if (myRemainingDue != null && myRemainingDue > BigDecimal.ZERO) {
-            "${call.title} (${stringResource(R.string.add_entry_round_due_sub, MoneyFormatter.format(myRemainingDue, currency))})"
-          } else {
-            call.title
+          val subText = when {
+            isSpendingSharedFunds -> stringResource(R.string.add_entry_round_spend_sub, call.title)
+            myRemainingDue != null && myRemainingDue > BigDecimal.ZERO ->
+              "${call.title} (${stringResource(R.string.add_entry_round_due_sub, MoneyFormatter.format(myRemainingDue, currency))})"
+            else -> call.title
           }
           Text(
             text = subText,
@@ -548,10 +590,18 @@ private fun CapitalCallLinkCard(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
           )
+          if (canSwitchRound) {
+            Text(
+              text = stringResource(R.string.add_entry_round_tap_to_change),
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.project.primaryText,
+            )
+          }
         }
       },
       trailing = {
         Surface(
+          onClick = { onToggle(!linked) },
           shape = RoundedCornerShape(50),
           color = if (linked) colors.project.primarySoft else colors.surfaceSoft,
           border = BorderStroke(
@@ -926,6 +976,28 @@ private fun AddEditEntrySheets(
         },
         selectedKey = uiState.selectedRepayMode,
         onSelect = { onAction(AddEditEntryAction.SelectRepayMode(it)) },
+        onDismiss = { onAction(AddEditEntryAction.OpenSheet(null)) },
+      )
+    }
+    AddEditEntrySheet.ROUND -> {
+      val options = uiState.availableOpenRounds.map { opt ->
+        val due = opt.myRemainingDue
+        val sub = if (due != null && due > BigDecimal.ZERO) {
+          "${opt.call.title} · ${stringResource(R.string.add_entry_round_due_sub, MoneyFormatter.format(due, uiState.currency))}"
+        } else {
+          opt.call.title
+        }
+        PickerOption(
+          key = opt.call.id,
+          title = "Round #${opt.roundIndex}",
+          subtitle = sub,
+        )
+      }
+      CoShareBottomSheetPicker(
+        title = stringResource(R.string.add_entry_round_pick_title),
+        options = options,
+        selectedKey = uiState.openCapitalCall?.id.orEmpty(),
+        onSelect = { id -> onAction(AddEditEntryAction.SelectRound(id)) },
         onDismiss = { onAction(AddEditEntryAction.OpenSheet(null)) },
       )
     }

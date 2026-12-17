@@ -257,6 +257,31 @@ private fun EntryDetailContent(
       }
     }
 
+    if (uiState.linkedRoundIndex != null && !uiState.linkedRoundTitle.isNullOrBlank()) {
+      CoShareCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+          modifier = Modifier.padding(16.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Text(
+            text = stringResource(R.string.entry_detail_round_label).uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted,
+          )
+          Text(
+            text = stringResource(
+              R.string.entry_detail_round_value,
+              uiState.linkedRoundIndex,
+              uiState.linkedRoundTitle,
+            ),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.project.primaryText,
+          )
+        }
+      }
+    }
+
     if (entry.reviewFlag == "vault_overdrawn") {
       Surface(
         modifier = Modifier.fillMaxWidth(),

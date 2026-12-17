@@ -324,4 +324,60 @@ class ProjectDashboardViewModelTest {
     assertEquals("EUR", viewModel.uiState.value.currency)
     assertEquals("EUR", viewModel.uiState.value.summary?.currency)
   }
+
+  @Test
+  fun multipleOpenRounds_marksOlderAsPreviousRound_computesSpentAndFiltersFeed() = runTest {
+    val olderCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-1",
+      title = "Round 1",
+      createdAt = java.time.Instant.parse("2026-12-01T00:00:00Z"),
+    )
+    val newerCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-2",
+      title = "Round 2",
+      createdAt = java.time.Instant.parse("2026-12-10T00:00:00Z"),
+    )
+    val expenseForRound2 = sampleLedgerEntry(id = "e-r2").copy(
+      capitalCallId = "cc-2",
+      amount = BigDecimal("1800.00"),
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      callsFlow.value = listOf(newerCall, olderCall)
+      cachedFeedFlow.value = listOf(expenseForRound2)
+      feedResult = AppResult.Success(
+        LedgerFeedPage(
+          entries = listOf(expenseForRound2),
+          totalIn = BigDecimal.ZERO,
+          totalOut = BigDecimal("1800.00"),
+          hasMore = false,
+        ),
+      )
+    }
+
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "summary",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = ledgerRepo,
+      chatRepository = FakeChatRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    val calls = viewModel.uiState.value.openCapitalCalls
+    assertEquals(2, calls.size)
+    val r2 = calls.first { it.call.id == "cc-2" }
+    val r1 = calls.first { it.call.id == "cc-1" }
+    assertTrue(r1.isPreviousRound)
+    assertEquals(1, r1.roundIndex)
+    assertFalse(r2.isPreviousRound)
+    assertEquals(2, r2.roundIndex)
+    assertEquals(BigDecimal("1800.00"), r2.spentAgainstRound)
+
+    viewModel.onAction(ProjectDashboardAction.FilterFeedByRound("cc-2"))
+    val stateAfterFilter = viewModel.uiState.value
+    assertEquals(DashboardTab.FEED, stateAfterFilter.activeTab)
+    assertEquals("cc-2", stateAfterFilter.feedFilter.capitalCallId)
+    assertEquals(FeedTimePeriod.ALL_TIME, stateAfterFilter.feedFilter.timePeriod)
+  }
 }

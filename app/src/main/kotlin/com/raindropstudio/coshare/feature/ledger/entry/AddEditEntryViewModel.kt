@@ -50,6 +50,8 @@ class AddEditEntryViewModel @AssistedInject constructor(
   @Assisted("entryId") private val entryId: String?,
   @Assisted("initialEntryType") initialEntryType: String?,
   @Assisted("initialAmount") initialAmount: String? = null,
+  @Assisted("initialRoundId") private val initialRoundId: String? = null,
+  @Assisted("payDueMode") private val payDueMode: Boolean = false,
   private val ledgerRepository: LedgerRepository,
   private val projectRepository: ProjectRepository,
   private val authRepository: AuthRepository,
@@ -67,7 +69,16 @@ class AddEditEntryViewModel @AssistedInject constructor(
       @Assisted("entryId") entryId: String?,
       @Assisted("initialEntryType") initialEntryType: String?,
       @Assisted("initialAmount") initialAmount: String?,
+      @Assisted("initialRoundId") initialRoundId: String?,
+      @Assisted("payDueMode") payDueMode: Boolean,
     ): AddEditEntryViewModel
+  }
+
+  private val initialSelectedAction = RecordMoneyAction.fromInitialType(initialEntryType)
+  private val initialSelectedCustody = if (payDueMode && initialSelectedAction == RecordMoneyAction.PAID_FOR_PROJECT) {
+    CustodyType.PERSONAL
+  } else {
+    CustodyType.VAULT
   }
 
   private val _uiState = MutableStateFlow(
@@ -75,7 +86,9 @@ class AddEditEntryViewModel @AssistedInject constructor(
       projectId = projectId,
       entryId = entryId,
       isLoadingInitial = entryId != null,
-      selectedAction = RecordMoneyAction.fromInitialType(initialEntryType),
+      selectedAction = initialSelectedAction,
+      selectedCustody = initialSelectedCustody,
+      payDueMode = payDueMode,
       amountInput = initialAmount?.let(::sanitizeDecimal).orEmpty(),
     ),
   )
@@ -85,6 +98,8 @@ class AddEditEntryViewModel @AssistedInject constructor(
   val events: SharedFlow<AddEditEntryEvent> = _events.asSharedFlow()
 
   private var latestSummary: ProjectSummary? = null
+  private var manualRoundId: String? = null
+  private var allOrderedRoundOptions: List<OpenRoundOption> = emptyList()
 
   init {
     observeProjectMetadata()
@@ -132,7 +147,11 @@ class AddEditEntryViewModel @AssistedInject constructor(
         _uiState.update { it.copy(activeSheet = action.sheet) }
       }
       is AddEditEntryAction.SelectRecordAction -> {
-        val defaultCustody = CustodyType.VAULT
+        val defaultCustody = if (payDueMode && action.action == RecordMoneyAction.PAID_FOR_PROJECT) {
+          CustodyType.PERSONAL
+        } else {
+          CustodyType.VAULT
+        }
         _uiState.update { state ->
           val updated = state.copy(
             selectedAction = action.action,
@@ -140,17 +159,29 @@ class AddEditEntryViewModel @AssistedInject constructor(
             partnerError = null,
             activeSheet = null,
           )
-          updated.copy(settlementPreview = computeSettlementPreview(updated))
+          applyResolvedRound(updated).let { resolved ->
+            resolved.copy(settlementPreview = computeSettlementPreview(resolved))
+          }
         }
       }
       is AddEditEntryAction.SelectCustody -> {
-        _uiState.update { it.copy(selectedCustody = action.custody, activeSheet = null) }
+        _uiState.update { state ->
+          val updated = state.copy(selectedCustody = action.custody, activeSheet = null)
+          applyResolvedRound(updated)
+        }
       }
       is AddEditEntryAction.SelectRepayMode -> {
         _uiState.update { it.copy(selectedRepayMode = action.entryType, activeSheet = null) }
       }
       is AddEditEntryAction.ToggleLinkCapitalCall -> {
         _uiState.update { it.copy(linkOpenCapitalCall = action.link) }
+      }
+      is AddEditEntryAction.SelectRound -> {
+        manualRoundId = action.callId
+        _uiState.update { state ->
+          val updated = state.copy(linkOpenCapitalCall = true, activeSheet = null)
+          applyResolvedRound(updated)
+        }
       }
       is AddEditEntryAction.SelectTargetPartner -> {
         _uiState.update { state ->
@@ -227,15 +258,16 @@ class AddEditEntryViewModel @AssistedInject constructor(
         val isOrganizer = details?.isMyRoleOrganizer ?: false
         val canDistribute = isOrganizer || permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
 
-        // Money always settles the oldest round first, so the round named here is the oldest open
-        // one this person still owes something on (or the newest open one when they owe nothing).
-        val orderedCalls = calls.sortedBy { it.createdAt }
-        val openCalls = orderedCalls.filter { it.status == CapitalCallStatus.OPEN }
-        val openCallEntry = (
-          openCalls.firstOrNull { call ->
-            (call.members.firstOrNull { it.userId == userId }?.remaining ?: BigDecimal.ZERO) > BigDecimal.ZERO
-          } ?: openCalls.lastOrNull()
-          )?.let { it to (orderedCalls.indexOf(it) + 1) }
+        val orderedCalls = calls.sortedWith(compareBy({ it.createdAt }, { it.id }))
+        val allOptions = orderedCalls.mapIndexed { idx, call ->
+          OpenRoundOption(
+            call = call,
+            roundIndex = idx + 1,
+            myRemainingDue = call.members.firstOrNull { it.userId == userId }?.remaining,
+          )
+        }
+        allOrderedRoundOptions = allOptions
+        val openRoundOptions = allOptions.filter { it.call.status == CapitalCallStatus.OPEN }
 
         val activeMembers: List<MemberSummary> = summary?.members
           ?.filter { it.status == MembershipStatus.ACTIVE }
@@ -260,20 +292,17 @@ class AddEditEntryViewModel @AssistedInject constructor(
             }.orEmpty()
 
         _uiState.update { state ->
-          val openCall: CapitalCall? = openCallEntry?.first
-          val openIndex = openCallEntry?.second ?: 1
-          val myRemaining = openCall?.members?.firstOrNull { it.userId == userId }?.remaining
           val nextState = state.copy(
             colorHex = details?.colorHex ?: state.colorHex,
             currency = preferredCurrency,
             canDistributeProfit = canDistribute,
             currentUserId = userId,
-            openCapitalCall = openCall,
-            openRoundIndex = openIndex,
-            openRoundMyRemainingDue = myRemaining,
+            availableOpenRounds = openRoundOptions,
             partnerOptions = activeMembers,
           )
-          nextState.copy(settlementPreview = computeSettlementPreview(nextState))
+          applyResolvedRound(nextState).let { resolved ->
+            resolved.copy(settlementPreview = computeSettlementPreview(resolved))
+          }
         }
       }
     }
@@ -325,6 +354,9 @@ class AddEditEntryViewModel @AssistedInject constructor(
       LedgerEntryType.REVERSAL -> RecordMoneyAction.PAID_FOR_PROJECT
     }
 
+    if (entry.capitalCallId != null) {
+      manualRoundId = entry.capitalCallId
+    }
     _uiState.update { state ->
       val updated = state.copy(
         isLoadingInitial = false,
@@ -343,7 +375,9 @@ class AddEditEntryViewModel @AssistedInject constructor(
         existingPhotoKey = entry.photoKey,
         localPhotoPath = entry.localPhotoPath,
       )
-      updated.copy(settlementPreview = computeSettlementPreview(updated))
+      applyResolvedRound(updated).let { resolved ->
+        resolved.copy(settlementPreview = computeSettlementPreview(resolved))
+      }
     }
   }
 
@@ -396,9 +430,9 @@ class AddEditEntryViewModel @AssistedInject constructor(
     }
 
     val validAmount = amount ?: return
-    val countsTowardRound = state.selectedAction == RecordMoneyAction.PUT_MONEY_IN ||
-      (state.selectedAction == RecordMoneyAction.PAID_FOR_PROJECT && state.selectedCustody == CustodyType.PERSONAL)
-    val capitalCallId = if (countsTowardRound && state.linkOpenCapitalCall) {
+    val supportsRoundLink = state.selectedAction == RecordMoneyAction.PUT_MONEY_IN ||
+      state.selectedAction == RecordMoneyAction.PAID_FOR_PROJECT
+    val capitalCallId = if (supportsRoundLink && state.linkOpenCapitalCall) {
       state.openCapitalCall?.id
     } else {
       null
@@ -503,6 +537,31 @@ class AddEditEntryViewModel @AssistedInject constructor(
     val receiver = state.partnerOptions.firstOrNull { it.userId == state.currentUserId } ?: return null
     val payer = state.partnerOptions.firstOrNull { it.userId == payerId } ?: return null
     return previewCapitalSettlementUseCase(receiver = receiver, payer = payer, amount = amount)
+  }
+
+  private fun applyResolvedRound(state: AddEditEntryUiState): AddEditEntryUiState {
+    val openOptions = state.availableOpenRounds
+    val targetOption = manualRoundId?.let { id ->
+      allOrderedRoundOptions.firstOrNull { it.call.id == id }
+    } ?: initialRoundId?.let { id ->
+      openOptions.firstOrNull { it.call.id == id }
+    } ?: run {
+      val spendingFromSharedFunds = state.selectedAction == RecordMoneyAction.PAID_FOR_PROJECT &&
+        state.selectedCustody != CustodyType.PERSONAL
+      if (spendingFromSharedFunds) {
+        // Expenses from shared funds (Project Cash / Cash I Hold) default to the currently running round.
+        openOptions.lastOrNull()
+      } else {
+        // Contributions & pocket spending settle the oldest open round this person still owes on.
+        openOptions.firstOrNull { (it.myRemainingDue ?: BigDecimal.ZERO) > BigDecimal.ZERO }
+          ?: openOptions.lastOrNull()
+      }
+    }
+    return state.copy(
+      openCapitalCall = targetOption?.call,
+      openRoundIndex = targetOption?.roundIndex ?: 1,
+      openRoundMyRemainingDue = targetOption?.myRemainingDue,
+    )
   }
 
   private fun sanitizeDecimal(raw: String): String {

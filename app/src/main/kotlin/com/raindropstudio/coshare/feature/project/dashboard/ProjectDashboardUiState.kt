@@ -53,6 +53,8 @@ data class CapitalCallDisplay(
   val totalDue: BigDecimal,
   val progressFraction: Float,
   val myRemainingDue: BigDecimal,
+  val isPreviousRound: Boolean = false,
+  val spentAgainstRound: BigDecimal = BigDecimal.ZERO,
 )
 
 data class ProjectDashboardUiState(
@@ -75,6 +77,7 @@ data class ProjectDashboardUiState(
   val myProfitSharePercentLabel: String = "0.0",
   val goalDisplay: SummaryGoalDisplay? = null,
   val openCapitalCalls: List<CapitalCallDisplay> = emptyList(),
+  val roundNumbersById: Map<String, Int> = emptyMap(),
   val pendingHeldSubmissions: List<HeldSubmission> = emptyList(),
   val isFeedLoading: Boolean = true,
   val isLoadingMoreFeed: Boolean = false,
@@ -120,6 +123,8 @@ sealed interface ProjectDashboardAction {
   data class OpenAddEntry(
     val initialType: String? = null,
     val initialAmount: String? = null,
+    val initialRoundId: String? = null,
+    val payDueMode: Boolean = false,
   ) : ProjectDashboardAction
   data class OpenEntryDetail(val entryId: String) : ProjectDashboardAction
   data class SelectFeedViewMode(val mode: FeedViewMode) : ProjectDashboardAction
@@ -143,6 +148,7 @@ sealed interface ProjectDashboardAction {
   data object DismissCustomDatePicker : ProjectDashboardAction
   data class SelectFeedPartner(val userId: String?) : ProjectDashboardAction
   data class SelectFeedEntryType(val entryType: LedgerEntryType?) : ProjectDashboardAction
+  data class FilterFeedByRound(val callId: String?) : ProjectDashboardAction
   data object LoadMoreFeed : ProjectDashboardAction
   data class RetryOutboxEntry(val idempotencyKey: String) : ProjectDashboardAction
   data class DiscardOutboxEntry(val idempotencyKey: String) : ProjectDashboardAction
@@ -168,6 +174,8 @@ sealed interface ProjectDashboardEvent {
     val projectId: String,
     val initialType: String?,
     val initialAmount: String? = null,
+    val initialRoundId: String? = null,
+    val payDueMode: Boolean = false,
   ) : ProjectDashboardEvent
   data class NavigateToEntryDetail(val projectId: String, val entryId: String) : ProjectDashboardEvent
 }

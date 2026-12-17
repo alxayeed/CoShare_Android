@@ -55,6 +55,8 @@ data class AddEditEntryKey(
   val entryId: String? = null,
   val initialEntryType: String? = null,
   val initialAmount: String? = null,
+  val initialRoundId: String? = null,
+  val payDueMode: Boolean = false,
 ) : CoShareNavKey
 
 @Serializable

@@ -163,4 +163,109 @@ class AddEditEntryViewModelTest {
     )
     assertEquals("1200", noisy.uiState.value.amountInput)
   }
+
+  @Test
+  fun payDueMode_onPreviousRound_defaultsToExpensePersonal_andLinksTargetRound() = runTest {
+    val olderCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-1",
+      title = "Initial Seed Call",
+      createdAt = java.time.Instant.parse("2026-12-01T00:00:00Z"),
+    )
+    val newerCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-2",
+      title = "Feed & Fertilizer Call",
+      createdAt = java.time.Instant.parse("2026-12-10T00:00:00Z"),
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      callsFlow.value = listOf(newerCall, olderCall)
+    }
+
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "expense",
+      initialAmount = "3500",
+      initialRoundId = "cc-1",
+      payDueMode = true,
+      ledgerRepository = ledgerRepo,
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    val state = viewModel.uiState.value
+    assertTrue(state.payDueMode)
+    assertEquals(RecordMoneyAction.PAID_FOR_PROJECT, state.selectedAction)
+    assertEquals(CustodyType.PERSONAL, state.selectedCustody)
+    assertEquals("cc-1", state.openCapitalCall?.id)
+    assertEquals(1, state.openRoundIndex)
+    assertTrue(state.linkOpenCapitalCall)
+
+    viewModel.onAction(AddEditEntryAction.UpdateDescription("Paid seed supplier earlier"))
+    viewModel.onAction(AddEditEntryAction.Submit)
+
+    assertEquals(LedgerEntryType.EXPENSE, ledgerRepo.lastCreateInput?.entryType)
+    assertEquals(CustodyType.PERSONAL, ledgerRepo.lastCreateInput?.custody)
+    assertEquals("cc-1", ledgerRepo.lastCreateInput?.capitalCallId)
+  }
+
+  @Test
+  fun runningRound_expenseFromVaultOrHeldCash_autoLinksToNewestRunningRound() = runTest {
+    val olderCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-1",
+      title = "Round 1",
+      createdAt = java.time.Instant.parse("2026-12-01T00:00:00Z"),
+    )
+    val newerCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-2",
+      title = "Round 2",
+      createdAt = java.time.Instant.parse("2026-12-10T00:00:00Z"),
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      callsFlow.value = listOf(newerCall, olderCall)
+    }
+
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "expense",
+      ledgerRepository = ledgerRepo,
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    // Default custody is VAULT -> links to the newest currently running round (cc-2).
+    assertEquals(CustodyType.VAULT, viewModel.uiState.value.selectedCustody)
+    assertEquals("cc-2", viewModel.uiState.value.openCapitalCall?.id)
+    assertEquals(2, viewModel.uiState.value.openRoundIndex)
+
+    viewModel.onAction(AddEditEntryAction.UpdateAmount("2500"))
+    viewModel.onAction(AddEditEntryAction.UpdateDescription("Bought fish feed from pool"))
+    viewModel.onAction(AddEditEntryAction.Submit)
+
+    assertEquals(LedgerEntryType.EXPENSE, ledgerRepo.lastCreateInput?.entryType)
+    assertEquals(CustodyType.VAULT, ledgerRepo.lastCreateInput?.custody)
+    assertEquals("cc-2", ledgerRepo.lastCreateInput?.capitalCallId)
+
+    // Switching to PERSONAL settles oldest owed round (cc-1), and manual SelectRound overrides.
+    viewModel.onAction(AddEditEntryAction.SelectCustody(CustodyType.PERSONAL))
+    assertEquals("cc-1", viewModel.uiState.value.openCapitalCall?.id)
+
+    viewModel.onAction(AddEditEntryAction.SelectRound("cc-2"))
+    assertEquals("cc-2", viewModel.uiState.value.openCapitalCall?.id)
+    viewModel.onAction(AddEditEntryAction.Submit)
+    assertEquals("cc-2", ledgerRepo.lastCreateInput?.capitalCallId)
+
+    // Skipping unlink clears capitalCallId.
+    viewModel.onAction(AddEditEntryAction.ToggleLinkCapitalCall(false))
+    viewModel.onAction(AddEditEntryAction.Submit)
+    assertEquals(null, ledgerRepo.lastCreateInput?.capitalCallId)
+  }
 }

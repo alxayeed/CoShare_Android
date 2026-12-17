@@ -211,6 +211,7 @@ data class LedgerFeedFilter(
   val memberUserId: String? = null,
   val entryType: LedgerEntryType? = null,
   val custody: CustodyType? = null,
+  val capitalCallId: String? = null,
   val includeVoided: Boolean = false,
 )
 

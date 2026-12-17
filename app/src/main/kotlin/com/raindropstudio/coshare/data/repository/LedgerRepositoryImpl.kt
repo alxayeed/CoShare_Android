@@ -170,12 +170,40 @@ class LedgerRepositoryImpl @Inject constructor(
         }
         ledgerDao.replaceLedgerEntries(projectId = projectId, entries = entities)
       }
-      LedgerFeedPage(
-        entries = response.entries.map { it.toDomain(projectId) },
-        totalIn = MoneyFormatter.parseOrZero(response.totalIn),
-        totalOut = MoneyFormatter.parseOrZero(response.totalOut),
-        hasMore = response.hasMore,
-      )
+      val mappedEntries = response.entries.map { it.toDomain(projectId) }
+      val targetRoundId = filter.capitalCallId
+      if (targetRoundId == null) {
+        LedgerFeedPage(
+          entries = mappedEntries,
+          totalIn = MoneyFormatter.parseOrZero(response.totalIn),
+          totalOut = MoneyFormatter.parseOrZero(response.totalOut),
+          hasMore = response.hasMore,
+        )
+      } else {
+        val roundEntries = mappedEntries.filter { it.capitalCallId == targetRoundId }
+        var totalIn = java.math.BigDecimal.ZERO
+        var totalOut = java.math.BigDecimal.ZERO
+        roundEntries.forEach { entry ->
+          if (!entry.isVoided) {
+            when (entry.entryType) {
+              com.raindropstudio.coshare.domain.model.LedgerEntryType.CAPITAL_DEPOSIT,
+              com.raindropstudio.coshare.domain.model.LedgerEntryType.INCOME,
+              -> totalIn += entry.amount
+              com.raindropstudio.coshare.domain.model.LedgerEntryType.EXPENSE,
+              com.raindropstudio.coshare.domain.model.LedgerEntryType.ADVANCE_REPAYMENT,
+              com.raindropstudio.coshare.domain.model.LedgerEntryType.PROFIT_DISTRIBUTION,
+              -> totalOut += entry.amount
+              else -> Unit
+            }
+          }
+        }
+        LedgerFeedPage(
+          entries = roundEntries,
+          totalIn = totalIn,
+          totalOut = totalOut,
+          hasMore = response.hasMore,
+        )
+      }
     }
 
   override suspend fun getEntryDetail(

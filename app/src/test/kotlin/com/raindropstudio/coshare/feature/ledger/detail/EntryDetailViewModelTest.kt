@@ -145,4 +145,40 @@ class EntryDetailViewModelTest {
     assertEquals(listOf(EntryDetailEvent.NavigateToChat("p-1", "e-1")), events)
     collectJob.cancel()
   }
+
+  @Test
+  fun loadDetail_resolvesLinkedRoundIndexAndTitle() = runTest {
+    val olderCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-1",
+      title = "Seed & Land Prep",
+      createdAt = java.time.Instant.parse("2026-12-01T00:00:00Z"),
+    )
+    val newerCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-2",
+      title = "Feed & Fertilizer Call",
+      createdAt = java.time.Instant.parse("2026-12-10T00:00:00Z"),
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      callsFlow.value = listOf(newerCall, olderCall)
+      entryDetailResult = AppResult.Success(
+        LedgerEntryDetail(
+          entry = sampleLedgerEntry(id = "e-1").copy(capitalCallId = "cc-2"),
+          lines = emptyList(),
+        ),
+      )
+    }
+
+    val viewModel = EntryDetailViewModel(
+      projectId = "p-1",
+      entryId = "e-1",
+      ledgerRepository = ledgerRepo,
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      checkPermissionUseCase = checkPermission,
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertEquals(2, viewModel.uiState.value.linkedRoundIndex)
+    assertEquals("Feed & Fertilizer Call", viewModel.uiState.value.linkedRoundTitle)
+  }
 }

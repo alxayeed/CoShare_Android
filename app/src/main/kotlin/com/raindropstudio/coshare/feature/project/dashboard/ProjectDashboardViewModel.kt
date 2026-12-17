@@ -132,7 +132,15 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         _events.tryEmit(ProjectDashboardEvent.NavigateToChat(projectId))
       }
       is ProjectDashboardAction.OpenAddEntry -> {
-        _events.tryEmit(ProjectDashboardEvent.NavigateToAddEntry(projectId, action.initialType, action.initialAmount))
+        _events.tryEmit(
+          ProjectDashboardEvent.NavigateToAddEntry(
+            projectId = projectId,
+            initialType = action.initialType,
+            initialAmount = action.initialAmount,
+            initialRoundId = action.initialRoundId,
+            payDueMode = action.payDueMode,
+          ),
+        )
       }
       is ProjectDashboardAction.OpenEntryDetail -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToEntryDetail(projectId, action.entryId))
@@ -222,6 +230,27 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         _uiState.update { it.copy(activeFeedMenu = null, feedFilter = nextFilter) }
         loadFeed(reset = true)
       }
+      is ProjectDashboardAction.FilterFeedByRound -> {
+        val nextFilter = if (action.callId != null) {
+          _uiState.value.feedFilter.copy(
+            capitalCallId = action.callId,
+            timePeriod = FeedTimePeriod.ALL_TIME,
+            customFrom = null,
+            customTo = null,
+          )
+        } else {
+          _uiState.value.feedFilter.copy(capitalCallId = null)
+        }
+        _uiState.update {
+          it.copy(
+            activeTab = if (action.callId != null) DashboardTab.FEED else it.activeTab,
+            roundDetailsId = null,
+            activeFeedMenu = null,
+            feedFilter = nextFilter,
+          )
+        }
+        loadFeed(reset = true)
+      }
       ProjectDashboardAction.LoadMoreFeed -> {
         if (!_uiState.value.isLoadingMoreFeed && _uiState.value.feedHasMore) {
           loadFeed(reset = false)
@@ -307,8 +336,12 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         )
       }
 
-      combine(projectDataFlow, preferencesRepository.preferences) { data, prefs ->
-        data.copy(defaultCurrency = prefs.defaultCurrency)
+      combine(
+        projectDataFlow,
+        preferencesRepository.preferences,
+        ledgerRepository.observeCachedFeedEntries(projectId),
+      ) { data, prefs, cachedEntries ->
+        data.copy(defaultCurrency = prefs.defaultCurrency, cachedEntries = cachedEntries)
       }.collect { data ->
         applyCombinedData(data)
       }
@@ -386,10 +419,19 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       null
     }
 
-    val totalRounds = data.calls.size
+    val chronologicalCalls = data.calls.sortedWith(compareBy({ it.createdAt }, { it.id }))
+    val roundNumberById = chronologicalCalls.mapIndexed { idx, call -> call.id to (idx + 1) }.toMap()
+    val knownEntries = (data.cachedEntries + _uiState.value.feedEntries).distinctBy { it.id }
+    val spentByCallId = knownEntries
+      .asSequence()
+      .filter { !it.isVoided && it.entryType == LedgerEntryType.EXPENSE && it.capitalCallId != null }
+      .groupBy { it.capitalCallId }
+      .mapValues { (_, list) -> list.fold(BigDecimal.ZERO) { acc, e -> acc + e.amount } }
+
     val openCalls = data.calls
-      .mapIndexed { idx, call ->
-        val chronologicalRoundNumber = (totalRounds - idx).coerceAtLeast(1)
+      .filter { it.status == CapitalCallStatus.OPEN }
+      .map { call ->
+        val chronologicalRoundNumber = roundNumberById[call.id] ?: 1
         val totalDue = call.totalDue
         val totalCollected = call.totalCollected
         val progress = if (totalDue > BigDecimal.ZERO) {
@@ -405,9 +447,10 @@ class ProjectDashboardViewModel @AssistedInject constructor(
           totalDue = totalDue,
           progressFraction = progress,
           myRemainingDue = myRemaining,
+          isPreviousRound = chronologicalRoundNumber < chronologicalCalls.size,
+          spentAgainstRound = spentByCallId[call.id] ?: BigDecimal.ZERO,
         )
       }
-      .filter { it.call.status == CapitalCallStatus.OPEN }
 
     val partnerOptions = buildList {
       details?.members
@@ -437,6 +480,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         myProfitSharePercentLabel = sharePercentLabel,
         goalDisplay = goalDisplay,
         openCapitalCalls = openCalls,
+        roundNumbersById = roundNumberById,
         pendingHeldSubmissions = pendingSubmissions,
         partnerFilterOptions = partnerOptions,
         isSummaryLoading = if (summary != null) false else state.isSummaryLoading,
@@ -472,12 +516,30 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         }
       }
 
-      when (val res = ledgerRepository.getProjectEntries(projectId, filter, limit = FEED_PAGE_SIZE, offset = nextOffset)) {
+      val pageLimit = if (filter.capitalCallId != null) ROUND_FEED_PAGE_SIZE else FEED_PAGE_SIZE
+      when (val res = ledgerRepository.getProjectEntries(projectId, filter, limit = pageLimit, offset = nextOffset)) {
         is AppResult.Success -> {
           val page = res.data
           feedOffset = nextOffset + page.entries.size
           _uiState.update { state ->
             val combined = if (reset) page.entries else (state.feedEntries + page.entries).distinctBy { it.id }
+            val updatedCalls = if (reset && filter.capitalCallId == null) {
+              val spentMap = combined
+                .asSequence()
+                .filter { !it.isVoided && it.entryType == LedgerEntryType.EXPENSE && it.capitalCallId != null }
+                .groupBy { it.capitalCallId }
+                .mapValues { (_, list) -> list.fold(BigDecimal.ZERO) { acc, e -> acc + e.amount } }
+              state.openCapitalCalls.map { callDisplay ->
+                val spent = spentMap[callDisplay.call.id]
+                if (spent != null && spent > callDisplay.spentAgainstRound) {
+                  callDisplay.copy(spentAgainstRound = spent)
+                } else {
+                  callDisplay
+                }
+              }
+            } else {
+              state.openCapitalCalls
+            }
             state.copy(
               isFeedLoading = false,
               isRefreshing = false,
@@ -487,6 +549,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
               feedTotalIn = page.totalIn,
               feedTotalOut = page.totalOut,
               feedHasMore = page.hasMore,
+              openCapitalCalls = updatedCalls,
             )
           }
         }
@@ -542,13 +605,14 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         entry.createdBy == filter.memberUserId ||
         entry.attributedMemberId == filter.memberUserId
       val matchesType = filter.entryType == null || entry.entryType == filter.entryType
+      val matchesRound = filter.capitalCallId == null || entry.capitalCallId == filter.capitalCallId
       val matchesVoid = filter.includeVoided || (
         !entry.isVoided &&
           entry.entryType != LedgerEntryType.REVERSAL &&
           // automatic bookkeeping move (pocket spending counted as contribution); kept in the audit trail only
           entry.entryType != LedgerEntryType.ADVANCE_TO_CAPITAL
         )
-      afterFrom && beforeTo && matchesMember && matchesType && matchesVoid
+      afterFrom && beforeTo && matchesMember && matchesType && matchesRound && matchesVoid
     }
   }
 
@@ -727,11 +791,13 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     val summary: ProjectSummary?,
     val calls: List<CapitalCall>,
     val submissions: List<com.raindropstudio.coshare.domain.model.HeldSubmission>,
+    val cachedEntries: List<LedgerEntry> = emptyList(),
     val defaultCurrency: String = "BDT",
   )
 
   private companion object {
     const val FEED_PAGE_SIZE = 50
+    const val ROUND_FEED_PAGE_SIZE = 200
     val GOAL_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
   }
 }

@@ -14,10 +14,17 @@ enum class AddEditEntrySheet {
   ACTION,
   SOURCE,
   REPAY_MODE,
+  ROUND,
   PARTNER,
   RECEIPT_SOURCE,
   DATE_PICKER,
 }
+
+data class OpenRoundOption(
+  val call: CapitalCall,
+  val roundIndex: Int,
+  val myRemainingDue: BigDecimal?,
+)
 
 data class AddEditEntryUiState(
   val projectId: String = "",
@@ -28,12 +35,14 @@ data class AddEditEntryUiState(
   val amountInput: String = "",
   val amountError: UiText? = null,
   val selectedAction: RecordMoneyAction = RecordMoneyAction.PUT_MONEY_IN,
+  val payDueMode: Boolean = false,
   val canDistributeProfit: Boolean = false,
   val selectedCustody: CustodyType = CustodyType.VAULT,
   val selectedRepayMode: LedgerEntryType = LedgerEntryType.ADVANCE_REPAYMENT,
   val openCapitalCall: CapitalCall? = null,
   val openRoundIndex: Int = 1,
   val openRoundMyRemainingDue: BigDecimal? = null,
+  val availableOpenRounds: List<OpenRoundOption> = emptyList(),
   val linkOpenCapitalCall: Boolean = true,
   val currentUserId: String = "",
   val partnerOptions: List<MemberSummary> = emptyList(),
@@ -63,6 +72,7 @@ sealed interface AddEditEntryAction {
   data class SelectCustody(val custody: CustodyType) : AddEditEntryAction
   data class SelectRepayMode(val entryType: LedgerEntryType) : AddEditEntryAction
   data class ToggleLinkCapitalCall(val link: Boolean) : AddEditEntryAction
+  data class SelectRound(val callId: String) : AddEditEntryAction
   data class SelectTargetPartner(val userId: String) : AddEditEntryAction
   data class SelectDate(val date: LocalDate) : AddEditEntryAction
   data class UpdateDescription(val value: String) : AddEditEntryAction

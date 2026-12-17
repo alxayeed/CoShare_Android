@@ -11,6 +11,8 @@ data class EntryDetailUiState(
   val isLoading: Boolean = true,
   val isRefreshing: Boolean = false,
   val detail: LedgerEntryDetail? = null,
+  val linkedRoundIndex: Int? = null,
+  val linkedRoundTitle: String? = null,
   val canEditOrReverse: Boolean = false,
   val signedPhotoUrl: String? = null,
   val isLoadingPhoto: Boolean = false,

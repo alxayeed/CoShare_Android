@@ -325,8 +325,10 @@
     <string name="round_details_paid_so_far">paid %1$s so far</string>
     <string name="round_details_extra">%1$s extra, counts toward the next round</string>
     <string name="round_details_got_back">Got extra back from a partner</string>
+    <string name="round_details_view_entries">View round entries in Feed</string>
     <string name="summary_you_paid">You paid ✓</string>
     <string name="summary_round_total_format">To collect %1$s · collected %2$s</string>
+    <string name="summary_round_spent_format">Spent against round: %1$s</string>
     <string name="summary_pay_due">Pay Due</string>
     <string name="summary_round_each_paid_format">%1$s each · %2$d of %3$d paid</string>
     <string name="summary_partners_paid_format">%1$d of %2$d partners paid</string>
@@ -417,6 +419,8 @@
     <string name="feed_tag_settlement">Settlement</string>
     <string name="feed_tag_profit">Profit</string>
     <string name="feed_tag_voided">Cancelled</string>
+    <string name="feed_filter_round_chip">Round #%1$d ✕</string>
+    <string name="feed_round_tag">Round #%1$d</string>
 
     <!-- Entry Detail (Screen 6b) -->
     <string name="entry_detail_meaning_label">What happened</string>
@@ -449,6 +453,8 @@
     <string name="entry_detail_reversed_banner">This entry was cancelled</string>
     <string name="entry_detail_voided_success">Entry cancelled.</string>
     <string name="entry_detail_void_reason_error">Please enter a reason for cancelling this entry.</string>
+    <string name="entry_detail_round_label">Collection Round</string>
+    <string name="entry_detail_round_value">Round #%1$d · %2$s</string>
     <string name="entry_detail_not_found_title">Entry unavailable</string>
     <string name="entry_detail_not_found_desc">Pull down to refresh or go back to the list.</string>
     <!-- Record Money / Add & Edit Entry (Screen 7) -->
@@ -491,7 +497,13 @@
     <string name="add_entry_repay_capital_title">Count as My Capital</string>
     <string name="add_entry_repay_capital_sub">Count it as my share in the project</string>
     <string name="add_entry_round_count_title">Count toward %1$s?</string>
+    <string name="add_entry_round_spend_title">Spend against %1$s?</string>
+    <string name="add_entry_round_spend_sub">%1$s · Running collection round</string>
     <string name="add_entry_round_due_sub">Due: %1$s</string>
+    <string name="add_entry_round_pick_title">Which collection round?</string>
+    <string name="add_entry_round_tap_to_change">Tap to switch round</string>
+    <string name="add_entry_pay_due_previous_hint">This is an earlier round, so \"Paid for Project (My Own Pocket)\" is selected—it counts as already spent and settles your due without inflating Project Cash. Switch to \"Put Money In\" if you are adding cash to the pool now.</string>
+    <string name="add_entry_pay_due_pocket_notice">Only \"My Own Pocket\" settles your collection round due. \"Project Cash\" and \"Cash I Hold\" spend shared money without crediting your due.</string>
     <string name="add_entry_yes_check">Yes ✓</string>
     <string name="add_entry_no_skip">Skip</string>
     <string name="add_entry_settlement_preview_title">How the totals change</string>

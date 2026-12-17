@@ -7,6 +7,7 @@ import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.error.toUiText
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
+import com.raindropstudio.coshare.domain.model.CapitalCall
 import com.raindropstudio.coshare.domain.model.LedgerEntryDetail
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
 import com.raindropstudio.coshare.domain.repository.AuthRepository
@@ -109,10 +110,12 @@ class EntryDetailViewModel @AssistedInject constructor(
       combine(
         projectRepository.observeProjectDetails(projectId),
         preferencesRepository.preferences,
-      ) { details, prefs ->
-        details to prefs.defaultCurrency
-      }.collect { (details, preferredCurrency) ->
+        ledgerRepository.observeCapitalCalls(projectId),
+      ) { details, prefs, calls ->
+        Triple(details, prefs.defaultCurrency, calls)
+      }.collect { (details, preferredCurrency, calls) ->
         _uiState.update { state ->
+          val (roundIndex, roundTitle) = resolveRoundLabel(state.detail?.entry?.capitalCallId, calls)
           if (details != null) {
             val currentUserId = details.myUserId.takeIf { it.isNotBlank() }
               ?: (authRepository.authState.value as? AuthState.Authenticated)?.user?.id.orEmpty()
@@ -125,10 +128,16 @@ class EntryDetailViewModel @AssistedInject constructor(
             state.copy(
               colorHex = details.colorHex,
               currency = preferredCurrency,
+              linkedRoundIndex = roundIndex,
+              linkedRoundTitle = roundTitle,
               canEditOrReverse = canEdit,
             )
           } else {
-            state.copy(currency = preferredCurrency)
+            state.copy(
+              currency = preferredCurrency,
+              linkedRoundIndex = roundIndex,
+              linkedRoundTitle = roundTitle,
+            )
           }
         }
       }
@@ -161,11 +170,16 @@ class EntryDetailViewModel @AssistedInject constructor(
           val permissions = details?.myPermissions.orEmpty()
           val isOrganizer = details?.isMyRoleOrganizer ?: false
 
+          val calls = ledgerRepository.observeCapitalCalls(projectId).firstOrNull().orEmpty()
+          val (roundIndex, roundTitle) = resolveRoundLabel(detail.entry.capitalCallId, calls)
+
           _uiState.update {
             it.copy(
               isLoading = false,
               isRefreshing = false,
               detail = detail,
+              linkedRoundIndex = roundIndex,
+              linkedRoundTitle = roundTitle,
               colorHex = details?.colorHex ?: it.colorHex,
               currency = preferredCurrency,
               canEditOrReverse = computeCanEditOrReverse(detail, permissions, isOrganizer, currentUserId),
@@ -226,6 +240,17 @@ class EntryDetailViewModel @AssistedInject constructor(
         }
       }
     }
+  }
+
+  private fun resolveRoundLabel(
+    capitalCallId: String?,
+    calls: List<CapitalCall>,
+  ): Pair<Int?, String?> {
+    if (capitalCallId.isNullOrBlank() || calls.isEmpty()) return null to null
+    val ordered = calls.sortedWith(compareBy({ it.createdAt }, { it.id }))
+    val index = ordered.indexOfFirst { it.id == capitalCallId }
+    if (index < 0) return null to null
+    return (index + 1) to ordered[index].title
   }
 
   private fun computeCanEditOrReverse(

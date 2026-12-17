@@ -66,6 +66,8 @@ fun ProjectDashboardRoute(
               projectId = event.projectId,
               initialEntryType = event.initialType,
               initialAmount = event.initialAmount,
+              initialRoundId = event.initialRoundId,
+              payDueMode = event.payDueMode,
             ),
           )
         }

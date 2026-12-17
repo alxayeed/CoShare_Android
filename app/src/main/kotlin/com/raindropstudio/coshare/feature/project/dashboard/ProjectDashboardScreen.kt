@@ -276,11 +276,21 @@ fun ProjectDashboardScreen(
           isClosing = uiState.closingRoundId == id,
           onPayDue = {
             onAction(ProjectDashboardAction.DismissRoundDetails)
-            onAction(ProjectDashboardAction.OpenAddEntry("deposit", payDueAmountOrNull(display)))
+            onAction(
+              ProjectDashboardAction.OpenAddEntry(
+                initialType = if (display.isPreviousRound) "expense" else "deposit",
+                initialAmount = payDueAmountOrNull(display),
+                initialRoundId = display.call.id,
+                payDueMode = true,
+              ),
+            )
           },
           onSettleWithPartner = {
             onAction(ProjectDashboardAction.DismissRoundDetails)
             onAction(ProjectDashboardAction.OpenAddEntry("settlement"))
+          },
+          onViewEntries = {
+            onAction(ProjectDashboardAction.FilterFeedByRound(display.call.id))
           },
           onCloseRound = {
             onAction(ProjectDashboardAction.CloseRound(id))
@@ -530,10 +540,19 @@ VaultHeroCard(
       ) {
         items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
           Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_ROUND)) {
-CollectionRoundCard(
+          CollectionRoundCard(
             display = callDisplay,
             currency = uiState.currency,
-            onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit", payDueAmountOrNull(callDisplay))) },
+            onPayDue = {
+              onAction(
+                ProjectDashboardAction.OpenAddEntry(
+                  initialType = if (callDisplay.isPreviousRound) "expense" else "deposit",
+                  initialAmount = payDueAmountOrNull(callDisplay),
+                  initialRoundId = callDisplay.call.id,
+                  payDueMode = true,
+                ),
+              )
+            },
             onOpenDetails = { onAction(ProjectDashboardAction.OpenRoundDetails(callDisplay.call.id)) },
           )
 }
@@ -605,10 +624,19 @@ VaultHeroCard(
 
       items(uiState.openCapitalCalls, key = { "call_${it.call.id}" }) { callDisplay ->
         Box(modifier = Modifier.tourTarget(TourTarget.SUMMARY_ROUND)) {
-CollectionRoundCard(
+          CollectionRoundCard(
             display = callDisplay,
             currency = uiState.currency,
-            onPayDue = { onAction(ProjectDashboardAction.OpenAddEntry("deposit", payDueAmountOrNull(callDisplay))) },
+            onPayDue = {
+              onAction(
+                ProjectDashboardAction.OpenAddEntry(
+                  initialType = if (callDisplay.isPreviousRound) "expense" else "deposit",
+                  initialAmount = payDueAmountOrNull(callDisplay),
+                  initialRoundId = callDisplay.call.id,
+                  payDueMode = true,
+                ),
+              )
+            },
             onOpenDetails = { onAction(ProjectDashboardAction.OpenRoundDetails(callDisplay.call.id)) },
           )
 }
@@ -1132,6 +1160,17 @@ private fun CollectionRoundCard(
         color = colors.textPrimary,
       )
 
+      if (display.spentAgainstRound > BigDecimal.ZERO) {
+        Text(
+          text = stringResource(
+            R.string.summary_round_spent_format,
+            MoneyFormatter.format(display.spentAgainstRound, currency),
+          ),
+          style = MaterialTheme.typography.bodyMedium.tabular(),
+          color = colors.textMuted,
+        )
+      }
+
       Text(
         text = stringResource(R.string.summary_round_tap_details),
         style = MaterialTheme.typography.labelSmall,
@@ -1151,6 +1190,7 @@ private fun RoundDetailsSheet(
   isClosing: Boolean,
   onPayDue: () -> Unit,
   onSettleWithPartner: () -> Unit,
+  onViewEntries: () -> Unit,
   onCloseRound: () -> Unit,
   onEditRound: () -> Unit,
   onDeleteRound: () -> Unit,
@@ -1212,6 +1252,17 @@ private fun RoundDetailsSheet(
           style = MaterialTheme.typography.bodyMedium.tabular(),
           color = colors.textMuted,
         )
+        if (display.spentAgainstRound > BigDecimal.ZERO) {
+          Text(
+            text = stringResource(
+              R.string.summary_round_spent_format,
+              MoneyFormatter.format(display.spentAgainstRound, currency),
+            ),
+            style = MaterialTheme.typography.bodyMedium.tabular(),
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textPrimary,
+          )
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
           call.members.forEach { member ->
@@ -1289,6 +1340,14 @@ private fun RoundDetailsSheet(
               fontWeight = FontWeight.SemiBold,
             )
           }
+        }
+        CoShareOutlinedButton(onClick = onViewEntries, modifier = Modifier.fillMaxWidth()) {
+          Text(
+            text = stringResource(R.string.round_details_view_entries),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.project.primaryText,
+          )
         }
         if (canManage) {
           CoShareOutlinedButton(
@@ -1535,6 +1594,31 @@ private fun LedgerFeedTab(
         }
           }
 
+          uiState.feedFilter.capitalCallId?.let { activeRoundId ->
+            val roundNumber = uiState.roundNumbersById[activeRoundId] ?: 1
+            item(key = "active_round_filter_chip") {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+              ) {
+                Surface(
+                  onClick = { onAction(ProjectDashboardAction.FilterFeedByRound(null)) },
+                  shape = RoundedCornerShape(50),
+                  color = colors.project.primarySoft,
+                  border = BorderStroke(1.dp, colors.project.primaryBorder),
+                ) {
+                  Text(
+                    text = stringResource(R.string.feed_filter_round_chip, roundNumber),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.project.primaryText,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                  )
+                }
+              }
+            }
+          }
+
           if (uiState.isFeedOfflineFallback) {
             item(key = "offline_notice") {
               Text(
@@ -1581,6 +1665,7 @@ FeedSubtotalRow(
               MemoRegisterCard(
                 entries = uiState.feedEntries,
                 currency = uiState.currency,
+                roundNumbersById = uiState.roundNumbersById,
                 onEntryClick = { onAction(ProjectDashboardAction.OpenEntryDetail(it)) },
               )
             }
@@ -1589,6 +1674,7 @@ FeedSubtotalRow(
               FeedEntryDetailCard(
                 entry = entry,
                 currency = uiState.currency,
+                roundNumber = entry.capitalCallId?.let { uiState.roundNumbersById[it] },
                 onClick = { onAction(ProjectDashboardAction.OpenEntryDetail(entry.id)) },
               )
             }
@@ -1797,6 +1883,7 @@ private fun FeedTotalColumn(
 private fun MemoRegisterCard(
   entries: List<LedgerEntry>,
   currency: String,
+  roundNumbersById: Map<String, Int>,
   onEntryClick: (String) -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -1823,6 +1910,7 @@ private fun MemoRegisterCard(
     entries.forEachIndexed { index, entry ->
       val struck = entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL
       val presentation = entryDisplayMeta(entry)
+      val roundNumber = entry.capitalCallId?.let { roundNumbersById[it] }
       Row(
         modifier = Modifier
           .fillMaxWidth()
@@ -1866,8 +1954,17 @@ private fun MemoRegisterCard(
               )
             }
           }
+          val memoSub = buildString {
+            append(entry.occurredOn.format(ENTRY_DATE_FORMATTER))
+            append(" · ")
+            append(entry.createdByName)
+            if (roundNumber != null) {
+              append(" · ")
+              append(stringResource(R.string.feed_round_tag, roundNumber))
+            }
+          }
           Text(
-            text = "${entry.occurredOn.format(ENTRY_DATE_FORMATTER)} · ${entry.createdByName}",
+            text = memoSub,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textMuted,
             maxLines = 1,
@@ -1906,6 +2003,7 @@ private fun MemoRegisterCard(
 private fun FeedEntryDetailCard(
   entry: LedgerEntry,
   currency: String,
+  roundNumber: Int?,
   onClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -1915,6 +2013,10 @@ private fun FeedEntryDetailCard(
     append(entry.occurredOn.format(ENTRY_DATE_FORMATTER))
     append(" · ")
     append(entry.createdByName)
+    if (roundNumber != null) {
+      append(" · ")
+      append(stringResource(R.string.feed_round_tag, roundNumber))
+    }
     if (!entry.photoKey.isNullOrBlank()) append(stringResource(R.string.feed_card_receipt_tag))
   }
   CoShareCard(
