@@ -1,5 +1,8 @@
 package com.raindropstudio.coshare.core.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +48,9 @@ fun AppNavigation(
         NavDisplay(
           backStack = navigator.backStack,
           onBack = { navigator.goBack() },
+          transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+          popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+          predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
           entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
