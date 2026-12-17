@@ -555,6 +555,16 @@
     <string name="chat_action_info_title">Message Info</string>
     <string name="chat_action_info_sub">Delivery &amp; partner read timestamps</string>
     <string name="chat_add_reaction_cd">React or more actions</string>
+    <string name="chat_search_placeholder">Search msg, doc, photo, link…</string>
+    <string name="chat_search_clear_cd">Clear search</string>
+    <string name="chat_search_try_label">Try:</string>
+    <string name="chat_search_jump_pill">Jump</string>
+    <string name="chat_jump_in_chat">In Chat</string>
+    <string name="chat_jump_show_in_chat">Show in Chat</string>
+    <string name="chat_search_kind_doc">Doc</string>
+    <string name="chat_search_kind_image">Image</string>
+    <string name="chat_search_kind_link">Link</string>
+    <string name="chat_search_kind_text">Text</string>
     <string name="app_version_label">Version %1$s+%2$d</string>
     <string name="chat_photo_failed">Couldn\'t load this photo. Tap to try again.</string>
     <string name="chat_photo_cd">Photo in chat</string>

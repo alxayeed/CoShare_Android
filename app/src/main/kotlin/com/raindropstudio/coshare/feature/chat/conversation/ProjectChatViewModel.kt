@@ -96,6 +96,8 @@ class ProjectChatViewModel @AssistedInject constructor(
   private var lastTypingSentAtMs: Long = 0L
   private var typingStopJob: Job? = null
   private val remoteTypers = mutableMapOf<String, Pair<String, Job>>()
+  /** When each photo link was last requested. Links expire after 5 minutes, so old ones are renewed. */
+  private val requestedPhotoKeys = mutableMapOf<String, Long>()
 
   init {
     observeStreams()
@@ -184,18 +186,28 @@ class ProjectChatViewModel @AssistedInject constructor(
       is ProjectChatAction.ToggleSearch -> {
         _uiState.update {
           if (action.open) {
-            it.copy(isSearchOpen = true)
+            it.copy(
+              isSearchOpen = true,
+              isSearchDropdownOpen = it.searchQuery.isNotBlank() && it.searchMatches.isNotEmpty(),
+            )
           } else {
             it.copy(
               isSearchOpen = false,
               searchQuery = "",
               searchMatchIds = emptyList(),
+              searchMatches = emptyList(),
               activeSearchMatchIndex = 0,
+              isSearchDropdownOpen = false,
+              searchJumpTargetId = null,
             )
           }
         }
       }
       is ProjectChatAction.UpdateSearchQuery -> updateSearchQuery(action.query)
+      is ProjectChatAction.SelectSearchMatch -> selectSearchMatch(action.index)
+      ProjectChatAction.DismissSearchDropdown -> {
+        _uiState.update { it.copy(isSearchDropdownOpen = false) }
+      }
       ProjectChatAction.NextSearchMatch -> stepSearchMatch(delta = 1)
       ProjectChatAction.PrevSearchMatch -> stepSearchMatch(delta = -1)
       is ProjectChatAction.OpenMediaHub -> {
@@ -304,7 +316,8 @@ class ProjectChatViewModel @AssistedInject constructor(
           .flatMap { msg ->
             msg.allImages.mapIndexed { idx, img ->
               ChatMediaHubItemUi(
-                messageId = "${msg.id}:img:$idx",
+                messageId = msg.id,
+                itemKey = "${msg.id}:img:$idx",
                 senderName = shortName(msg.senderName),
                 timeLabel = msg.createdAt.atZone(zone).format(DAY_MONTH_FORMATTER),
                 photoKey = img.key.takeIf { it.isNotBlank() },
@@ -318,7 +331,8 @@ class ProjectChatViewModel @AssistedInject constructor(
           .flatMap { msg ->
             msg.allFiles.mapIndexed { idx, att ->
               ChatMediaHubItemUi(
-                messageId = "${msg.id}:doc:$idx",
+                messageId = msg.id,
+                itemKey = "${msg.id}:doc:$idx",
                 senderName = shortName(msg.senderName),
                 timeLabel = msg.createdAt.atZone(zone).format(DAY_MONTH_FORMATTER),
                 fileAttachment = ChatFileAttachmentUi(
@@ -335,9 +349,10 @@ class ProjectChatViewModel @AssistedInject constructor(
         val hubLinks = snap.messages
           .asReversed()
           .flatMap { msg ->
-            ChatLinks.extractSpans(msg.content).map { span ->
+            ChatLinks.extractSpans(msg.content).mapIndexed { idx, span ->
               ChatMediaHubItemUi(
                 messageId = msg.id,
+                itemKey = "${msg.id}:link:$idx",
                 senderName = shortName(msg.senderName),
                 timeLabel = msg.createdAt.atZone(zone).format(DAY_MONTH_FORMATTER),
                 linkUrl = span.url,
@@ -392,7 +407,8 @@ class ProjectChatViewModel @AssistedInject constructor(
             .map { it.fullName }
             .distinct()
             .toList()
-          val refreshedSearchIds = computeSearchMatches(snap.messages, state.searchQuery)
+          val refreshedMatches = computeSearchMatches(snap.messages, state.searchQuery)
+          val refreshedSearchIds = refreshedMatches.map { it.messageId }
 
           state.copy(
             projectName = snap.details?.name ?: state.projectName,
@@ -409,11 +425,13 @@ class ProjectChatViewModel @AssistedInject constructor(
             mediaHubLinks = hubLinks,
             mediaHubStarred = hubStarred,
             searchMatchIds = refreshedSearchIds,
+            searchMatches = refreshedMatches,
             activeSearchMatchIndex = if (refreshedSearchIds.isEmpty()) {
               0
             } else {
               state.activeSearchMatchIndex.coerceIn(0, refreshedSearchIds.lastIndex)
             },
+            isSearchDropdownOpen = refreshedMatches.isNotEmpty() && state.isSearchDropdownOpen,
             recentEntries = recentUiEntries,
             selectedAttachment = initialMatch ?: state.selectedAttachment,
             canSend = canSend,
@@ -425,9 +443,6 @@ class ProjectChatViewModel @AssistedInject constructor(
       }
     }
   }
-
-  /** When each photo link was last requested. Links expire after 5 minutes, so old ones are renewed. */
-  private val requestedPhotoKeys = mutableMapOf<String, Long>()
 
   private fun resolvePhotoUrls(messages: List<ChatMessage>) {
     messages
@@ -870,11 +885,28 @@ class ProjectChatViewModel @AssistedInject constructor(
 
   private fun updateSearchQuery(query: String) {
     val matches = computeSearchMatches(latestMessages, query)
+    val matchIds = matches.map { it.messageId }
     _uiState.update {
       it.copy(
         searchQuery = query,
-        searchMatchIds = matches,
+        searchMatchIds = matchIds,
+        searchMatches = matches,
         activeSearchMatchIndex = if (matches.isEmpty()) 0 else matches.lastIndex,
+        isSearchDropdownOpen = query.isNotBlank() && matches.isNotEmpty(),
+      )
+    }
+  }
+
+  private fun selectSearchMatch(index: Int) {
+    _uiState.update { state ->
+      val matches = state.searchMatches
+      if (matches.isEmpty()) return@update state
+      val safeIndex = index.coerceIn(0, matches.lastIndex)
+      state.copy(
+        activeSearchMatchIndex = safeIndex,
+        isSearchDropdownOpen = false,
+        searchJumpTargetId = matches[safeIndex].messageId,
+        searchJumpNonce = state.searchJumpNonce + 1,
       )
     }
   }
@@ -884,22 +916,68 @@ class ProjectChatViewModel @AssistedInject constructor(
       val size = state.searchMatchIds.size
       if (size == 0) return@update state
       val next = (state.activeSearchMatchIndex + delta).mod(size)
-      state.copy(activeSearchMatchIndex = next)
+      state.copy(
+        activeSearchMatchIndex = next,
+        isSearchDropdownOpen = false,
+        searchJumpTargetId = state.searchMatchIds[next],
+        searchJumpNonce = state.searchJumpNonce + 1,
+      )
     }
   }
 
-  private fun computeSearchMatches(messages: List<ChatMessage>, query: String): List<String> {
+  private fun computeSearchMatches(
+    messages: List<ChatMessage>,
+    query: String,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+  ): List<ChatSearchMatchUi> {
     val q = query.trim()
     if (q.isEmpty()) return emptyList()
-    return messages
-      .filter { msg ->
-        msg.messageType != ChatMessageType.LEDGER_EVENT && (
-          msg.content.contains(q, ignoreCase = true) ||
-            (msg.attachment?.name?.contains(q, ignoreCase = true) == true) ||
-            msg.senderName.contains(q, ignoreCase = true)
-          )
+    return messages.mapNotNull { msg ->
+      if (msg.messageType == ChatMessageType.LEDGER_EVENT) return@mapNotNull null
+
+      val matchedDoc = msg.allFiles.firstOrNull { file ->
+        file.name.contains(q, ignoreCase = true)
       }
-      .map { it.id }
+      val linkSpans = ChatLinks.extractSpans(msg.content)
+      val matchedLink = linkSpans.firstOrNull { span ->
+        span.url.contains(q, ignoreCase = true) || span.displayHost.contains(q, ignoreCase = true)
+      } ?: linkSpans.firstOrNull().takeIf { "link".contains(q, ignoreCase = true) }
+
+      val hasImageMatch = msg.allImages.isNotEmpty() && (
+        "photo".contains(q, ignoreCase = true) ||
+          "image".contains(q, ignoreCase = true) ||
+          msg.allImages.any { img ->
+            img.name.contains(q, ignoreCase = true) ||
+              img.key.contains(q, ignoreCase = true) ||
+              (img.localPath?.contains(q, ignoreCase = true) == true)
+          }
+        )
+      val hasTextMatch = msg.content.contains(q, ignoreCase = true) ||
+        msg.senderName.contains(q, ignoreCase = true) ||
+        (msg.referencedEntry?.description?.contains(q, ignoreCase = true) == true)
+
+      if (matchedDoc == null && matchedLink == null && !hasImageMatch && !hasTextMatch) {
+        return@mapNotNull null
+      }
+
+      val (kind, title) = when {
+        matchedDoc != null -> ChatSearchMatchKind.DOC to matchedDoc.name
+        matchedLink != null -> ChatSearchMatchKind.LINK to matchedLink.displayHost.ifBlank { matchedLink.url }
+        hasImageMatch -> ChatSearchMatchKind.IMAGE to (
+          msg.content.takeIf { it.isNotBlank() }?.replace('\n', ' ')?.trim()
+            ?: if (msg.allImages.size > 1) "Photos (${msg.allImages.size})" else "Photo"
+          )
+        else -> ChatSearchMatchKind.TEXT to messageSnippet(msg)
+      }
+
+      ChatSearchMatchUi(
+        messageId = msg.id,
+        kind = kind,
+        title = title,
+        senderShortName = shortName(msg.senderName),
+        timeLabel = msg.createdAt.atZone(zoneId).format(TIME_FORMATTER),
+      )
+    }
   }
 
   private fun messageSnippet(msg: ChatMessage): String = when {

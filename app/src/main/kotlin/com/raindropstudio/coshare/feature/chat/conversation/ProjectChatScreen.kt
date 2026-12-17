@@ -1,9 +1,13 @@
 package com.raindropstudio.coshare.feature.chat.conversation
 
 import android.util.Log
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +41,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.res.pluralStringResource
@@ -144,24 +150,48 @@ fun ProjectChatScreen(
     val clipboardManager = LocalClipboardManager.current
     val uriHandler = LocalUriHandler.current
     // The photo shown full screen: a local file path or a signed URL (kept as text so it survives rotation).
-    var viewerPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewerPhotoSource by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewerPhotoMessageId by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewerPhotoTitle by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewerPhotoSubtitle by rememberSaveable { mutableStateOf<String?>(null) }
+    val openPhotoViewer: (String, String?, String?, String?) -> Unit = { source, msgId, title, subtitle ->
+      viewerPhotoSource = source
+      viewerPhotoMessageId = msgId
+      viewerPhotoTitle = title
+      viewerPhotoSubtitle = subtitle
+    }
+    val closePhotoViewer: () -> Unit = {
+      viewerPhotoSource = null
+      viewerPhotoMessageId = null
+      viewerPhotoTitle = null
+      viewerPhotoSubtitle = null
+    }
     // The message whose "who received / who saw it" list is open.
     var receiptsMessageId by rememberSaveable { mutableStateOf<String?>(null) }
     // The message whose action sheet (react / reply / bookmark / pin / copy) is open.
     var actionMessageId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val items = uiState.items
+    var jumpedMessageId by remember { mutableStateOf<String?>(null) }
+    var jumpPulseNonce by remember { mutableIntStateOf(0) }
     val jumpToMessage: (String) -> Unit = { targetId ->
       val idx = items.indexOfFirst { it is ChatTimelineItem.MessageItem && it.id == targetId }
       if (idx >= 0) {
+        jumpedMessageId = targetId
+        jumpPulseNonce++
         coroutineScope.launch { listState.animateScrollToItem(idx) }
       }
     }
-    val activeSearchMessageId = uiState.searchMatchIds.getOrNull(uiState.activeSearchMatchIndex)
-    LaunchedEffect(activeSearchMessageId) {
-      if (activeSearchMessageId != null) {
-        val idx = items.indexOfFirst { it is ChatTimelineItem.MessageItem && it.id == activeSearchMessageId }
-        if (idx >= 0) listState.animateScrollToItem(idx)
+    LaunchedEffect(jumpPulseNonce) {
+      if (jumpPulseNonce > 0 && jumpedMessageId != null) {
+        delay(2.seconds)
+        jumpedMessageId = null
+      }
+    }
+    LaunchedEffect(uiState.searchJumpNonce) {
+      val targetId = uiState.searchJumpTargetId
+      if (uiState.searchJumpNonce > 0 && targetId != null) {
+        jumpToMessage(targetId)
       }
     }
     var positioned by rememberSaveable { mutableStateOf(false) }
@@ -272,7 +302,15 @@ fun ProjectChatScreen(
           query = uiState.searchQuery,
           matchCount = uiState.searchMatchIds.size,
           activeIndex = uiState.activeSearchMatchIndex,
+          searchMatches = uiState.searchMatches,
+          isDropdownOpen = uiState.isSearchDropdownOpen,
           onQueryChange = { onAction(ProjectChatAction.UpdateSearchQuery(it)) },
+          onSelectMatch = { index -> onAction(ProjectChatAction.SelectSearchMatch(index)) },
+          onJumpCurrentMatch = {
+            if (uiState.searchMatches.isNotEmpty()) {
+              onAction(ProjectChatAction.SelectSearchMatch(uiState.activeSearchMatchIndex))
+            }
+          },
           onPrev = { onAction(ProjectChatAction.PrevSearchMatch) },
           onNext = { onAction(ProjectChatAction.NextSearchMatch) },
           onClose = { onAction(ProjectChatAction.ToggleSearch(false)) },
@@ -339,9 +377,17 @@ fun ProjectChatScreen(
                         item = item,
                         photoModel = photoModel,
                         photoUrls = uiState.photoUrls,
-                        isHighlighted = item.id == activeSearchMessageId,
+                        isHighlighted = item.id == jumpedMessageId,
+                        jumpPulseNonce = jumpPulseNonce,
                         onPhotoFailed = { key -> onAction(ProjectChatAction.PhotoLoadFailed(key)) },
-                        onPhotoClick = { pathOrUrl -> viewerPhoto = pathOrUrl },
+                        onPhotoClick = { pathOrUrl ->
+                          openPhotoViewer(
+                            pathOrUrl,
+                            item.id,
+                            item.content.takeIf { it.isNotBlank() }?.replace('\n', ' ')?.trim() ?: "Photo",
+                            "${item.senderShortName} · ${item.timeLabel}",
+                          )
+                        },
                         onFileClick = { onAction(ProjectChatAction.OpenFileAttachment(it)) },
                         onReplyClick = jumpToMessage,
                         onReactionClick = { emoji ->
@@ -434,9 +480,9 @@ ChatComposerBar(
       ChatMediaHubSheet(
         uiState = uiState,
         onSelectTab = { onAction(ProjectChatAction.SelectMediaHubTab(it)) },
-        onPhotoClick = { path ->
+        onPhotoClick = { path, msgId, title, subtitle ->
           onAction(ProjectChatAction.OpenMediaHub(show = false))
-          viewerPhoto = path
+          openPhotoViewer(path, msgId, title, subtitle)
         },
         onFileClick = { att -> onAction(ProjectChatAction.OpenFileAttachment(att)) },
         onLinkClick = { url -> runCatching { uriHandler.openUri(url) } },
@@ -455,10 +501,18 @@ ChatComposerBar(
       }
     }
 
-    viewerPhoto?.let { source ->
+    viewerPhotoSource?.let { source ->
       FullscreenChatPhoto(
         model = if (source.startsWith("http")) source else File(source),
-        onDismiss = { viewerPhoto = null },
+        title = viewerPhotoTitle,
+        subtitle = viewerPhotoSubtitle,
+        onShowInChat = viewerPhotoMessageId?.let { msgId ->
+          {
+            closePhotoViewer()
+            jumpToMessage(msgId)
+          }
+        },
+        onDismiss = closePhotoViewer,
       )
     }
 
@@ -558,9 +612,16 @@ private fun ChatPhoto(
   }
 }
 
-/** Full-screen photo: pinch to zoom, drag when zoomed, tap anywhere or the X to close. */
+/** Full-screen photo: pinch to zoom, drag when zoomed, tap anywhere or the X to close, or jump to chat. */
 @Composable
-private fun FullscreenChatPhoto(model: Any, onDismiss: () -> Unit) {
+private fun FullscreenChatPhoto(
+  model: Any,
+  title: String? = null,
+  subtitle: String? = null,
+  onShowInChat: (() -> Unit)? = null,
+  onDismiss: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
   var scale by remember { mutableFloatStateOf(1f) }
   var offset by remember { mutableStateOf(Offset.Zero) }
   val transformState = rememberTransformableState { zoom, pan, _ ->
@@ -595,20 +656,86 @@ private fun FullscreenChatPhoto(model: Any, onDismiss: () -> Unit) {
           )
           .transformable(state = transformState),
       )
-      Icon(
-        painter = painterResource(R.drawable.ic_close_small),
-        contentDescription = stringResource(R.string.chat_photo_close_cd),
-        tint = Color.White,
+      Row(
         modifier = Modifier
-          .align(Alignment.TopEnd)
+          .align(Alignment.TopCenter)
+          .fillMaxWidth()
           .statusBarsPadding()
-          .padding(16.dp)
-          .size(32.dp)
-          .clip(CircleShape)
-          .background(Color.Black.copy(alpha = 0.45f))
-          .clickable(role = Role.Button, onClick = onDismiss)
-          .padding(6.dp),
-      )
+          .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(
+          modifier = Modifier.weight(1f),
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          if (!title.isNullOrBlank()) {
+            Text(
+              text = title,
+              style = MaterialTheme.typography.labelLarge,
+              color = Color.White,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+          if (!subtitle.isNullOrBlank()) {
+            Text(
+              text = subtitle,
+              style = MaterialTheme.typography.labelSmall,
+              color = Color.White.copy(alpha = 0.72f),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Icon(
+          painter = painterResource(R.drawable.ic_close_small),
+          contentDescription = stringResource(R.string.chat_photo_close_cd),
+          tint = Color.White,
+          modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.5f))
+            .clickable(role = Role.Button, onClick = onDismiss)
+            .padding(6.dp),
+        )
+      }
+      if (onShowInChat != null) {
+        Row(
+          modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+          horizontalArrangement = Arrangement.End,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Row(
+            modifier = Modifier
+              .clip(RoundedCornerShape(12.dp))
+              .background(colors.project.buttonGradient)
+              .clickable(role = Role.Button, onClick = onShowInChat)
+              .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.ic_jump_chat),
+              contentDescription = null,
+              tint = Color.White,
+              modifier = Modifier.size(15.dp),
+            )
+            Text(
+              text = stringResource(R.string.chat_jump_show_in_chat),
+              style = MaterialTheme.typography.labelMedium,
+              color = Color.White,
+              fontWeight = FontWeight.SemiBold,
+            )
+          }
+        }
+      }
     }
   }
 }
@@ -699,6 +826,7 @@ private fun BubbleMessageRow(
   photoModel: Any?,
   photoUrls: Map<String, String>,
   isHighlighted: Boolean,
+  jumpPulseNonce: Int = 0,
   onPhotoClick: (String) -> Unit,
   onPhotoFailed: (String) -> Unit,
   onFileClick: (ChatFileAttachmentUi) -> Unit,
@@ -711,6 +839,31 @@ private fun BubbleMessageRow(
   onReceiptsClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val pulseScale = remember { Animatable(1f) }
+  LaunchedEffect(isHighlighted, jumpPulseNonce) {
+    if (isHighlighted) {
+      pulseScale.snapTo(1.015f)
+      pulseScale.animateTo(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+      )
+    } else {
+      pulseScale.snapTo(1f)
+    }
+  }
+  val highlightModifier = if (isHighlighted) {
+    Modifier
+      .graphicsLayer {
+        scaleX = pulseScale.value
+        scaleY = pulseScale.value
+      }
+      .clip(RoundedCornerShape(16.dp))
+      .background(colors.project.primarySoft.copy(alpha = 0.50f))
+      .border(1.5.dp, colors.project.primary, RoundedCornerShape(16.dp))
+      .padding(6.dp)
+  } else {
+    Modifier
+  }
   val hasReceipts = item.isMine &&
     item.deliveryStatus in setOf(ChatDeliveryStatus.SENT, ChatDeliveryStatus.DELIVERED, ChatDeliveryStatus.SEEN)
   val resolvedPhotos = remember(item.photos, item.photoKey, item.localPhotoPath, photoModel, photoUrls) {
@@ -733,16 +886,7 @@ private fun BubbleMessageRow(
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .then(
-          if (isHighlighted) {
-            Modifier
-              .clip(RoundedCornerShape(14.dp))
-              .background(colors.project.primarySoft.copy(alpha = 0.55f))
-              .padding(4.dp)
-          } else {
-            Modifier
-          },
-        ),
+        .then(highlightModifier),
       horizontalAlignment = Alignment.End,
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -875,16 +1019,7 @@ private fun BubbleMessageRow(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .then(
-          if (isHighlighted) {
-            Modifier
-              .clip(RoundedCornerShape(14.dp))
-              .background(colors.project.primarySoft.copy(alpha = 0.55f))
-              .padding(4.dp)
-          } else {
-            Modifier
-          },
-        ),
+        .then(highlightModifier),
       horizontalArrangement = Arrangement.Start,
       verticalAlignment = Alignment.Bottom,
     ) {

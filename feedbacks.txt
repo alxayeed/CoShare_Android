@@ -14,3 +14,4 @@
 - [2026-12-17] (v0.1.0+9) Added global 42-currency ISO-4217 support with a searchable currency picker, Profile Default Currency setting, regional digit grouping, and locked currency indicator when editing projects.
 - [2026-12-17] (v0.1.0+9) Replaced emoji glyphs across Project Chat, Media/Docs/Links/Starred Hub, and attachment picker with monochrome vector icons, and refined the message actions bottom sheet with icon tiles and descriptive subtitles.
 - [2026-12-17] (v0.1.0+9) Upgraded project chat reactions to elevated pill badges docked on bubble edges with 0ms optimistic toggling, automatic error rollback, and a quick-react button.
+- [2026-12-17] (v0.1.0+9) Extended in-chat search across messages, docs, photos, and links with sample suggestion chips and a collapsible jump dropdown, added "In Chat" / "Show in Chat" jump buttons across the Media Hub and fullscreen photo viewer, and added a unified highlight pulse on jumped messages.
