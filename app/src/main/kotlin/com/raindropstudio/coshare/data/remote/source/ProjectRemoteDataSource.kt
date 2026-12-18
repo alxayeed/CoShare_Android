@@ -1,23 +1,27 @@
 package com.raindropstudio.coshare.data.remote.source
 
 import com.raindropstudio.coshare.data.remote.CoShareApiClient
+import com.raindropstudio.coshare.data.remote.dto.AssignMemberRoleRequest
 import com.raindropstudio.coshare.data.remote.dto.AuditLogDto
 import com.raindropstudio.coshare.data.remote.dto.CreateInviteRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateInviteResponseDto
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectResponseDto
+import com.raindropstudio.coshare.data.remote.dto.CreateProjectRoleRequest
 import com.raindropstudio.coshare.data.remote.dto.InvitePreviewDto
 import com.raindropstudio.coshare.data.remote.dto.JoinProjectResponseDto
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadRequest
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadResponseDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectCapitalSummaryDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectDetailsDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectRoleDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectRowDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectsOverviewDto
 import com.raindropstudio.coshare.data.remote.dto.RespondMembershipRequest
 import com.raindropstudio.coshare.data.remote.dto.SignedUrlResponseDto
 import com.raindropstudio.coshare.data.remote.dto.TransferOwnershipRequest
 import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRequest
+import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRoleRequest
 import io.ktor.client.request.parameter
 import io.ktor.http.ContentType
 import io.ktor.http.encodeURLPathPart
@@ -55,6 +59,14 @@ interface ProjectRemoteDataSource {
   suspend fun cancelEmailInvite(projectId: String, emailInviteId: String)
 
   suspend fun transferOwnership(projectId: String, newOwnerUserId: String)
+
+  suspend fun createRole(projectId: String, request: CreateProjectRoleRequest): ProjectRoleDto
+
+  suspend fun updateRole(projectId: String, roleId: String, request: UpdateProjectRoleRequest): ProjectRoleDto
+
+  suspend fun deleteRole(projectId: String, roleId: String, fallbackRoleId: String? = null)
+
+  suspend fun assignMemberRole(projectId: String, memberId: String, roleId: String)
 
   suspend fun archiveProject(projectId: String)
 
@@ -133,6 +145,31 @@ class CoShareProjectRemoteDataSource @Inject constructor(
     apiClient.postUnit(
       "/v1/projects/$projectId/transfer-ownership",
       TransferOwnershipRequest(newOwnerUserId = newOwnerUserId),
+    )
+  }
+
+  override suspend fun createRole(
+    projectId: String,
+    request: CreateProjectRoleRequest,
+  ): ProjectRoleDto =
+    apiClient.post("/v1/projects/$projectId/roles", request)
+
+  override suspend fun updateRole(
+    projectId: String,
+    roleId: String,
+    request: UpdateProjectRoleRequest,
+  ): ProjectRoleDto =
+    apiClient.patch("/v1/projects/$projectId/roles/$roleId", request)
+
+  override suspend fun deleteRole(projectId: String, roleId: String, fallbackRoleId: String?) {
+    val suffix = fallbackRoleId?.let { "?fallback_role_id=${it.encodeURLPathPart()}" }.orEmpty()
+    apiClient.deleteUnit("/v1/projects/$projectId/roles/$roleId$suffix")
+  }
+
+  override suspend fun assignMemberRole(projectId: String, memberId: String, roleId: String) {
+    apiClient.patchUnit(
+      "/v1/projects/$projectId/members/$memberId/role",
+      AssignMemberRoleRequest(roleId = roleId),
     )
   }
 

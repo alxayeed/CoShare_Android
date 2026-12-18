@@ -153,13 +153,16 @@ fun ProjectDashboardScreen(
         )
       },
       bottomBar = {
-        DashboardBottomCta(
-          onClick = { onAction(ProjectDashboardAction.OpenAddEntry()) },
-        )
+        if (uiState.canRecordMoney) {
+          DashboardBottomCta(
+            onClick = { onAction(ProjectDashboardAction.OpenAddEntry()) },
+          )
+        }
       },
       floatingActionButton = {
-        Box {
-        FloatingActionButton(
+        if (uiState.canViewChat) {
+          Box {
+            FloatingActionButton(
           onClick = { onAction(ProjectDashboardAction.OpenChat) },
           shape = CircleShape,
           containerColor = colors.project.primary,
@@ -204,6 +207,7 @@ fun ProjectDashboardScreen(
               .border(2.dp, colors.canvas, CircleShape)
               .padding(horizontal = 6.dp, vertical = 2.dp),
           )
+        }
         }
         }
       },
@@ -279,6 +283,8 @@ fun ProjectDashboardScreen(
           currency = uiState.currency,
           currentUserId = uiState.currentUserId,
           canManage = uiState.canManageCapitalCalls,
+          canCloseRound = uiState.canCloseRound,
+          canDeleteRound = uiState.canDeleteRound,
           isClosing = uiState.closingRoundId == id,
           onPayDue = {
             onAction(ProjectDashboardAction.DismissRoundDetails)
@@ -1253,6 +1259,8 @@ private fun RoundDetailsSheet(
   currency: String,
   currentUserId: String,
   canManage: Boolean,
+  canCloseRound: Boolean = canManage,
+  canDeleteRound: Boolean = canManage,
   isClosing: Boolean,
   onPayDue: () -> Unit,
   onSettleWithPartner: () -> Unit,
@@ -1441,8 +1449,10 @@ private fun RoundDetailsSheet(
 
         val hasDueToPay = !isClosed && me != null && me.toPayNow > BigDecimal.ZERO
         val hasExtraToSettle = !isClosed && me != null && me.extra > BigDecimal.ZERO
-        val showManageActions = canManage && !isClosed
-        val hasOverflowActions = hasDueToPay || hasExtraToSettle || showManageActions
+        val showCloseAction = canCloseRound && !isClosed
+        val showEditAction = canManage && !isClosed
+        val showDeleteAction = canDeleteRound && !isClosed
+        val hasOverflowActions = hasDueToPay || hasExtraToSettle || showCloseAction || showEditAction || showDeleteAction
         var moreMenuExpanded by remember { mutableStateOf(false) }
 
         Row(
@@ -1514,7 +1524,7 @@ private fun RoundDetailsSheet(
                     },
                   )
                 }
-                if (showManageActions) {
+                if (showCloseAction) {
                   DropdownMenuItem(
                     text = {
                       Text(
@@ -1529,6 +1539,8 @@ private fun RoundDetailsSheet(
                       onCloseRound()
                     },
                   )
+                }
+                if (showEditAction) {
                   DropdownMenuItem(
                     text = {
                       Text(
@@ -1542,6 +1554,8 @@ private fun RoundDetailsSheet(
                       onEditRound()
                     },
                   )
+                }
+                if (showDeleteAction) {
                   CoShareDivider()
                   DropdownMenuItem(
                     text = {

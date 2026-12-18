@@ -359,10 +359,17 @@ internal fun sampleProjectDetails(
   isOrganizer: Boolean = true,
   permissions: Set<String> = setOf(
     ProjectPermissionKey.CAPITAL_CALL_MANAGE,
+    ProjectPermissionKey.CAPITAL_CALL_CLOSE,
+    ProjectPermissionKey.CAPITAL_CALL_DELETE,
     ProjectPermissionKey.ENTRY_DISTRIBUTE,
     ProjectPermissionKey.ENTRY_APPROVE_HELD,
     ProjectPermissionKey.ENTRY_REVERSE_OWN,
     ProjectPermissionKey.ENTRY_REVERSE_ANY,
+    ProjectPermissionKey.SUMMARY_VIEW,
+    ProjectPermissionKey.LEDGER_VIEW,
+    ProjectPermissionKey.CHAT_VIEW,
+    ProjectPermissionKey.CHAT_SEND,
+    ProjectPermissionKey.CHAT_MENTION_ALL,
   ),
 ): ProjectDetails = ProjectDetails(
   id = "p-1",

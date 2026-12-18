@@ -440,9 +440,18 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       ?: myRoleName.equals("Organizer", ignoreCase = true)
 
     val permissions = details?.myPermissions.orEmpty()
-    val canManageCalls = isOrganizer || permissions.contains(ProjectPermissionKey.CAPITAL_CALL_MANAGE)
-    val canDistribute = isOrganizer || permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
-    val canApproveHeld = isOrganizer || permissions.contains(ProjectPermissionKey.ENTRY_APPROVE_HELD)
+    val canManageCalls = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_MANAGE)
+    val canCloseRound = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_CLOSE) || canManageCalls
+    val canDeleteRound = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_DELETE) || canManageCalls
+    val canDistribute = permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
+    val canApproveHeld = permissions.contains(ProjectPermissionKey.ENTRY_APPROVE_HELD)
+    val canRecordMoney = details == null ||
+      permissions.contains(ProjectPermissionKey.ENTRY_CREATE_VAULT) ||
+      permissions.contains(ProjectPermissionKey.ENTRY_CREATE_PERSONAL) ||
+      canDistribute
+    val canViewChat = details == null ||
+      permissions.contains(ProjectPermissionKey.CHAT_VIEW) ||
+      permissions.contains(ProjectPermissionKey.CHAT_SEND)
 
     val mySummary = summary?.members?.firstOrNull { it.userId == userId }
     val sharePercentLabel = if (summary != null && summary.totalCapital > BigDecimal.ZERO && mySummary != null) {
@@ -528,9 +537,13 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         memberCount = activeMemberCount,
         roleName = myRoleName,
         isOrganizer = isOrganizer,
+        canRecordMoney = canRecordMoney,
         canManageCapitalCalls = canManageCalls,
+        canCloseRound = canCloseRound,
+        canDeleteRound = canDeleteRound,
         canDistributeProfit = canDistribute,
         canApproveHeld = canApproveHeld,
+        canViewChat = canViewChat,
         currentUserId = userId,
         summary = adjustedSummary,
         mySummary = mySummary,

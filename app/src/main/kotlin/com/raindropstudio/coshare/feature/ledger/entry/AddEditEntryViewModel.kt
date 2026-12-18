@@ -258,8 +258,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
         latestSummary = summary
         val userId = details?.myUserId?.takeIf { it.isNotBlank() } ?: fallbackUserId
         val permissions = details?.myPermissions.orEmpty()
-        val isOrganizer = details?.isMyRoleOrganizer ?: false
-        val canDistribute = isOrganizer || permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
+        val canDistribute = permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
 
         val orderedCalls = calls.sortedWith(compareBy({ it.createdAt }, { it.id }))
         val allOptions = orderedCalls.mapIndexed { idx, call ->

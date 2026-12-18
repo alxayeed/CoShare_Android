@@ -715,6 +715,60 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json(null, 204);
     }
 
+    // Roles & Member Role Assignment
+    match = path.match(/^\/v1\/projects\/([^/]+)\/roles$/);
+    if (method === "POST" && match) {
+      const body = await parseJson<{ name?: string; permission_keys?: string[] }>(req);
+      return json(
+        await callRpc(client, "create_project_role", {
+          p_project_id: match[1],
+          p_name: body.name ?? "",
+          p_permission_keys: body.permission_keys ?? [],
+        }),
+        201,
+      );
+    }
+
+    match = path.match(/^\/v1\/projects\/([^/]+)\/roles\/([^/]+)$/);
+    if (match) {
+      const projectId = match[1];
+      const roleId = match[2];
+      if (method === "PATCH") {
+        const body = await parseJson<{ name?: string | null; permission_keys?: string[] | null }>(req);
+        return json(
+          await callRpc(client, "update_project_role", {
+            p_project_id: projectId,
+            p_role_id: roleId,
+            p_name: body.name ?? null,
+            p_permission_keys: body.permission_keys ?? null,
+          }),
+        );
+      }
+      if (method === "DELETE") {
+        const fallbackRoleId = url.searchParams.get("fallback_role_id") || null;
+        await callRpc(client, "delete_project_role", {
+          p_project_id: projectId,
+          p_role_id: roleId,
+          p_fallback_role_id: fallbackRoleId,
+        });
+        return json(null, 204);
+      }
+    }
+
+    match = path.match(/^\/v1\/projects\/([^/]+)\/members\/([^/]+)\/role$/);
+    if (method === "PATCH" && match) {
+      const body = await parseJson<{ role_id?: string }>(req);
+      if (!body.role_id) {
+        throw new ApiError(400, "validation_error", "role_id is required");
+      }
+      await callRpc(client, "assign_member_role", {
+        p_project_id: match[1],
+        p_member_id: match[2],
+        p_role_id: body.role_id,
+      });
+      return json(null, 204);
+    }
+
     match = path.match(/^\/v1\/projects\/([^/]+)\/email-invites\/([^/]+)$/);
     if (method === "DELETE" && match) {
       await callRpc(client, "cancel_email_invite", {

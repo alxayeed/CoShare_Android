@@ -258,6 +258,9 @@
     <string name="details_awaiting_signup_badge">Awaiting Sign-up</string>
     <string name="details_cancel_invite">Cancel Invite</string>
     <string name="details_make_organizer">Make Organizer</string>
+    <string name="details_change_role">Change Role</string>
+    <string name="details_change_role_title">Change Role for %1$s</string>
+    <string name="details_role_updated">Role updated.</string>
     <string name="details_remove_partner">Remove Partner</string>
     <string name="details_partner_actions_desc">Partner actions</string>
     <string name="details_roles_permissions">Roles &amp; Permissions</string>
@@ -298,9 +301,22 @@
     <string name="roles_title">Roles &amp; Permissions</string>
     <string name="roles_desc_organizer">Organizer manages governance, invites, collection rounds, profit splits, and project theming.</string>
     <string name="roles_desc_partner">Partners can add day-to-day money entries (money in, expenses, sales, settlements) and chat.</string>
+    <string name="roles_desc_viewer">Viewers can inspect balances, transactions, chat, and audit logs without making changes.</string>
     <string name="roles_desc_custom">Permissions assigned to the %1$s role in this venture.</string>
     <string name="roles_badge_allowed">Allowed</string>
     <string name="roles_badge_restricted">Restricted</string>
+    <string name="roles_new_role_cta">+ Role</string>
+    <string name="roles_new_dialog_title">Create Custom Role</string>
+    <string name="roles_new_name_label">Role Name</string>
+    <string name="roles_new_name_placeholder">e.g. Field Staff</string>
+    <string name="roles_create_confirm">Create</string>
+    <string name="roles_delete_cta">Delete Role</string>
+    <string name="roles_delete_title">Delete %1$s?</string>
+    <string name="roles_delete_body">Any partners on this role will be moved to the default Partner role.</string>
+    <string name="roles_locked_notice">System Organizer role is locked and always holds all permissions.</string>
+    <string name="roles_created_success">Role created.</string>
+    <string name="roles_updated_success">Permissions updated.</string>
+    <string name="roles_deleted_success">Role deleted.</string>
 
     <!-- Audit & Activity Log -->
     <string name="audit_title">Audit &amp; Activity Log</string>

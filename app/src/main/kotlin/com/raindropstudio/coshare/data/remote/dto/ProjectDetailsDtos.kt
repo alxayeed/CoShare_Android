@@ -50,6 +50,23 @@ data class ProjectRoleDto(
 )
 
 @Serializable
+data class CreateProjectRoleRequest(
+  val name: String,
+  @SerialName("permission_keys") val permissionKeys: List<String>,
+)
+
+@Serializable
+data class UpdateProjectRoleRequest(
+  val name: String? = null,
+  @SerialName("permission_keys") val permissionKeys: List<String>? = null,
+)
+
+@Serializable
+data class AssignMemberRoleRequest(
+  @SerialName("role_id") val roleId: String,
+)
+
+@Serializable
 data class PermissionInfoDto(
   val key: String,
   val description: String,

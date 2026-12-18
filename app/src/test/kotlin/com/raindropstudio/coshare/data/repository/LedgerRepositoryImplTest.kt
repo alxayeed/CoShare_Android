@@ -20,6 +20,7 @@ import com.raindropstudio.coshare.data.remote.dto.CreateInviteRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateInviteResponseDto
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectResponseDto
+import com.raindropstudio.coshare.data.remote.dto.CreateProjectRoleRequest
 import com.raindropstudio.coshare.data.remote.dto.DecideSubmissionRequest
 import com.raindropstudio.coshare.data.remote.dto.DecideSubmissionResponseDto
 import com.raindropstudio.coshare.data.remote.dto.EditLedgerEntryRequest
@@ -35,6 +36,7 @@ import com.raindropstudio.coshare.data.remote.dto.PostLedgerEntryResponseDto
 import com.raindropstudio.coshare.data.remote.dto.PresignUploadResponseDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectCapitalSummaryDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectDetailsDto
+import com.raindropstudio.coshare.data.remote.dto.ProjectRoleDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectRowDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectSummaryDto
 import com.raindropstudio.coshare.data.remote.dto.ProjectsOverviewDto
@@ -42,6 +44,7 @@ import com.raindropstudio.coshare.data.remote.dto.ReverseLedgerEntryRequest
 import com.raindropstudio.coshare.data.remote.dto.ReverseLedgerEntryResponseDto
 import com.raindropstudio.coshare.data.remote.dto.SignedUrlResponseDto
 import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRequest
+import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRoleRequest
 import com.raindropstudio.coshare.data.remote.source.LedgerRemoteDataSource
 import com.raindropstudio.coshare.data.remote.source.ProjectRemoteDataSource
 import com.raindropstudio.coshare.domain.model.AppResult
@@ -428,5 +431,11 @@ class LedgerRepositoryImplTest {
     override suspend fun uploadToSignedUrl(signedUrl: String, bytes: ByteArray, contentType: ContentType) = Unit
     override suspend fun getSignedPhotoUrl(projectId: String, photoKey: String): SignedUrlResponseDto =
       SignedUrlResponseDto("http://localhost/photo")
+    override suspend fun createRole(projectId: String, request: CreateProjectRoleRequest): ProjectRoleDto =
+      ProjectRoleDto("r-new", request.name, false, request.permissionKeys)
+    override suspend fun updateRole(projectId: String, roleId: String, request: UpdateProjectRoleRequest): ProjectRoleDto =
+      ProjectRoleDto(roleId, request.name ?: "Custom", false, request.permissionKeys ?: emptyList())
+    override suspend fun deleteRole(projectId: String, roleId: String, fallbackRoleId: String?) = Unit
+    override suspend fun assignMemberRole(projectId: String, memberId: String, roleId: String) = Unit
   }
 }

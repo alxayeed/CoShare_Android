@@ -25,10 +25,12 @@ data class ProjectDetailsUiState(
   val canCancelEmailInvites: Boolean = false,
   val canApproveRequests: Boolean = false,
   val canViewAuditLog: Boolean = false,
+  val canManageRoles: Boolean = false,
   val canArchiveProject: Boolean = false,
   val canLeaveProject: Boolean = false,
   val removableMemberIds: Set<String> = emptySet(),
   val transferEligibleUserIds: Set<String> = emptySet(),
+  val roleChangeEligibleMemberIds: Set<String> = emptySet(),
   val showInviteEmailBox: Boolean = false,
   val inviteEmail: String = "",
   val inviteEmailError: UiText? = null,
@@ -47,6 +49,7 @@ sealed interface ProjectDetailsDialog {
   data class RemoveMember(val member: ProjectMember) : ProjectDetailsDialog
   data class CancelEmailInvite(val invite: PendingEmailInvite) : ProjectDetailsDialog
   data class TransferOwnership(val member: ProjectMember) : ProjectDetailsDialog
+  data class ChangeMemberRole(val member: ProjectMember, val selectedRoleId: String) : ProjectDetailsDialog
   data class ClaimUnclaimedSeat(
     val target: SeatClaimTarget,
     val seats: List<UnclaimedPlaceholderSeat>,
@@ -70,6 +73,8 @@ sealed interface ProjectDetailsAction {
   data class RequestRemoveMember(val member: ProjectMember) : ProjectDetailsAction
   data class RequestCancelEmailInvite(val invite: PendingEmailInvite) : ProjectDetailsAction
   data class RequestTransferOwnership(val member: ProjectMember) : ProjectDetailsAction
+  data class RequestChangeMemberRole(val member: ProjectMember) : ProjectDetailsAction
+  data class SelectMemberRole(val roleId: String) : ProjectDetailsAction
   data object RequestArchiveProject : ProjectDetailsAction
   data object RequestLeaveProject : ProjectDetailsAction
   data class SelectClaimSeat(val seatId: String?) : ProjectDetailsAction

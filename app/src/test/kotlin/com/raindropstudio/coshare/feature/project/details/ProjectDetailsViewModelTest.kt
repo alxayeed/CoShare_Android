@@ -224,8 +224,11 @@ class ProjectDetailsViewModelTest {
       ProjectPermissionKey.PROJECT_UPDATE,
       ProjectPermissionKey.PROJECT_ARCHIVE,
       ProjectPermissionKey.MEMBER_INVITE,
+      ProjectPermissionKey.INVITE_CANCEL,
       ProjectPermissionKey.MEMBER_APPROVE,
       ProjectPermissionKey.MEMBER_REMOVE,
+      ProjectPermissionKey.ROLE_MANAGE,
+      ProjectPermissionKey.PROJECT_TRANSFER_OWNERSHIP,
       ProjectPermissionKey.AUDIT_VIEW,
     )
     val partnerPerms = setOf(ProjectPermissionKey.AUDIT_VIEW)

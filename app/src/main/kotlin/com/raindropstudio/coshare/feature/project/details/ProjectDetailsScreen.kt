@@ -219,11 +219,13 @@ InvitePartnersCard(
                   canCancelEmailInvites = uiState.canCancelEmailInvites,
                   removableMemberIds = uiState.removableMemberIds,
                   transferEligibleUserIds = uiState.transferEligibleUserIds,
+                  roleChangeEligibleMemberIds = uiState.roleChangeEligibleMemberIds,
                   onAction = onAction,
                 )
 
                 GovernanceCard(
                   canViewAuditLog = uiState.canViewAuditLog,
+                  canManageRoles = uiState.canManageRoles,
                   canArchiveProject = uiState.canArchiveProject,
                   canLeaveProject = uiState.canLeaveProject,
                   onAction = onAction,
@@ -237,21 +239,33 @@ InvitePartnersCard(
 
     val confirmDialog = uiState.pendingConfirmDialog
     if (confirmDialog != null && details != null) {
-      if (confirmDialog is ProjectDetailsDialog.ClaimUnclaimedSeat) {
-        ClaimUnclaimedSeatDialog(
-          dialog = confirmDialog,
-          currency = details.currency,
-          onSelectSeat = { seatId -> onAction(ProjectDetailsAction.SelectClaimSeat(seatId)) },
-          onDismiss = { onAction(ProjectDetailsAction.DismissDialog) },
-          onConfirm = { onAction(ProjectDetailsAction.ConfirmDialog) },
-        )
-      } else {
-        ProjectDetailsConfirmDialog(
-          dialog = confirmDialog,
-          projectName = details.name,
-          onDismiss = { onAction(ProjectDetailsAction.DismissDialog) },
-          onConfirm = { onAction(ProjectDetailsAction.ConfirmDialog) },
-        )
+      when (confirmDialog) {
+        is ProjectDetailsDialog.ClaimUnclaimedSeat -> {
+          ClaimUnclaimedSeatDialog(
+            dialog = confirmDialog,
+            currency = details.currency,
+            onSelectSeat = { seatId -> onAction(ProjectDetailsAction.SelectClaimSeat(seatId)) },
+            onDismiss = { onAction(ProjectDetailsAction.DismissDialog) },
+            onConfirm = { onAction(ProjectDetailsAction.ConfirmDialog) },
+          )
+        }
+        is ProjectDetailsDialog.ChangeMemberRole -> {
+          ChangeMemberRoleDialog(
+            dialog = confirmDialog,
+            roles = details.roles.filter { !it.name.equals("Organizer", ignoreCase = true) },
+            onSelectRole = { roleId -> onAction(ProjectDetailsAction.SelectMemberRole(roleId)) },
+            onDismiss = { onAction(ProjectDetailsAction.DismissDialog) },
+            onConfirm = { onAction(ProjectDetailsAction.ConfirmDialog) },
+          )
+        }
+        else -> {
+          ProjectDetailsConfirmDialog(
+            dialog = confirmDialog,
+            projectName = details.name,
+            onDismiss = { onAction(ProjectDetailsAction.DismissDialog) },
+            onConfirm = { onAction(ProjectDetailsAction.ConfirmDialog) },
+          )
+        }
       }
     }
   }
@@ -792,6 +806,7 @@ private fun PartnersRosterCard(
   canCancelEmailInvites: Boolean,
   removableMemberIds: Set<String>,
   transferEligibleUserIds: Set<String>,
+  roleChangeEligibleMemberIds: Set<String> = emptySet(),
   onAction: (ProjectDetailsAction) -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -833,6 +848,7 @@ private fun PartnersRosterCard(
       val isSelf = member.userId == details.myUserId
       val canRemove = member.memberId in removableMemberIds
       val canTransfer = member.userId in transferEligibleUserIds
+      val canChangeRole = member.memberId in roleChangeEligibleMemberIds
       var menuExpanded by remember(member.memberId) { mutableStateOf(false) }
 
       CoShareAdaptiveSpaceBetween(
@@ -928,7 +944,7 @@ private fun PartnersRosterCard(
               )
             }
 
-            if (canRemove || canTransfer) {
+            if (canRemove || canTransfer || canChangeRole) {
               Box {
                 Surface(
                   shape = CircleShape,
@@ -953,6 +969,20 @@ private fun PartnersRosterCard(
                   expanded = menuExpanded,
                   onDismissRequest = { menuExpanded = false },
                 ) {
+                  if (canChangeRole) {
+                    DropdownMenuItem(
+                      text = {
+                        Text(
+                          text = stringResource(R.string.details_change_role),
+                          style = MaterialTheme.typography.bodyMedium,
+                        )
+                      },
+                      onClick = {
+                        menuExpanded = false
+                        onAction(ProjectDetailsAction.RequestChangeMemberRole(member))
+                      },
+                    )
+                  }
                   if (canTransfer) {
                     DropdownMenuItem(
                       text = {
@@ -1152,6 +1182,7 @@ private fun PartnersRosterCard(
 @Composable
 private fun GovernanceCard(
   canViewAuditLog: Boolean,
+  canManageRoles: Boolean = false,
   canArchiveProject: Boolean,
   canLeaveProject: Boolean,
   onAction: (ProjectDetailsAction) -> Unit,
@@ -1176,7 +1207,9 @@ private fun GovernanceCard(
       },
       trailing = {
         Text(
-          text = stringResource(R.string.details_audit_view),
+          text = stringResource(
+            if (canManageRoles) R.string.details_roles_manage else R.string.details_audit_view,
+          ),
           style = MaterialTheme.typography.labelMedium,
           color = colors.textMuted,
         )
@@ -1285,7 +1318,9 @@ private fun ProjectDetailsConfirmDialog(
       confirmLabel = stringResource(R.string.details_dialog_confirm_leave)
       destructive = true
     }
-    is ProjectDetailsDialog.ClaimUnclaimedSeat -> return
+    is ProjectDetailsDialog.ClaimUnclaimedSeat,
+    is ProjectDetailsDialog.ChangeMemberRole,
+    -> return
   }
 
   AlertDialog(
@@ -1311,6 +1346,83 @@ private fun ProjectDetailsConfirmDialog(
           text = confirmLabel,
           style = MaterialTheme.typography.labelLarge,
           color = if (destructive) colors.negative else colors.project.primaryText,
+        )
+      }
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(
+          text = stringResource(R.string.common_cancel),
+          style = MaterialTheme.typography.labelLarge,
+          color = colors.textMuted,
+        )
+      }
+    },
+  )
+}
+
+@Composable
+private fun ChangeMemberRoleDialog(
+  dialog: ProjectDetailsDialog.ChangeMemberRole,
+  roles: List<com.raindropstudio.coshare.domain.model.ProjectRole>,
+  onSelectRole: (String) -> Unit,
+  onDismiss: () -> Unit,
+  onConfirm: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    containerColor = colors.card,
+    titleContentColor = colors.textPrimary,
+    textContentColor = colors.textMuted,
+    title = {
+      Text(
+        text = stringResource(R.string.details_change_role_title, dialog.member.fullName),
+        style = MaterialTheme.typography.titleMedium,
+      )
+    },
+    text = {
+      Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        roles.forEach { role ->
+          val selected = dialog.selectedRoleId == role.id
+          Surface(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clip(RoundedCornerShape(12.dp))
+              .clickable(role = Role.RadioButton) { onSelectRole(role.id) },
+            shape = RoundedCornerShape(12.dp),
+            color = if (selected) colors.project.primarySoft else colors.surfaceSoft,
+            border = BorderStroke(1.dp, if (selected) colors.project.primary else colors.surfaceBorder),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              RadioButton(
+                selected = selected,
+                onClick = { onSelectRole(role.id) },
+              )
+              Text(
+                text = role.name,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary,
+              )
+            }
+          }
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = onConfirm) {
+        Text(
+          text = stringResource(R.string.common_save),
+          style = MaterialTheme.typography.labelLarge,
+          color = colors.project.primaryText,
         )
       }
     },

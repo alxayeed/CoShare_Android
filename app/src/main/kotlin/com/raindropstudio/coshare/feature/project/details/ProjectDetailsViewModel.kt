@@ -104,6 +104,23 @@ class ProjectDetailsViewModel @Inject constructor(
       is ProjectDetailsAction.RequestTransferOwnership -> {
         _uiState.update { it.copy(pendingConfirmDialog = ProjectDetailsDialog.TransferOwnership(action.member)) }
       }
+      is ProjectDetailsAction.RequestChangeMemberRole -> {
+        _uiState.update {
+          it.copy(
+            pendingConfirmDialog = ProjectDetailsDialog.ChangeMemberRole(
+              member = action.member,
+              selectedRoleId = action.member.roleId,
+            ),
+          )
+        }
+      }
+      is ProjectDetailsAction.SelectMemberRole -> {
+        _uiState.update { state ->
+          val current = state.pendingConfirmDialog as? ProjectDetailsDialog.ChangeMemberRole
+            ?: return@update state
+          state.copy(pendingConfirmDialog = current.copy(selectedRoleId = action.roleId))
+        }
+      }
       ProjectDetailsAction.RequestArchiveProject -> {
         _uiState.update { it.copy(pendingConfirmDialog = ProjectDetailsDialog.ArchiveProject) }
       }
@@ -176,15 +193,25 @@ class ProjectDetailsViewModel @Inject constructor(
       .map { it.memberId }
       .toSet()
 
-    val transferUserIds = if (details.isMyRoleOrganizer && details.status == ProjectStatus.ACTIVE) {
+    val canManageRoles = checkPermission.canManageRoles(details.myPermissions, details.status)
+    val canTransferOwnership = checkPermission.canTransferOwnership(details.myPermissions, details.status)
+    val transferUserIds = if (canTransferOwnership) {
       active.filter { it.userId != details.myUserId }.map { it.userId }.toSet()
+    } else {
+      emptySet()
+    }
+    val roleChangeMemberIds = if (canManageRoles) {
+      active.filter { member ->
+        member.userId != details.myUserId && !member.roleName.equals("Organizer", ignoreCase = true)
+      }.map { it.memberId }.toSet()
     } else {
       emptySet()
     }
 
     val canInvite = checkPermission.canInviteMembers(details.myPermissions, details.status)
     val canCancelEmail = details.status == ProjectStatus.ACTIVE && (
-      checkPermission(details.myPermissions, ProjectPermissionKey.MEMBER_INVITE) ||
+      checkPermission(details.myPermissions, ProjectPermissionKey.INVITE_CANCEL) ||
+        checkPermission(details.myPermissions, ProjectPermissionKey.MEMBER_INVITE) ||
         checkPermission(details.myPermissions, ProjectPermissionKey.MEMBER_REMOVE)
       )
 
@@ -203,6 +230,7 @@ class ProjectDetailsViewModel @Inject constructor(
         canCancelEmailInvites = canCancelEmail,
         canApproveRequests = checkPermission.canApproveJoinRequests(details.myPermissions, details.status),
         canViewAuditLog = checkPermission(details.myPermissions, ProjectPermissionKey.AUDIT_VIEW),
+        canManageRoles = canManageRoles,
         canArchiveProject = details.status == ProjectStatus.ACTIVE &&
           checkPermission(details.myPermissions, ProjectPermissionKey.PROJECT_ARCHIVE),
         canLeaveProject = details.status == ProjectStatus.ACTIVE &&
@@ -210,6 +238,7 @@ class ProjectDetailsViewModel @Inject constructor(
           details.myMemberId != null,
         removableMemberIds = removableIds,
         transferEligibleUserIds = transferUserIds,
+        roleChangeEligibleMemberIds = roleChangeMemberIds,
       )
     }
   }
@@ -441,6 +470,18 @@ class ProjectDetailsViewModel @Inject constructor(
             is AppResult.Success -> {
               _uiState.update { it.copy(isSubmittingAction = false) }
               _events.send(ProjectDetailsEvent.ShowMessage(UiText.StringResource(R.string.details_ownership_transferred)))
+            }
+            is AppResult.Error -> {
+              _uiState.update { it.copy(isSubmittingAction = false) }
+              _events.send(ProjectDetailsEvent.ShowMessage(result.error.toUiText()))
+            }
+          }
+        }
+        is ProjectDetailsDialog.ChangeMemberRole -> {
+          when (val result = projectRepository.assignMemberRole(projectId, dialog.member.memberId, dialog.selectedRoleId)) {
+            is AppResult.Success -> {
+              _uiState.update { it.copy(isSubmittingAction = false) }
+              _events.send(ProjectDetailsEvent.ShowMessage(UiText.StringResource(R.string.details_role_updated)))
             }
             is AppResult.Error -> {
               _uiState.update { it.copy(isSubmittingAction = false) }

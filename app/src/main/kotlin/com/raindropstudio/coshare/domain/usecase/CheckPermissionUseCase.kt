@@ -56,4 +56,16 @@ class CheckPermissionUseCase @Inject constructor() {
         (entryCreatedByUserId == currentUserId &&
           permissions.contains(ProjectPermissionKey.ENTRY_REVERSE_OWN))
       )
+
+  fun canManageRoles(
+    permissions: Set<String>,
+    projectStatus: ProjectStatus = ProjectStatus.ACTIVE,
+  ): Boolean = projectStatus == ProjectStatus.ACTIVE &&
+    permissions.contains(ProjectPermissionKey.ROLE_MANAGE)
+
+  fun canTransferOwnership(
+    permissions: Set<String>,
+    projectStatus: ProjectStatus = ProjectStatus.ACTIVE,
+  ): Boolean = projectStatus == ProjectStatus.ACTIVE &&
+    permissions.contains(ProjectPermissionKey.PROJECT_TRANSFER_OWNERSHIP)
 }

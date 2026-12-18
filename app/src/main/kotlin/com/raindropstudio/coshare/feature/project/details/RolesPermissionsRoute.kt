@@ -17,6 +17,9 @@ fun RolesPermissionsRoute(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+  val snackbar = com.raindropstudio.coshare.core.navigation.LocalSnackbarHostState.current
+  val context = androidx.compose.ui.platform.LocalContext.current
+
   LaunchedEffect(projectId) {
     viewModel.load(projectId)
   }
@@ -25,6 +28,7 @@ fun RolesPermissionsRoute(
     viewModel.events.collect { event ->
       when (event) {
         RolesPermissionsEvent.NavigateBack -> navigator.goBack()
+        is RolesPermissionsEvent.ShowMessage -> snackbar.showSnackbar(event.message.asString(context))
       }
     }
   }

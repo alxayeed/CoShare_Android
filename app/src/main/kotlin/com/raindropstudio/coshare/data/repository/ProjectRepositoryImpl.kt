@@ -8,9 +8,12 @@ import com.raindropstudio.coshare.data.mapper.toEditableDomain
 import com.raindropstudio.coshare.data.mapper.toEntity
 import com.raindropstudio.coshare.data.mapper.toInvitePreview
 import com.raindropstudio.coshare.data.mapper.toMemberEntities
+import com.raindropstudio.coshare.data.remote.dto.AssignMemberRoleRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateInviteRequest
 import com.raindropstudio.coshare.data.remote.dto.CreateProjectRequest
+import com.raindropstudio.coshare.data.remote.dto.CreateProjectRoleRequest
 import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRequest
+import com.raindropstudio.coshare.data.remote.dto.UpdateProjectRoleRequest
 import com.raindropstudio.coshare.data.remote.safeCall
 import com.raindropstudio.coshare.data.remote.source.ProjectRemoteDataSource
 import com.raindropstudio.coshare.domain.model.AppError
@@ -281,6 +284,81 @@ class ProjectRepositoryImpl @Inject constructor(
   ): AppResult<Unit> =
     safeCall(json) {
       remoteDataSource.transferOwnership(projectId = projectId, newOwnerUserId = newOwnerUserId)
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshDashboard()
+        refreshProjectDetails(projectId)
+      }
+    }
+
+  override suspend fun createRole(
+    projectId: String,
+    name: String,
+    permissionKeys: Set<String>,
+  ): AppResult<com.raindropstudio.coshare.domain.model.ProjectRole> =
+    safeCall(json) {
+      remoteDataSource.createRole(
+        projectId = projectId,
+        request = CreateProjectRoleRequest(
+          name = name.trim(),
+          permissionKeys = permissionKeys.sorted(),
+        ),
+      ).toDomain()
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshProjectDetails(projectId)
+      }
+    }
+
+  override suspend fun updateRole(
+    projectId: String,
+    roleId: String,
+    name: String?,
+    permissionKeys: Set<String>?,
+  ): AppResult<com.raindropstudio.coshare.domain.model.ProjectRole> =
+    safeCall(json) {
+      remoteDataSource.updateRole(
+        projectId = projectId,
+        roleId = roleId,
+        request = UpdateProjectRoleRequest(
+          name = name?.trim()?.takeIf { it.isNotEmpty() },
+          permissionKeys = permissionKeys?.sorted(),
+        ),
+      ).toDomain()
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshProjectDetails(projectId)
+      }
+    }
+
+  override suspend fun deleteRole(
+    projectId: String,
+    roleId: String,
+    fallbackRoleId: String?,
+  ): AppResult<Unit> =
+    safeCall(json) {
+      remoteDataSource.deleteRole(
+        projectId = projectId,
+        roleId = roleId,
+        fallbackRoleId = fallbackRoleId,
+      )
+    }.also { result ->
+      if (result is AppResult.Success) {
+        refreshProjectDetails(projectId)
+      }
+    }
+
+  override suspend fun assignMemberRole(
+    projectId: String,
+    memberId: String,
+    roleId: String,
+  ): AppResult<Unit> =
+    safeCall(json) {
+      remoteDataSource.assignMemberRole(
+        projectId = projectId,
+        memberId = memberId,
+        roleId = roleId,
+      )
     }.also { result ->
       if (result is AppResult.Success) {
         refreshDashboard()

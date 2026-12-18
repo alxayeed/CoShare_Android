@@ -2,8 +2,12 @@ package com.raindropstudio.coshare.feature.project.details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.error.toUiText
 import com.raindropstudio.coshare.domain.model.AppResult
+import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
+import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -43,9 +47,12 @@ class RolesPermissionsViewModel @Inject constructor(
             val resolvedRoleId = prev.selectedRoleId?.takeIf { id ->
               details.roles.any { it.id == id }
             } ?: details.roles.firstOrNull()?.id
+            val canManage = details.status == ProjectStatus.ACTIVE &&
+              ProjectPermissionKey.ROLE_MANAGE in details.myPermissions
             prev.copy(
               isLoading = false,
               colorHex = details.colorHex,
+              canManageRoles = canManage,
               roles = details.roles,
               allPermissions = details.allPermissions,
               selectedRoleId = resolvedRoleId,
@@ -68,6 +75,104 @@ class RolesPermissionsViewModel @Inject constructor(
       is RolesPermissionsAction.SelectRole -> {
         _uiState.update { it.copy(selectedRoleId = action.roleId) }
       }
+      is RolesPermissionsAction.TogglePermission -> togglePermission(action.permissionKey, action.enabled)
+      is RolesPermissionsAction.OpenCreateDialog -> {
+        _uiState.update {
+          it.copy(
+            showCreateDialog = action.open,
+            newRoleName = if (action.open) "" else it.newRoleName,
+            newRoleError = null,
+          )
+        }
+      }
+      is RolesPermissionsAction.UpdateNewRoleName -> {
+        _uiState.update { it.copy(newRoleName = action.name, newRoleError = null) }
+      }
+      RolesPermissionsAction.SubmitCreateRole -> submitCreateRole()
+      is RolesPermissionsAction.OpenDeleteConfirm -> {
+        _uiState.update { it.copy(showDeleteConfirm = action.open) }
+      }
+      RolesPermissionsAction.ConfirmDeleteRole -> confirmDeleteRole()
+    }
+  }
+
+  private fun togglePermission(permissionKey: String, enabled: Boolean) {
+    val projectId = currentProjectId ?: return
+    val state = _uiState.value
+    val role = state.selectedRole ?: return
+    if (!state.canManageRoles || state.isSaving || role.name.equals("Organizer", ignoreCase = true)) return
+
+    val updated = if (enabled) {
+      role.permissions + permissionKey
+    } else {
+      role.permissions - permissionKey
+    }
+
+    viewModelScope.launch {
+      _uiState.update { it.copy(isSaving = true) }
+      when (val res = projectRepository.updateRole(projectId, role.id, permissionKeys = updated)) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(isSaving = false) }
+          _events.send(RolesPermissionsEvent.ShowMessage(UiText.StringResource(R.string.roles_updated_success)))
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(isSaving = false) }
+          _events.send(RolesPermissionsEvent.ShowMessage(res.error.toUiText()))
+        }
+      }
+    }
+  }
+
+  private fun submitCreateRole() {
+    val projectId = currentProjectId ?: return
+    val state = _uiState.value
+    val cleanName = state.newRoleName.trim()
+    if (cleanName.isEmpty()) {
+      _uiState.update { it.copy(newRoleError = UiText.DynamicString("Enter a role name.")) }
+      return
+    }
+    viewModelScope.launch {
+      _uiState.update { it.copy(isSaving = true, newRoleError = null) }
+      val defaultPerms = setOf(
+        ProjectPermissionKey.SUMMARY_VIEW,
+        ProjectPermissionKey.LEDGER_VIEW,
+        ProjectPermissionKey.CHAT_VIEW,
+      )
+      when (val res = projectRepository.createRole(projectId, cleanName, defaultPerms)) {
+        is AppResult.Success -> {
+          _uiState.update {
+            it.copy(
+              isSaving = false,
+              showCreateDialog = false,
+              newRoleName = "",
+              selectedRoleId = res.data.id,
+            )
+          }
+          _events.send(RolesPermissionsEvent.ShowMessage(UiText.StringResource(R.string.roles_created_success)))
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(isSaving = false, newRoleError = res.error.toUiText()) }
+        }
+      }
+    }
+  }
+
+  private fun confirmDeleteRole() {
+    val projectId = currentProjectId ?: return
+    val role = _uiState.value.selectedRole ?: return
+    if (role.isSystemDefault) return
+    _uiState.update { it.copy(showDeleteConfirm = false, isSaving = true) }
+    viewModelScope.launch {
+      when (val res = projectRepository.deleteRole(projectId, role.id)) {
+        is AppResult.Success -> {
+          _uiState.update { it.copy(isSaving = false, selectedRoleId = null) }
+          _events.send(RolesPermissionsEvent.ShowMessage(UiText.StringResource(R.string.roles_deleted_success)))
+        }
+        is AppResult.Error -> {
+          _uiState.update { it.copy(isSaving = false) }
+          _events.send(RolesPermissionsEvent.ShowMessage(res.error.toUiText()))
+        }
+      }
     }
   }
 
@@ -84,9 +189,12 @@ class RolesPermissionsViewModel @Inject constructor(
             val resolvedRoleId = prev.selectedRoleId?.takeIf { id ->
               details.roles.any { it.id == id }
             } ?: details.roles.firstOrNull()?.id
+            val canManage = details.status == ProjectStatus.ACTIVE &&
+              ProjectPermissionKey.ROLE_MANAGE in details.myPermissions
             prev.copy(
               isLoading = false,
               colorHex = details.colorHex,
+              canManageRoles = canManage,
               roles = details.roles,
               allPermissions = details.allPermissions,
               selectedRoleId = resolvedRoleId,

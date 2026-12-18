@@ -1,6 +1,7 @@
 package com.raindropstudio.coshare.feature.project.details
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -28,8 +34,11 @@ import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
+import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
+import com.raindropstudio.coshare.core.ui.component.CoShareTextField
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.SegmentItem
@@ -60,6 +69,24 @@ fun RolesPermissionsScreen(
         title = stringResource(R.string.roles_title),
         onBackClick = { onAction(RolesPermissionsAction.Back) },
         backLabel = stringResource(R.string.common_back),
+        trailingContent = {
+          if (uiState.canManageRoles) {
+            Text(
+              text = stringResource(R.string.roles_new_role_cta),
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.SemiBold,
+              color = colors.project.primaryText,
+              modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(
+                  enabled = !uiState.isSaving,
+                  role = Role.Button,
+                  onClick = { onAction(RolesPermissionsAction.OpenCreateDialog(true)) },
+                )
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+          }
+        },
       )
 
       CoShareAdaptiveContainer(
@@ -95,12 +122,17 @@ fun RolesPermissionsScreen(
             val segmentItems = uiState.roles.map { role ->
               SegmentItem(key = role.id, label = role.name)
             }
+            val isOrganizerRole = selectedRole.name.equals("Organizer", ignoreCase = true)
+            val canEditSelectedRole = uiState.canManageRoles && !isOrganizerRole
             val roleDescription = when {
-              selectedRole.name.equals("Organizer", ignoreCase = true) -> {
+              isOrganizerRole -> {
                 stringResource(R.string.roles_desc_organizer)
               }
               selectedRole.name.equals("Partner", ignoreCase = true) -> {
                 stringResource(R.string.roles_desc_partner)
+              }
+              selectedRole.name.equals("Viewer", ignoreCase = true) -> {
+                stringResource(R.string.roles_desc_viewer)
               }
               else -> stringResource(R.string.roles_desc_custom, selectedRole.name)
             }
@@ -129,17 +161,122 @@ fun RolesPermissionsScreen(
                 color = colors.textMuted,
               )
 
+              if (uiState.canManageRoles && isOrganizerRole) {
+                Text(
+                  text = stringResource(R.string.roles_locked_notice),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = colors.textSubtle,
+                )
+              }
+
               CoShareCard(modifier = Modifier.fillMaxWidth()) {
                 uiState.allPermissions.forEachIndexed { index, perm ->
                   if (index > 0) CoShareDivider()
                   val enabled = perm.key in selectedRole.permissions
-                  PermissionRow(permission = perm, enabled = enabled)
+                  val editable = canEditSelectedRole && perm.key != ProjectPermissionKey.PROJECT_TRANSFER_OWNERSHIP
+                  PermissionRow(
+                    permission = perm,
+                    enabled = enabled,
+                    editable = editable,
+                    isSaving = uiState.isSaving,
+                    onToggle = { next ->
+                      onAction(RolesPermissionsAction.TogglePermission(perm.key, next))
+                    },
+                  )
                 }
+              }
+
+              if (canEditSelectedRole && !selectedRole.isSystemDefault) {
+                CoShareDangerButton(
+                  text = stringResource(R.string.roles_delete_cta),
+                  onClick = { onAction(RolesPermissionsAction.OpenDeleteConfirm(true)) },
+                  enabled = !uiState.isSaving,
+                  modifier = Modifier.fillMaxWidth(),
+                )
               }
             }
           }
         }
       }
+    }
+    if (uiState.showCreateDialog) {
+      AlertDialog(
+        onDismissRequest = { onAction(RolesPermissionsAction.OpenCreateDialog(false)) },
+        containerColor = colors.card,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textMuted,
+        title = {
+          Text(
+            text = stringResource(R.string.roles_new_dialog_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+          )
+        },
+        text = {
+          CoShareTextField(
+            label = stringResource(R.string.roles_new_name_label),
+            value = uiState.newRoleName,
+            onValueChange = { onAction(RolesPermissionsAction.UpdateNewRoleName(it)) },
+            placeholder = stringResource(R.string.roles_new_name_placeholder),
+            errorText = uiState.newRoleError?.asString(),
+          )
+        },
+        confirmButton = {
+          CoSharePrimaryButton(
+            text = stringResource(R.string.roles_create_confirm),
+            onClick = { onAction(RolesPermissionsAction.SubmitCreateRole) },
+            useProjectAccent = true,
+            isLoading = uiState.isSaving,
+          )
+        },
+        dismissButton = {
+          TextButton(onClick = { onAction(RolesPermissionsAction.OpenCreateDialog(false)) }) {
+            Text(
+              text = stringResource(R.string.common_cancel),
+              style = MaterialTheme.typography.labelLarge,
+              color = colors.textMuted,
+            )
+          }
+        },
+      )
+    }
+
+    if (uiState.showDeleteConfirm && selectedRole != null) {
+      AlertDialog(
+        onDismissRequest = { onAction(RolesPermissionsAction.OpenDeleteConfirm(false)) },
+        containerColor = colors.card,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textMuted,
+        title = {
+          Text(
+            text = stringResource(R.string.roles_delete_title, selectedRole.name),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+          )
+        },
+        text = {
+          Text(
+            text = stringResource(R.string.roles_delete_body),
+            style = MaterialTheme.typography.bodyMedium,
+          )
+        },
+        confirmButton = {
+          CoShareDangerButton(
+            text = stringResource(R.string.summary_round_delete_confirm),
+            onClick = { onAction(RolesPermissionsAction.ConfirmDeleteRole) },
+            enabled = !uiState.isSaving,
+          )
+        },
+        dismissButton = {
+          TextButton(onClick = { onAction(RolesPermissionsAction.OpenDeleteConfirm(false)) }) {
+            Text(
+              text = stringResource(R.string.common_cancel),
+              style = MaterialTheme.typography.labelLarge,
+              color = colors.textMuted,
+            )
+          }
+        },
+      )
     }
   }
 }
@@ -148,6 +285,9 @@ fun RolesPermissionsScreen(
 private fun PermissionRow(
   permission: PermissionInfo,
   enabled: Boolean,
+  editable: Boolean = false,
+  isSaving: Boolean = false,
+  onToggle: (Boolean) -> Unit = {},
 ) {
   val colors = CoShareTheme.colors
   CoShareAdaptiveSpaceBetween(
@@ -174,19 +314,27 @@ private fun PermissionRow(
       }
     },
     trailing = {
-      Surface(
-        shape = RoundedCornerShape(50),
-        color = if (enabled) colors.project.primarySoft else colors.surfaceSoft,
-      ) {
-        Text(
-          text = stringResource(
-            if (enabled) R.string.roles_badge_allowed else R.string.roles_badge_restricted,
-          ),
-          style = MaterialTheme.typography.labelMedium,
-          fontWeight = FontWeight.SemiBold,
-          color = if (enabled) colors.project.primaryText else colors.textSubtle,
-          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+      if (editable) {
+        Switch(
+          checked = enabled,
+          onCheckedChange = onToggle,
+          enabled = !isSaving,
         )
+      } else {
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = if (enabled) colors.project.primarySoft else colors.surfaceSoft,
+        ) {
+          Text(
+            text = stringResource(
+              if (enabled) R.string.roles_badge_allowed else R.string.roles_badge_restricted,
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (enabled) colors.project.primaryText else colors.textSubtle,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+          )
+        }
       }
     },
   )

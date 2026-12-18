@@ -277,7 +277,7 @@ class EntryDetailViewModel @AssistedInject constructor(
     ) {
       return false
     }
-    return isOrganizer || checkPermissionUseCase.canReverseEntry(
+    return checkPermissionUseCase.canReverseEntry(
       permissions = permissions,
       entryCreatedByUserId = entry.createdBy,
       currentUserId = currentUserId,

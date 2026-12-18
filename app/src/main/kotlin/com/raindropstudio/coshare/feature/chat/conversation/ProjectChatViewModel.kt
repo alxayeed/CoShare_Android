@@ -262,7 +262,6 @@ class ProjectChatViewModel @AssistedInject constructor(
         latestCurrency = snap.details?.currency?.takeIf { it.isNotBlank() } ?: preferredCurrency
 
         val canSend = snap.details == null ||
-          snap.details.isMyRoleOrganizer ||
           checkPermissionUseCase(
             permissions = snap.details.myPermissions,
             requiredPermission = ProjectPermissionKey.CHAT_SEND,
