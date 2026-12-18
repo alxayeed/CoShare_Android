@@ -2,12 +2,14 @@ package com.raindropstudio.coshare.feature.tour
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.raindropstudio.coshare.data.di.ApplicationScope
 import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.model.CurrencyCatalog
 import com.raindropstudio.coshare.domain.repository.AuthRepository
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +19,7 @@ import kotlinx.coroutines.launch
 class TourViewModel @Inject constructor(
   private val authRepository: AuthRepository,
   private val preferencesRepository: PreferencesRepository,
+  @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
   private val _name = MutableStateFlow(nameOf(authRepository.authState.value))
@@ -37,7 +40,7 @@ class TourViewModel @Inject constructor(
   fun markCompleted() {
     val state = authRepository.authState.value
     if (state is AuthState.Authenticated) {
-      viewModelScope.launch {
+      applicationScope.launch {
         preferencesRepository.markTourCompleted(state.user.id)
         authRepository.markTourCompleted()
       }

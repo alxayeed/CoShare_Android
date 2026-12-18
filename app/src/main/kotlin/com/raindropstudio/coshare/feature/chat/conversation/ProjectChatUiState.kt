@@ -211,6 +211,7 @@ sealed interface ProjectChatAction {
   data object Refresh : ProjectChatAction
   data object ScreenResumed : ProjectChatAction
   data object MarkVisibleRead : ProjectChatAction
+  data class MarkMessageRead(val messageId: String) : ProjectChatAction
   data class UpdateComposer(val text: String, val cursorPosition: Int = text.length) : ProjectChatAction
   data class SelectMention(val suggestion: ChatMentionSuggestionUi) : ProjectChatAction
   data object SendMessage : ProjectChatAction

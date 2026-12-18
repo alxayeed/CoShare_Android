@@ -4,6 +4,10 @@
     <!-- Common Actions & Navigation -->
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_discard_changes_title">Discard changes?</string>
+    <string name="common_discard_changes_body">You have unsaved details on this form. Going back will discard them.</string>
+    <string name="common_discard">Discard</string>
+    <string name="common_keep_editing">Keep editing</string>
     <string name="common_done">Done</string>
     <string name="common_save">Save</string>
     <string name="common_edit">Edit</string>
@@ -118,6 +122,10 @@
     <string name="home_total_spent">Total Spent</string>
     <string name="home_your_net_share">Your Net Share</string>
     <string name="home_partners_count">%1$d partners</string>
+    <plurals name="common_partners_count">
+        <item quantity="one">%d partner</item>
+        <item quantity="other">%d partners</item>
+    </plurals>
     <string name="home_archived_badge">Archived</string>
     <string name="home_join_via_code">Join with a Code</string>
     <string name="home_fab_join">Join with a Code</string>
@@ -338,6 +346,7 @@
     <string name="round_details_waived">Waived %1$s</string>
     <string name="round_details_got_back">Got extra back from a partner</string>
     <string name="round_details_view_entries">View round entries in Feed</string>
+    <string name="round_details_more_actions">More round actions</string>
     <string name="summary_you_paid">You paid ✓</string>
     <string name="summary_round_total_format">To collect %1$s · collected %2$s</string>
     <string name="summary_round_spent_format">Spent against round: %1$s</string>
@@ -562,6 +571,7 @@
     <string name="add_entry_cta_profit">Send Profit Share</string>
     <string name="add_entry_cta_update">Save Correction</string>
     <string name="add_entry_error_amount">Enter an amount greater than 0.</string>
+    <string name="add_entry_error_amount_too_large">Amount is too large (max 999,999,999,999.99).</string>
     <string name="add_entry_error_description">Enter a short note describing this entry.</string>
     <string name="add_entry_error_partner">Select a partner to continue.</string>
     <string name="add_entry_error_self_partner">Choose another partner, not yourself.</string>
@@ -663,7 +673,10 @@
     <string name="settings_title">Profile &amp; Settings</string>
     <string name="settings_edit_profile_title">Edit Profile</string>
     <string name="settings_google_verified">Google Verified</string>
+    <string name="settings_guest_account">Guest Workspace</string>
     <string name="settings_dev_account">Local Dev Account</string>
+    <string name="settings_sign_out_guest_title">Leave Guest Workspace?</string>
+    <string name="settings_sign_out_guest_body">You are using a temporary Guest account. Signing out will permanently disconnect you from any projects you created in this session.</string>
     <string name="settings_projects_count_one">1 Project</string>
     <string name="settings_projects_count_many">%1$d Projects</string>
     <string name="settings_section_profile">PROFILE DETAILS</string>
@@ -709,6 +722,9 @@
     <string name="settings_font_medium">Medium</string>
     <string name="settings_font_large">Large</string>
     <string name="settings_sign_out">Sign Out</string>
+    <string name="settings_sign_out_outbox_title">Unsynced entries will be lost</string>
+    <string name="settings_sign_out_outbox_body">You have %1$d offline money entry waiting to upload. Signing out now will permanently delete unsynced entries. Connect to the internet to sync first, or sign out anyway.</string>
+    <string name="settings_sign_out_anyway">Sign Out Anyway</string>
     <string name="settings_delete_account">Delete Account</string>
     <string name="settings_delete_title">Delete Your Account?</string>
     <string name="settings_delete_body">Your personal profile will be anonymized and you will be signed out of this device. Past money records stay intact for active ventures.</string>

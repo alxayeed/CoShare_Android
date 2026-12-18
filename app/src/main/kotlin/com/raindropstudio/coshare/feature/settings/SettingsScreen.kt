@@ -142,8 +142,8 @@ fun SettingsScreen(
           email = uiState.email,
           avatarUrl = uiState.avatarUrl,
           isGoogleAccount = uiState.isGoogleAccount,
+          isGuestAccount = uiState.isGuestAccount,
           projectsCount = uiState.projectsCount,
-          isEditingProfile = uiState.isEditingProfile,
         )
 
         if (uiState.isEditingProfile) {
@@ -190,6 +190,54 @@ fun SettingsScreen(
     )
   }
 
+  if (uiState.showSignOutOutboxWarning) {
+    AlertDialog(
+      onDismissRequest = { onAction(SettingsAction.DismissSignOutWarning) },
+      containerColor = colors.card,
+      titleContentColor = colors.textPrimary,
+      textContentColor = colors.textMuted,
+      title = {
+        Text(
+          text = stringResource(
+            if (uiState.pendingOutboxCount > 0) {
+              R.string.settings_sign_out_outbox_title
+            } else {
+              R.string.settings_sign_out_guest_title
+            },
+          ),
+          style = MaterialTheme.typography.titleMedium,
+          fontWeight = FontWeight.Bold,
+        )
+      },
+      text = {
+        Text(
+          text = if (uiState.pendingOutboxCount > 0) {
+            stringResource(R.string.settings_sign_out_outbox_body, uiState.pendingOutboxCount)
+          } else {
+            stringResource(R.string.settings_sign_out_guest_body)
+          },
+          style = MaterialTheme.typography.bodyMedium,
+        )
+      },
+      confirmButton = {
+        CoShareDangerButton(
+          text = stringResource(R.string.settings_sign_out_anyway),
+          onClick = { onAction(SettingsAction.ConfirmSignOutForce) },
+          enabled = !uiState.isSigningOut,
+        )
+      },
+      dismissButton = {
+        TextButton(onClick = { onAction(SettingsAction.DismissSignOutWarning) }) {
+          Text(
+            text = stringResource(R.string.common_cancel),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.textMuted,
+          )
+        }
+      },
+    )
+  }
+
   if (uiState.showDeleteDialog) {
     DeleteAccountDialog(
       confirmInput = uiState.deleteConfirmInput,
@@ -209,40 +257,20 @@ private fun ProfileHeader(
   email: String?,
   avatarUrl: String?,
   isGoogleAccount: Boolean,
+  isGuestAccount: Boolean = false,
   projectsCount: Int,
-  isEditingProfile: Boolean,
 ) {
   val colors = CoShareTheme.colors
   Column(
     modifier = Modifier.fillMaxWidth(),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    Box(contentAlignment = Alignment.BottomEnd) {
-      PartnerAvatar(
-        name = displayName,
-        avatarUrl = avatarUrl,
-        size = 80.dp,
-        backgroundBrush = colors.brandGradient,
-      )
-      if (isEditingProfile) {
-        Surface(
-          shape = CircleShape,
-          color = colors.card,
-          border = BorderStroke(1.dp, colors.cardBorder),
-          shadowElevation = 2.dp,
-          modifier = Modifier.size(28.dp),
-        ) {
-          Box(contentAlignment = Alignment.Center) {
-            Icon(
-              painter = painterResource(R.drawable.ic_camera),
-              contentDescription = null,
-              tint = colors.brandPrimary,
-              modifier = Modifier.size(14.dp),
-            )
-          }
-        }
-      }
-    }
+    PartnerAvatar(
+      name = displayName,
+      avatarUrl = avatarUrl,
+      size = 80.dp,
+      backgroundBrush = colors.brandGradient,
+    )
 
     Spacer(modifier = Modifier.height(12.dp))
 
@@ -280,7 +308,11 @@ private fun ProfileHeader(
       ) {
         Text(
           text = stringResource(
-            if (isGoogleAccount) R.string.settings_google_verified else R.string.settings_dev_account,
+            when {
+              isGuestAccount -> R.string.settings_guest_account
+              isGoogleAccount -> R.string.settings_google_verified
+              else -> R.string.settings_dev_account
+            },
           ),
           style = MaterialTheme.typography.labelMedium,
           color = if (isGoogleAccount) colors.brandPrimary else colors.textMuted,

@@ -382,6 +382,10 @@ class ChatRepositoryImpl @Inject constructor(
         replyToJson = serverDto.replyTo?.let { json.encodeToString(it) } ?: localEntity.replyToJson,
       )
       chatDao.promoteLocalMessage(localId = localEntity.id, serverMessage = enrichedEntity)
+      localAttachmentDtos
+        .filter { !it.kind.equals("image", ignoreCase = true) && !it.localPath.isNullOrBlank() }
+        .forEach { runCatching { File(it.localPath!!).delete() } }
+      localEntity.localAttachmentPath?.let { path -> runCatching { File(path).delete() } }
       enrichedEntity.toDomain(json)
     }
     if (result is AppResult.Error) {

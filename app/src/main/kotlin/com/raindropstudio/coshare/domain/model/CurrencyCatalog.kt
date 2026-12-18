@@ -7,10 +7,13 @@ data class CurrencyOption(
   val country: String,
   val isPopular: Boolean = false,
   val useSouthAsianGrouping: Boolean = false,
+  val decimalDigits: Int = 2,
 )
 
 object CurrencyCatalog {
   const val DEFAULT_CODE: String = "BDT"
+
+  fun decimalDigitsFor(code: String): Int = findByCode(code)?.decimalDigits ?: 2
 
   val all: List<CurrencyOption> = listOf(
     CurrencyOption("USD", "$", "US Dollar", "United States · Global", isPopular = true),
@@ -25,14 +28,14 @@ object CurrencyCatalog {
     CurrencyOption("SGD", "S$", "Singapore Dollar", "Singapore"),
     CurrencyOption("MYR", "RM", "Malaysian Ringgit", "Malaysia"),
     CurrencyOption("PKR", "₨", "Pakistani Rupee", "Pakistan", useSouthAsianGrouping = true),
-    CurrencyOption("IDR", "Rp", "Indonesian Rupiah", "Indonesia"),
+    CurrencyOption("IDR", "Rp", "Indonesian Rupiah", "Indonesia", decimalDigits = 0),
     CurrencyOption("PHP", "₱", "Philippine Peso", "Philippines"),
-    CurrencyOption("JPY", "¥", "Japanese Yen", "Japan"),
+    CurrencyOption("JPY", "¥", "Japanese Yen", "Japan", decimalDigits = 0),
     CurrencyOption("CNY", "¥", "Chinese Yuan", "China"),
-    CurrencyOption("KRW", "₩", "South Korean Won", "South Korea"),
+    CurrencyOption("KRW", "₩", "South Korean Won", "South Korea", decimalDigits = 0),
     CurrencyOption("HKD", "HK$", "Hong Kong Dollar", "Hong Kong"),
     CurrencyOption("THB", "฿", "Thai Baht", "Thailand"),
-    CurrencyOption("VND", "₫", "Vietnamese Dong", "Vietnam"),
+    CurrencyOption("VND", "₫", "Vietnamese Dong", "Vietnam", decimalDigits = 0),
     CurrencyOption("LKR", "Rs", "Sri Lankan Rupee", "Sri Lanka", useSouthAsianGrouping = true),
     CurrencyOption("NPR", "रू", "Nepalese Rupee", "Nepal", useSouthAsianGrouping = true),
     CurrencyOption("NZD", "NZ$", "New Zealand Dollar", "New Zealand"),
@@ -43,9 +46,9 @@ object CurrencyCatalog {
     CurrencyOption("PLN", "zł", "Polish Złoty", "Poland"),
     CurrencyOption("TRY", "₺", "Turkish Lira", "Türkiye"),
     CurrencyOption("QAR", "QR", "Qatari Riyal", "Qatar"),
-    CurrencyOption("KWD", "KD", "Kuwaiti Dinar", "Kuwait"),
-    CurrencyOption("BHD", "BD", "Bahraini Dinar", "Bahrain"),
-    CurrencyOption("OMR", "OMR", "Omani Rial", "Oman"),
+    CurrencyOption("KWD", "KD", "Kuwaiti Dinar", "Kuwait", decimalDigits = 3),
+    CurrencyOption("BHD", "BD", "Bahraini Dinar", "Bahrain", decimalDigits = 3),
+    CurrencyOption("OMR", "OMR", "Omani Rial", "Oman", decimalDigits = 3),
     CurrencyOption("EGP", "E£", "Egyptian Pound", "Egypt"),
     CurrencyOption("NGN", "₦", "Nigerian Naira", "Nigeria"),
     CurrencyOption("KES", "KSh", "Kenyan Shilling", "Kenya"),

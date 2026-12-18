@@ -50,6 +50,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -88,17 +89,19 @@ fun TourScreen(
   registries.getValue(screenToShow).active = step?.target
 
   Box(modifier = modifier.fillMaxSize()) {
-    CompositionLocalProvider(LocalTourRegistry provides registries.getValue(screenToShow)) {
-      when (screenToShow) {
-        TourScreen.HOME -> HomeScreen(TourSampleData.home(firstName, fullName, currency), onAction = {})
-        TourScreen.FEED -> ProjectDashboardScreen(
-          TourSampleData.dashboard(DashboardTab.FEED, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
-        )
-        TourScreen.SUMMARY -> ProjectDashboardScreen(
-          TourSampleData.dashboard(DashboardTab.SUMMARY, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
-        )
-        TourScreen.CHAT -> ProjectChatScreen(TourSampleData.chat(currency), onAction = {}, onBackClick = {})
-        TourScreen.DETAILS -> ProjectDetailsScreen(TourSampleData.details(currency), onAction = {})
+    Box(modifier = Modifier.fillMaxSize().clearAndSetSemantics {}) {
+      CompositionLocalProvider(LocalTourRegistry provides registries.getValue(screenToShow)) {
+        when (screenToShow) {
+          TourScreen.HOME -> HomeScreen(TourSampleData.home(firstName, fullName, currency), onAction = {})
+          TourScreen.FEED -> ProjectDashboardScreen(
+            TourSampleData.dashboard(DashboardTab.FEED, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
+          )
+          TourScreen.SUMMARY -> ProjectDashboardScreen(
+            TourSampleData.dashboard(DashboardTab.SUMMARY, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
+          )
+          TourScreen.CHAT -> ProjectChatScreen(TourSampleData.chat(currency), onAction = {}, onBackClick = {})
+          TourScreen.DETAILS -> ProjectDetailsScreen(TourSampleData.details(currency), onAction = {})
+        }
       }
     }
 

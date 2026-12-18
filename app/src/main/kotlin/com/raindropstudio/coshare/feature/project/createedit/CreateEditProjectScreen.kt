@@ -1,6 +1,11 @@
 package com.raindropstudio.coshare.feature.project.createedit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -90,6 +95,59 @@ fun CreateEditProjectScreen(
       R.string.create_project_title_edit
     } else {
       R.string.create_project_title_new
+    }
+    val hasUnsavedChanges = !uiState.isEditMode && (
+      uiState.name.isNotBlank() ||
+        uiState.description.isNotBlank() ||
+        uiState.targetCapitalInput.isNotBlank()
+      )
+    var showDiscardDialog by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = hasUnsavedChanges && !uiState.isSaving) {
+      showDiscardDialog = true
+    }
+
+    if (showDiscardDialog) {
+      androidx.compose.material3.AlertDialog(
+        onDismissRequest = { showDiscardDialog = false },
+        containerColor = colors.card,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textMuted,
+        title = {
+          Text(
+            text = stringResource(R.string.common_discard_changes_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+          )
+        },
+        text = {
+          Text(
+            text = stringResource(R.string.common_discard_changes_body),
+            style = MaterialTheme.typography.bodyMedium,
+          )
+        },
+        confirmButton = {
+          TextButton(onClick = {
+            showDiscardDialog = false
+            onAction(CreateEditProjectAction.Back)
+          }) {
+            Text(
+              text = stringResource(R.string.common_discard),
+              style = MaterialTheme.typography.labelLarge,
+              color = colors.negative,
+            )
+          }
+        },
+        dismissButton = {
+          TextButton(onClick = { showDiscardDialog = false }) {
+            Text(
+              text = stringResource(R.string.common_keep_editing),
+              style = MaterialTheme.typography.labelLarge,
+              color = colors.textMuted,
+            )
+          }
+        },
+      )
     }
 
     Column(

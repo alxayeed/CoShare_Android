@@ -1176,7 +1176,7 @@ private fun GovernanceCard(
       },
       trailing = {
         Text(
-          text = stringResource(R.string.details_roles_manage),
+          text = stringResource(R.string.details_audit_view),
           style = MaterialTheme.typography.labelMedium,
           color = colors.textMuted,
         )

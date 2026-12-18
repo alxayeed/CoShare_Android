@@ -49,8 +49,11 @@ class CheckPermissionUseCase @Inject constructor() {
     permissions: Set<String>,
     entryCreatedByUserId: String,
     currentUserId: String,
+    projectStatus: ProjectStatus = ProjectStatus.ACTIVE,
   ): Boolean =
-    permissions.contains(ProjectPermissionKey.ENTRY_REVERSE_ANY) ||
-      (entryCreatedByUserId == currentUserId &&
-        permissions.contains(ProjectPermissionKey.ENTRY_REVERSE_OWN))
+    projectStatus == ProjectStatus.ACTIVE && (
+      permissions.contains(ProjectPermissionKey.ENTRY_REVERSE_ANY) ||
+        (entryCreatedByUserId == currentUserId &&
+          permissions.contains(ProjectPermissionKey.ENTRY_REVERSE_OWN))
+      )
 }

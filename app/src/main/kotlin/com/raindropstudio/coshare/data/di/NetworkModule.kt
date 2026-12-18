@@ -45,8 +45,8 @@ object NetworkModule {
     engine {
       config {
         connectTimeout(15, TimeUnit.SECONDS)
-        readTimeout(30, TimeUnit.SECONDS)
-        writeTimeout(30, TimeUnit.SECONDS)
+        readTimeout(60, TimeUnit.SECONDS)
+        writeTimeout(120, TimeUnit.SECONDS)
       }
     }
     install(ContentNegotiation) {
@@ -54,14 +54,16 @@ object NetworkModule {
     }
     install(WebSockets)
     install(HttpTimeout) {
-      requestTimeoutMillis = 30_000L
+      requestTimeoutMillis = 120_000L
       connectTimeoutMillis = 15_000L
     }
     if (BuildConfig.DEBUG) {
       install(Logging) {
         logger = object : Logger {
           override fun log(message: String) {
-            android.util.Log.d("CoShareHttp", message)
+            val sanitized = message
+              .replace(Regex("([?&](?:apikey|token)=)[^&\\s]+", RegexOption.IGNORE_CASE), "$1<redacted>")
+            android.util.Log.d("CoShareHttp", sanitized)
           }
         }
         level = LogLevel.HEADERS

@@ -124,10 +124,12 @@ class EntryDetailViewModel @AssistedInject constructor(
               permissions = details.myPermissions,
               isOrganizer = details.isMyRoleOrganizer,
               currentUserId = currentUserId,
+              projectStatus = details.status,
             )
+            val projectCurrency = details.currency.ifBlank { preferredCurrency }
             state.copy(
               colorHex = details.colorHex,
-              currency = preferredCurrency,
+              currency = projectCurrency,
               linkedRoundIndex = roundIndex,
               linkedRoundTitle = roundTitle,
               canEditOrReverse = canEdit,
@@ -161,7 +163,8 @@ class EntryDetailViewModel @AssistedInject constructor(
         }
       }
 
-      val preferredCurrency = preferencesRepository.preferences.first().defaultCurrency
+      val fallbackCurrency = preferencesRepository.preferences.first().defaultCurrency
+      val projectCurrency = details?.currency?.takeIf { it.isNotBlank() } ?: fallbackCurrency
       when (val res = ledgerRepository.getEntryDetail(projectId, entryId)) {
         is AppResult.Success -> {
           val detail = res.data
@@ -181,8 +184,14 @@ class EntryDetailViewModel @AssistedInject constructor(
               linkedRoundIndex = roundIndex,
               linkedRoundTitle = roundTitle,
               colorHex = details?.colorHex ?: it.colorHex,
-              currency = preferredCurrency,
-              canEditOrReverse = computeCanEditOrReverse(detail, permissions, isOrganizer, currentUserId),
+              currency = projectCurrency,
+              canEditOrReverse = computeCanEditOrReverse(
+                detail = detail,
+                permissions = permissions,
+                isOrganizer = isOrganizer,
+                currentUserId = currentUserId,
+                projectStatus = details?.status ?: com.raindropstudio.coshare.domain.model.ProjectStatus.ACTIVE,
+              ),
             )
           }
 
@@ -258,7 +267,9 @@ class EntryDetailViewModel @AssistedInject constructor(
     permissions: Set<String>,
     isOrganizer: Boolean,
     currentUserId: String,
+    projectStatus: com.raindropstudio.coshare.domain.model.ProjectStatus = com.raindropstudio.coshare.domain.model.ProjectStatus.ACTIVE,
   ): Boolean {
+    if (projectStatus != com.raindropstudio.coshare.domain.model.ProjectStatus.ACTIVE) return false
     val entry = detail?.entry ?: return false
     if (entry.isVoided ||
       entry.entryType == LedgerEntryType.REVERSAL ||
@@ -270,6 +281,7 @@ class EntryDetailViewModel @AssistedInject constructor(
       permissions = permissions,
       entryCreatedByUserId = entry.createdBy,
       currentUserId = currentUserId,
+      projectStatus = projectStatus,
     )
   }
 }

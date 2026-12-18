@@ -305,7 +305,7 @@ class ProjectDashboardViewModelTest {
   }
 
   @Test
-  fun defaultCurrencyChange_updatesDashboardAndSummaryCurrencyReactively() = runTest {
+  fun defaultCurrencyChange_preservesLockedProjectCurrency() = runTest {
     val prefsRepo = FakeLedgerPreferencesRepo()
     val viewModel = ProjectDashboardViewModel(
       projectId = "p-1",
@@ -322,8 +322,8 @@ class ProjectDashboardViewModelTest {
 
     prefsRepo.setDefaultCurrency("EUR")
 
-    assertEquals("EUR", viewModel.uiState.value.currency)
-    assertEquals("EUR", viewModel.uiState.value.summary?.currency)
+    assertEquals("BDT", viewModel.uiState.value.currency)
+    assertEquals("BDT", viewModel.uiState.value.summary?.currency)
   }
 
   @Test
@@ -438,7 +438,7 @@ class ProjectDashboardViewModelTest {
     assertNotNull(initialSheet)
     assertEquals(2, initialSheet!!.memberDrafts.size)
     assertEquals(BigDecimal("10600.00"), initialSheet.unspentVaultAmount)
-    assertTrue(initialSheet.spendRemainingPool)
+    assertFalse(initialSheet.spendRemainingPool)
 
     // Mark Partner #4 paid on behalf, and waive Abid's unpaid share (carryForward = false)
     viewModel.onAction(
@@ -453,6 +453,7 @@ class ProjectDashboardViewModelTest {
         carryForward = false,
       ),
     )
+    viewModel.onAction(ProjectDashboardAction.SetCloseRoundSpendRemainingPool(true))
     viewModel.onAction(ProjectDashboardAction.SubmitCloseRound)
 
     assertEquals("cc-close", ledgerRepo.closedCallId)

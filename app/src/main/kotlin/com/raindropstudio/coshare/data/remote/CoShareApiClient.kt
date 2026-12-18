@@ -228,7 +228,10 @@ class CoShareApiClient @Inject constructor(
       setBody(RefreshTokenRequest(refreshToken = latest.refreshToken))
     }
     if (!response.status.isSuccess()) {
-      if (response.status.value in 400..499) {
+      // Only clear stored credentials when the auth server explicitly rejects the refresh token
+      // (400/401/403). Keep the session intact on transient errors like 408/429 so offline outbox
+      // entries are not orphaned by a temporary rate limit or gateway timeout.
+      if (response.status.value in setOf(400, 401, 403)) {
         tokenStore.clearSession()
       }
       return null

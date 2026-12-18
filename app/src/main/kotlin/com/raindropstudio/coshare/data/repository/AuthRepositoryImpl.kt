@@ -60,7 +60,7 @@ class AuthRepositoryImpl @Inject constructor(
   override suspend fun signInWithGoogle(idToken: String, nonce: String?): AppResult<User> =
     safeCall(json) {
       val sessionDto = remoteDataSource.signInWithGoogle(GoogleAuthRequest(idToken = idToken, nonce = nonce))
-      localCacheCleaner.clearAll()
+      clearCacheForNewSession(sessionDto.user.id)
       persistSession(sessionDto)
       sessionDto.user.toDomain()
     }
@@ -68,7 +68,7 @@ class AuthRepositoryImpl @Inject constructor(
   override suspend fun signInDev(email: String, fullName: String): AppResult<User> =
     safeCall(json) {
       val sessionDto = remoteDataSource.signInDev(DevAuthRequest(email = email, fullName = fullName))
-      localCacheCleaner.clearAll()
+      clearCacheForNewSession(sessionDto.user.id)
       persistSession(sessionDto)
       sessionDto.user.toDomain()
     }
@@ -76,7 +76,7 @@ class AuthRepositoryImpl @Inject constructor(
   override suspend fun signInAsGuest(): AppResult<User> =
     safeCall(json) {
       val sessionDto = remoteDataSource.signInAsGuest()
-      localCacheCleaner.clearAll()
+      clearCacheForNewSession(sessionDto.user.id)
       persistSession(sessionDto)
       sessionDto.user.toDomain()
     }
@@ -89,7 +89,7 @@ class AuthRepositoryImpl @Inject constructor(
       val user = res.user
       if (access != null && refresh != null && user != null) {
         val session = AuthSessionDto(accessToken = access, refreshToken = refresh, expiresIn = res.expiresIn, user = user)
-        localCacheCleaner.clearAll()
+        clearCacheForNewSession(session.user.id)
         persistSession(session)
         session.user.toDomain()
       } else {
@@ -100,7 +100,7 @@ class AuthRepositoryImpl @Inject constructor(
   override suspend fun signInWithEmail(email: String, password: String): AppResult<User> =
     safeCall(json) {
       val sessionDto = remoteDataSource.signInWithEmail(EmailLoginRequest(email = email, password = password))
-      localCacheCleaner.clearAll()
+      clearCacheForNewSession(sessionDto.user.id)
       persistSession(sessionDto)
       sessionDto.user.toDomain()
     }
@@ -160,6 +160,15 @@ class AuthRepositoryImpl @Inject constructor(
       localCacheCleaner.clearAll()
       tokenStore.clearSession()
     }
+
+  private suspend fun clearCacheForNewSession(newUserId: String) {
+    val previousUserId = tokenStore.getSession()?.userId
+    if (previousUserId != null && previousUserId == newUserId) {
+      localCacheCleaner.clearCachedDataPreservingOutbox()
+    } else {
+      localCacheCleaner.clearAll()
+    }
+  }
 
   private suspend fun persistSession(dto: AuthSessionDto) {
     val serializedUser = json.encodeToString(UserDto.serializer(), dto.user)

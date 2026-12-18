@@ -131,12 +131,6 @@ internal fun FannedVaultCardsHero(modifier: Modifier = Modifier) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
-          Text(
-            text = stringResource(R.string.auth_art_partners_count),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.textMuted,
-            maxLines = 1,
-          )
         }
         Text(
           text = stringResource(R.string.auth_art_round_amount),

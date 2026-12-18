@@ -59,7 +59,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 
-internal class FakeLedgerRepo : LedgerRepository {
+internal open class FakeLedgerRepo : LedgerRepository {
+  open var totalOutboxCount: Int = 0
+  override suspend fun getTotalOutboxCount(): Int = totalOutboxCount
   val summaryFlow = MutableStateFlow<ProjectSummary?>(sampleProjectSummary())
   val callsFlow = MutableStateFlow(listOf(sampleOpenCapitalCall()))
   val submissionsFlow = MutableStateFlow<List<HeldSubmission>>(emptyList())

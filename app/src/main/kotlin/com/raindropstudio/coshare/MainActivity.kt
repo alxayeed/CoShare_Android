@@ -6,9 +6,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import android.content.pm.PackageManager
 import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
-import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -43,6 +45,7 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,13 +54,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -307,20 +315,47 @@ class MainActivity : FragmentActivity() {
         }
       }
 
+      // Prevent Android Recents task-switcher screenshots from exposing balances when App Lock is enabled.
+      val biometricEnabled = prefsOrNull?.biometricLockEnabled == true
+      LaunchedEffect(biometricEnabled) {
+        if (biometricEnabled) {
+          window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+          window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+      }
+
+      val resolvedDarkTheme = prefs.themePreference.isDarkResolved()
+      val view = LocalView.current
+      if (!view.isInEditMode) {
+        SideEffect {
+          val insetsController = WindowInsetsControllerCompat(window, view)
+          insetsController.isAppearanceLightStatusBars = !resolvedDarkTheme
+          insetsController.isAppearanceLightNavigationBars = !resolvedDarkTheme
+        }
+      }
+
       CompositionLocalProvider(LocalWindowSizeClass provides windowSizeClass) {
         CoShareTheme(
-          darkTheme = prefs.themePreference.isDarkResolved(),
+          darkTheme = resolvedDarkTheme,
           fontSizeScale = prefs.fontSizeScale,
         ) {
+          val showLockOverlay = isAppLocked && authState is AuthState.Authenticated
           Box(modifier = Modifier.fillMaxSize()) {
             if (isAppReady) {
-              AppNavigation(
-                navigator = navigator,
-                entryInstallers = entryInstallers,
-              )
+              Box(
+                modifier = Modifier
+                  .fillMaxSize()
+                  .then(if (showLockOverlay) Modifier.clearAndSetSemantics {} else Modifier),
+              ) {
+                AppNavigation(
+                  navigator = navigator,
+                  entryInstallers = entryInstallers,
+                )
+              }
             }
 
-            if (isAppLocked && authState is AuthState.Authenticated) {
+            if (showLockOverlay) {
               BiometricLockOverlay(
                 errorMessage = biometricErrorMessage,
                 onUnlockClick = { triggerBiometricUnlock() },
@@ -357,12 +392,20 @@ private fun BiometricLockOverlay(
   onUnlockClick: () -> Unit,
   onSignOutClick: () -> Unit,
 ) {
+  BackHandler(enabled = true) {}
   val colors = CoShareTheme.colors
   val hintLabel = stringResource(R.string.app_lock_prompt_hint)
   Column(
     modifier = Modifier
       .fillMaxSize()
       .background(colors.canvas)
+      .pointerInput(Unit) {
+        awaitPointerEventScope {
+          while (true) {
+            awaitPointerEvent().changes.forEach { it.consume() }
+          }
+        }
+      }
       .statusBarsPadding()
       .navigationBarsPadding()
       .verticalScroll(rememberScrollState())

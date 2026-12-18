@@ -31,11 +31,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.DatePicker
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -67,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -388,7 +392,7 @@ private fun DashboardHeader(
           }
           val roleText = uiState.roleName.ifBlank { stringResource(R.string.common_role_partner) }
           Text(
-            text = stringResource(R.string.dashboard_header_subtitle, uiState.memberCount, roleText),
+            text = pluralStringResource(R.plurals.common_partners_count, uiState.memberCount, uiState.memberCount) + " · " + roleText,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textMuted,
             maxLines = 2,
@@ -534,6 +538,16 @@ VaultHeroCard(
             )
           }
         }
+        if (uiState.pendingOutboxEntries.isNotEmpty()) {
+          item(key = "pending_sync_summary_card") {
+            PendingOutboxSection(
+              entries = uiState.pendingOutboxEntries,
+              currency = uiState.currency,
+              onRetry = { onAction(ProjectDashboardAction.RetryOutboxEntry(it)) },
+              onDiscard = { onAction(ProjectDashboardAction.DiscardOutboxEntry(it)) },
+            )
+          }
+        }
         uiState.goalDisplay?.let { goal ->
           item(key = "capital_goal") {
             CapitalGoalProgressCard(goal = goal, currency = uiState.currency)
@@ -622,6 +636,17 @@ VaultHeroCard(
           HeldSubmissionsBannerCard(
             count = uiState.pendingHeldSubmissions.size,
             onReviewClick = { onAction(ProjectDashboardAction.OpenHeldSubmissionsSheet) },
+          )
+        }
+      }
+
+      if (uiState.pendingOutboxEntries.isNotEmpty()) {
+        item(key = "pending_sync_summary_card") {
+          PendingOutboxSection(
+            entries = uiState.pendingOutboxEntries,
+            currency = uiState.currency,
+            onRetry = { onAction(ProjectDashboardAction.RetryOutboxEntry(it)) },
+            onDiscard = { onAction(ProjectDashboardAction.DiscardOutboxEntry(it)) },
           )
         }
       }
@@ -1414,55 +1439,126 @@ private fun RoundDetailsSheet(
           }
         }
 
-        if (!isClosed && me != null && me.toPayNow > BigDecimal.ZERO) {
-          CoSharePrimaryButton(
-            text = stringResource(R.string.summary_pay_due),
-            onClick = onPayDue,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        }
-        if (!isClosed && me != null && me.extra > BigDecimal.ZERO) {
-          CoShareOutlinedButton(onClick = onSettleWithPartner, modifier = Modifier.fillMaxWidth()) {
-            Text(
-              text = stringResource(R.string.round_details_got_back),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.SemiBold,
+        val hasDueToPay = !isClosed && me != null && me.toPayNow > BigDecimal.ZERO
+        val hasExtraToSettle = !isClosed && me != null && me.extra > BigDecimal.ZERO
+        val showManageActions = canManage && !isClosed
+        val hasOverflowActions = hasDueToPay || hasExtraToSettle || showManageActions
+        var moreMenuExpanded by remember { mutableStateOf(false) }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          if (hasDueToPay) {
+            CoSharePrimaryButton(
+              text = stringResource(R.string.summary_pay_due),
+              onClick = onPayDue,
+              useProjectAccent = true,
+              modifier = Modifier.weight(1f),
+            )
+          } else {
+            CoSharePrimaryButton(
+              text = stringResource(R.string.round_details_view_entries),
+              onClick = onViewEntries,
+              useProjectAccent = true,
+              modifier = Modifier.weight(1f),
             )
           }
-        }
-        CoShareOutlinedButton(onClick = onViewEntries, modifier = Modifier.fillMaxWidth()) {
-          Text(
-            text = stringResource(R.string.round_details_view_entries),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.project.primaryText,
-          )
-        }
-        if (canManage && !isClosed) {
-          CoShareOutlinedButton(
-            onClick = onCloseRound,
-            enabled = !isClosing,
-            modifier = Modifier.fillMaxWidth(),
-          ) {
-            Text(
-              text = stringResource(R.string.summary_close_round),
-              style = MaterialTheme.typography.labelLarge,
-              color = colors.textMuted,
-            )
-          }
-          CoShareOutlinedButton(onClick = onEditRound, modifier = Modifier.fillMaxWidth()) {
-            Text(
-              text = stringResource(R.string.summary_round_edit),
-              style = MaterialTheme.typography.labelLarge,
-              color = colors.textPrimary,
-            )
-          }
-          TextButton(onClick = onDeleteRound, modifier = Modifier.fillMaxWidth()) {
-            Text(
-              text = stringResource(R.string.summary_round_delete),
-              style = MaterialTheme.typography.labelLarge,
-              color = colors.negative,
-            )
+
+          if (hasOverflowActions) {
+            Box {
+              CoShareOutlinedButton(
+                onClick = { moreMenuExpanded = true },
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.size(48.dp),
+              ) {
+                Icon(
+                  imageVector = Icons.Rounded.MoreHoriz,
+                  contentDescription = stringResource(R.string.round_details_more_actions),
+                  tint = colors.textPrimary,
+                )
+              }
+              DropdownMenu(
+                expanded = moreMenuExpanded,
+                onDismissRequest = { moreMenuExpanded = false },
+                containerColor = colors.card,
+              ) {
+                if (hasDueToPay) {
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        text = stringResource(R.string.round_details_view_entries),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary,
+                      )
+                    },
+                    onClick = {
+                      moreMenuExpanded = false
+                      onViewEntries()
+                    },
+                  )
+                }
+                if (hasExtraToSettle) {
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        text = stringResource(R.string.round_details_got_back),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary,
+                      )
+                    },
+                    onClick = {
+                      moreMenuExpanded = false
+                      onSettleWithPartner()
+                    },
+                  )
+                }
+                if (showManageActions) {
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        text = stringResource(R.string.summary_close_round),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary,
+                      )
+                    },
+                    enabled = !isClosing,
+                    onClick = {
+                      moreMenuExpanded = false
+                      onCloseRound()
+                    },
+                  )
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        text = stringResource(R.string.summary_round_edit),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary,
+                      )
+                    },
+                    onClick = {
+                      moreMenuExpanded = false
+                      onEditRound()
+                    },
+                  )
+                  CoShareDivider()
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        text = stringResource(R.string.summary_round_delete),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.negative,
+                      )
+                    },
+                    onClick = {
+                      moreMenuExpanded = false
+                      onDeleteRound()
+                    },
+                  )
+                }
+              }
+            }
           }
         }
       }
@@ -1725,6 +1821,7 @@ private fun CloseRoundSettlementSheet(
         CoSharePrimaryButton(
           text = stringResource(R.string.close_round_confirm_cta),
           onClick = { onAction(ProjectDashboardAction.SubmitCloseRound) },
+          useProjectAccent = true,
           isLoading = isClosing,
           modifier = Modifier.fillMaxWidth(),
         )

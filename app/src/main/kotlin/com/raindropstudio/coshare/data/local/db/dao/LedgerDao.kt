@@ -61,6 +61,9 @@ interface LedgerDao {
   @Query("SELECT * FROM outbox_entries WHERE sync_status != 'FAILED' ORDER BY created_at_epoch_ms ASC")
   suspend fun getPendingOutboxEntries(): List<OutboxEntryEntity>
 
+  @Query("SELECT COUNT(*) FROM outbox_entries")
+  suspend fun getTotalOutboxCount(): Int
+
   @Query("SELECT * FROM outbox_entries WHERE local_photo_path IS NOT NULL AND uploaded_photo_key IS NULL AND sync_status != 'FAILED' ORDER BY created_at_epoch_ms ASC")
   suspend fun getPendingPhotoUploads(): List<OutboxEntryEntity>
 

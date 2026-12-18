@@ -10,6 +10,7 @@ import com.raindropstudio.coshare.core.ui.error.toUiText
 import com.raindropstudio.coshare.domain.model.AppResult
 import com.raindropstudio.coshare.domain.model.AuthState
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.LedgerRepository
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
   private val authRepository: AuthRepository,
   private val projectRepository: ProjectRepository,
+  private val ledgerRepository: LedgerRepository,
   private val preferencesRepository: PreferencesRepository,
   private val biometricCapabilityChecker: BiometricCapabilityChecker,
   private val devicePushRegistrar: DevicePushRegistrar,
@@ -120,7 +122,14 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(showCurrencyPicker = false) }
         viewModelScope.launch { preferencesRepository.setDefaultCurrency(action.currencyCode) }
       }
-      SettingsAction.SignOut -> signOut()
+      SettingsAction.SignOut -> requestSignOut()
+      SettingsAction.DismissSignOutWarning -> {
+        _uiState.update { it.copy(showSignOutOutboxWarning = false, pendingOutboxCount = 0) }
+      }
+      SettingsAction.ConfirmSignOutForce -> {
+        _uiState.update { it.copy(showSignOutOutboxWarning = false, pendingOutboxCount = 0) }
+        performSignOut()
+      }
       SettingsAction.OpenTour -> _events.tryEmit(SettingsEvent.NavigateToTour)
       is SettingsAction.OpenDeleteDialog -> {
         _uiState.update {
@@ -154,7 +163,10 @@ class SettingsViewModel @Inject constructor(
             ?.atZone(ZoneId.systemDefault())
             ?.format(MONTH_YEAR_FORMATTER)
             .orEmpty()
-          val isGoogle = user?.email?.endsWith("@coshare.test", ignoreCase = true) == false
+          val emailStr = user?.email.orEmpty()
+          val isGuest = emailStr.endsWith("@guest.coshare.app", ignoreCase = true)
+          val isDev = emailStr.endsWith("@coshare.test", ignoreCase = true)
+          val isGoogle = user != null && !isDev && !isGuest
           state.copy(
             fullName = user?.fullName ?: state.fullName,
             email = user?.email ?: state.email,
@@ -165,6 +177,7 @@ class SettingsViewModel @Inject constructor(
             memberSinceLabel = memberSince,
             projectsCount = projectCount,
             isGoogleAccount = isGoogle,
+            isGuestAccount = isGuest,
             themePreference = prefs.themePreference,
             fontSizeScale = prefs.fontSizeScale,
             pushNotificationsEnabled = prefs.pushNotificationsEnabled,
@@ -247,7 +260,20 @@ class SettingsViewModel @Inject constructor(
     }
   }
 
-  private fun signOut() {
+  private fun requestSignOut() {
+    viewModelScope.launch {
+      val pendingCount = ledgerRepository.getTotalOutboxCount()
+      if (pendingCount > 0 || _uiState.value.isGuestAccount) {
+        _uiState.update {
+          it.copy(showSignOutOutboxWarning = true, pendingOutboxCount = pendingCount)
+        }
+      } else {
+        performSignOut()
+      }
+    }
+  }
+
+  private fun performSignOut() {
     viewModelScope.launch {
       _uiState.update { it.copy(isSigningOut = true) }
       authRepository.signOut()

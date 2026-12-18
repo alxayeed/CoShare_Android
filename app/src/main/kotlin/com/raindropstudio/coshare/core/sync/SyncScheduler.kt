@@ -40,7 +40,7 @@ class WorkManagerSyncScheduler @Inject constructor(
 
       manager.beginUniqueWork(
         UNIQUE_SYNC_WORK_NAME,
-        ExistingWorkPolicy.REPLACE,
+        ExistingWorkPolicy.APPEND_OR_REPLACE,
         photoWork,
       )
         .then(outboxWork)
@@ -48,7 +48,7 @@ class WorkManagerSyncScheduler @Inject constructor(
     } else {
       manager.enqueueUniqueWork(
         UNIQUE_SYNC_WORK_NAME,
-        ExistingWorkPolicy.REPLACE,
+        ExistingWorkPolicy.KEEP,
         outboxWork,
       )
     }

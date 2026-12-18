@@ -1,5 +1,7 @@
 package com.raindropstudio.coshare.feature.home
 
+import java.math.BigDecimal
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.raindropstudio.coshare.R
@@ -140,15 +142,27 @@ class HomeViewModel @Inject constructor(
         preferencesRepository.preferences,
       ) { dashboard, prefs -> dashboard to prefs }.collect { (dashboard, prefs) ->
         val activeProjects = dashboard.projects.filter { it.status == ProjectStatus.ACTIVE }
-        val currency = prefs.defaultCurrency
+        val positionsByCurrency = if (activeProjects.isEmpty()) {
+          listOf(prefs.defaultCurrency to BigDecimal.ZERO)
+        } else {
+          activeProjects
+            .groupBy { it.currency.ifBlank { prefs.defaultCurrency } }
+            .entries
+            .sortedByDescending { it.key == prefs.defaultCurrency }
+            .map { (code, group) ->
+              code to group.fold(BigDecimal.ZERO) { acc, project -> acc + project.myNetPosition }
+            }
+        }
+        val primaryPosition = positionsByCurrency.firstOrNull()
 
         _uiState.update {
           it.copy(
-            portfolioNetPosition = dashboard.portfolioNetPosition,
-            primaryCurrency = currency,
+            portfolioNetPosition = primaryPosition?.second ?: BigDecimal.ZERO,
+            portfolioPositionsByCurrency = positionsByCurrency,
+            primaryCurrency = primaryPosition?.first ?: prefs.defaultCurrency,
             activeProjectsCount = activeProjects.size,
-            projects = dashboard.projects.map { project -> project.copy(currency = currency) },
-            pendingInvites = dashboard.pendingInvites.map { invite -> invite.copy(currency = currency) },
+            projects = dashboard.projects,
+            pendingInvites = dashboard.pendingInvites,
           )
         }
         resolveCoverUrls(dashboard.projects)

@@ -21,8 +21,10 @@ import com.raindropstudio.coshare.domain.model.UpdateProjectInput
 import com.raindropstudio.coshare.domain.model.User
 import com.raindropstudio.coshare.domain.model.UserPreferences
 import com.raindropstudio.coshare.domain.repository.AuthRepository
+import com.raindropstudio.coshare.domain.repository.LedgerRepository
 import com.raindropstudio.coshare.domain.repository.PreferencesRepository
 import com.raindropstudio.coshare.domain.repository.ProjectRepository
+import com.raindropstudio.coshare.feature.ledger.FakeLedgerRepo
 import java.math.BigDecimal
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +71,7 @@ class SettingsViewModelTest {
     val vm = SettingsViewModel(
       authRepository = authRepo,
       projectRepository = projectRepo,
+      ledgerRepository = FakeLedgerRepo(),
       preferencesRepository = prefsRepo,
       biometricCapabilityChecker = FakeBiometricChecker(true),
       devicePushRegistrar = FakePushRegistrar(),
@@ -90,6 +93,7 @@ class SettingsViewModelTest {
     val vm = SettingsViewModel(
       authRepository = authRepo,
       projectRepository = FakeProjectRepository(),
+      ledgerRepository = FakeLedgerRepo(),
       preferencesRepository = FakePreferencesRepository(),
       biometricCapabilityChecker = FakeBiometricChecker(true),
       devicePushRegistrar = FakePushRegistrar(),
@@ -123,6 +127,7 @@ class SettingsViewModelTest {
     val vm = SettingsViewModel(
       authRepository = FakeAuthRepository(),
       projectRepository = FakeProjectRepository(),
+      ledgerRepository = FakeLedgerRepo(),
       preferencesRepository = prefsRepo,
       biometricCapabilityChecker = FakeBiometricChecker(true),
       devicePushRegistrar = pushRegistrar,
@@ -157,6 +162,7 @@ class SettingsViewModelTest {
     val unavailableVm = SettingsViewModel(
       authRepository = FakeAuthRepository(),
       projectRepository = FakeProjectRepository(),
+      ledgerRepository = FakeLedgerRepo(),
       preferencesRepository = FakePreferencesRepository(),
       biometricCapabilityChecker = FakeBiometricChecker(false),
       devicePushRegistrar = FakePushRegistrar(),
@@ -172,6 +178,7 @@ class SettingsViewModelTest {
     val availableVm = SettingsViewModel(
       authRepository = FakeAuthRepository(),
       projectRepository = FakeProjectRepository(),
+      ledgerRepository = FakeLedgerRepo(),
       preferencesRepository = FakePreferencesRepository(),
       biometricCapabilityChecker = FakeBiometricChecker(true),
       devicePushRegistrar = FakePushRegistrar(),
@@ -194,6 +201,7 @@ class SettingsViewModelTest {
     val vm = SettingsViewModel(
       authRepository = authRepo,
       projectRepository = FakeProjectRepository(),
+      ledgerRepository = FakeLedgerRepo(),
       preferencesRepository = FakePreferencesRepository(),
       biometricCapabilityChecker = FakeBiometricChecker(true),
       devicePushRegistrar = FakePushRegistrar(),
@@ -211,6 +219,34 @@ class SettingsViewModelTest {
     assertFalse(vm.uiState.value.showDeleteDialog)
 
     vm.onAction(SettingsAction.SignOut)
+    assertTrue(authRepo.signedOut)
+  }
+
+  @Test
+  fun signOut_warnsWhenPendingOutboxEntriesExist() = runTest {
+    val authRepo = FakeAuthRepository()
+    val outboxLedgerRepo = FakeLedgerRepo().apply { totalOutboxCount = 2 }
+    val vm = SettingsViewModel(
+      authRepository = authRepo,
+      projectRepository = FakeProjectRepository(),
+      ledgerRepository = outboxLedgerRepo,
+      preferencesRepository = FakePreferencesRepository(),
+      biometricCapabilityChecker = FakeBiometricChecker(true),
+      devicePushRegistrar = FakePushRegistrar(),
+    )
+
+    vm.onAction(SettingsAction.SignOut)
+    assertTrue(vm.uiState.value.showSignOutOutboxWarning)
+    assertEquals(2, vm.uiState.value.pendingOutboxCount)
+    assertFalse(authRepo.signedOut)
+
+    vm.onAction(SettingsAction.DismissSignOutWarning)
+    assertFalse(vm.uiState.value.showSignOutOutboxWarning)
+    assertFalse(authRepo.signedOut)
+
+    vm.onAction(SettingsAction.SignOut)
+    vm.onAction(SettingsAction.ConfirmSignOutForce)
+    assertFalse(vm.uiState.value.showSignOutOutboxWarning)
     assertTrue(authRepo.signedOut)
   }
 

@@ -104,6 +104,9 @@ class ProjectChatViewModel @AssistedInject constructor(
   init {
     observeStreams()
     observeRealtime()
+    viewModelScope.launch {
+      projectRepository.refreshProjectDetails(projectId)
+    }
     refresh(isManual = false)
     resolveInitialReferencedEntry(initialReferencedEntryId)
   }
@@ -120,6 +123,7 @@ class ProjectChatViewModel @AssistedInject constructor(
         resolvePhotoUrls(latestMessages)
       }
       ProjectChatAction.MarkVisibleRead -> markLatestMessageReadIfNeeded()
+      is ProjectChatAction.MarkMessageRead -> markMessageReadById(action.messageId)
       is ProjectChatAction.PhotoLoadFailed -> renewPhotoUrl(action.photoKey)
       is ProjectChatAction.UpdateComposer -> updateComposer(action.text, action.cursorPosition)
       is ProjectChatAction.SelectMention -> selectMention(action.suggestion)
@@ -255,7 +259,7 @@ class ProjectChatViewModel @AssistedInject constructor(
         currentUserName = authUser?.fullName?.takeIf { it.isNotBlank() }
           ?: snap.details?.members?.firstOrNull { it.userId == currentUserId }?.fullName
           ?: "Partner"
-        latestCurrency = preferredCurrency
+        latestCurrency = snap.details?.currency?.takeIf { it.isNotBlank() } ?: preferredCurrency
 
         val canSend = snap.details == null ||
           snap.details.isMyRoleOrganizer ||
@@ -370,19 +374,21 @@ class ProjectChatViewModel @AssistedInject constructor(
           .filter { it.isBookmarked }
           .asReversed()
           .map { msg ->
+            val firstImage = msg.allImages.firstOrNull()
+            val firstFile = msg.allFiles.firstOrNull()
             ChatMediaHubItemUi(
               messageId = msg.id,
               senderName = shortName(msg.senderName),
               timeLabel = msg.createdAt.atZone(zone).format(DAY_MONTH_FORMATTER),
-              photoKey = msg.photoKey,
-              localPhotoPath = msg.localPhotoPath,
-              fileAttachment = msg.attachment?.let { att ->
+              photoKey = firstImage?.key,
+              localPhotoPath = firstImage?.localPath,
+              fileAttachment = firstFile?.let { att ->
                 ChatFileAttachmentUi(
                   key = att.key,
                   name = att.name,
                   mime = att.mime,
                   sizeLabel = ChatLinks.formatFileSize(att.size),
-                  localPath = msg.localAttachmentPath,
+                  localPath = att.localPath,
                 )
               },
               contentSnippet = messageSnippet(msg),
@@ -488,12 +494,6 @@ class ProjectChatViewModel @AssistedInject constructor(
           ChatRealtimeEvent.MessagesChanged -> refreshReceipts()
           is ChatRealtimeEvent.Typing -> handleRemoteTyping(event.state)
         }
-      }
-    }
-    viewModelScope.launch {
-      // Backward compatibility for fakes/tests that only override observeRealtimeSignals.
-      chatRepository.observeRealtimeSignals(projectId).collect {
-        refreshReceipts()
       }
     }
   }
@@ -987,8 +987,13 @@ class ProjectChatViewModel @AssistedInject constructor(
 
   private fun messageSnippet(msg: ChatMessage): String = when {
     msg.content.isNotBlank() -> msg.content.replace('\n', ' ').trim()
-    msg.attachment != null -> "File: ${msg.attachment.name}"
-    !msg.photoKey.isNullOrBlank() || !msg.localPhotoPath.isNullOrBlank() -> "Photo"
+    msg.allFiles.isNotEmpty() -> {
+      val first = msg.allFiles.first()
+      if (msg.allFiles.size > 1) "Files (${msg.allFiles.size}): ${first.name}" else "File: ${first.name}"
+    }
+    msg.allImages.isNotEmpty() -> {
+      if (msg.allImages.size > 1) "Photos (${msg.allImages.size})" else "Photo"
+    }
     else -> "Message"
   }
 
@@ -1003,13 +1008,31 @@ class ProjectChatViewModel @AssistedInject constructor(
 
   private fun markLatestMessageReadIfNeeded(messages: List<ChatMessage> = latestMessages) {
     val latestSynced = messages.lastOrNull { !it.isPendingLocal && !it.isFailedLocal } ?: return
-    if (latestSynced.id == lastMarkedReadMessageId) return
-    lastMarkedReadMessageId = latestSynced.id
+    markMessageReadById(latestSynced.id)
+  }
+
+  private fun markMessageReadById(messageId: String) {
+    val targetIdx = latestMessages.indexOfFirst { it.id == messageId && !it.isPendingLocal && !it.isFailedLocal }
+    if (targetIdx < 0) return
+    val prevIdx = lastMarkedReadMessageId?.let { prev -> latestMessages.indexOfFirst { it.id == prev } } ?: -1
+    if (targetIdx <= prevIdx) return
+    lastMarkedReadMessageId = messageId
     viewModelScope.launch {
-      val result = chatRepository.markMessagesRead(projectId = projectId, lastReadMessageId = latestSynced.id)
+      val result = chatRepository.markMessagesRead(projectId = projectId, lastReadMessageId = messageId)
       if (result is AppResult.Success) {
         // Pull the new receipts so the project screen's unread badge clears.
         chatRepository.refreshMessages(projectId = projectId, afterMessageId = null)
+        val currentAnchor = anchor.value
+        if (currentAnchor != null && currentAnchor.count > 0) {
+          val remaining = latestMessages.drop(targetIdx + 1).count { !it.isPendingLocal && !it.isFailedLocal }
+          if (remaining < currentAnchor.count) {
+            anchor.value = if (remaining == 0) {
+              UnreadAnchor(null, 0)
+            } else {
+              UnreadAnchor(latestMessages.getOrNull(targetIdx + 1)?.id, remaining)
+            }
+          }
+        }
       } else {
         lastMarkedReadMessageId = null
       }

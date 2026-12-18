@@ -103,7 +103,7 @@ data class CloseCapitalCallResolutionDto(
 @Serializable
 data class CloseCapitalCallRequest(
   val resolutions: List<CloseCapitalCallResolutionDto> = emptyList(),
-  @SerialName("spend_remaining_pool") val spendRemainingPool: Boolean = true,
+  @SerialName("spend_remaining_pool") val spendRemainingPool: Boolean = false,
 )
 
 @Serializable

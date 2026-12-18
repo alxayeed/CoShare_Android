@@ -73,6 +73,8 @@ interface LedgerRepository {
 
   suspend fun discardOutboxEntry(idempotencyKey: String): AppResult<Unit>
 
+  suspend fun getTotalOutboxCount(): Int = 0
+
   fun observeEntrySubmissions(projectId: String): Flow<List<HeldSubmission>>
 
   suspend fun refreshEntrySubmissions(projectId: String): AppResult<List<HeldSubmission>>

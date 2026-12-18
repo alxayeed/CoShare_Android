@@ -840,6 +840,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             p_member_id: url.searchParams.get("member_id") || null,
             p_entry_type: url.searchParams.get("entry_type") || null,
             p_custody: url.searchParams.get("custody") || null,
+            p_capital_call_id: url.searchParams.get("capital_call_id") || null,
             p_include_voided: includeVoidedParam === null ? true : includeVoidedParam !== "false",
             p_limit: limitParam ? Number(limitParam) : 50,
             p_offset: offsetParam ? Number(offsetParam) : 0,

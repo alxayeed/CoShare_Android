@@ -20,6 +20,8 @@ class ValidateEntryInputUseCase @Inject constructor() {
 
     if (amount == null || amount <= BigDecimal.ZERO) {
       errors += EntryValidationError.AMOUNT_NOT_POSITIVE
+    } else if (amount > MAX_LEDGER_AMOUNT) {
+      errors += EntryValidationError.AMOUNT_TOO_LARGE
     }
     if (description.trim().isEmpty()) {
       errors += EntryValidationError.DESCRIPTION_REQUIRED
@@ -52,5 +54,10 @@ class ValidateEntryInputUseCase @Inject constructor() {
     }
 
     return errors
+  }
+
+  companion object {
+    // Matches PostgreSQL NUMERIC(15, 2) max magnitude (13 integer + 2 fractional digits, capped at 12 for safety)
+    val MAX_LEDGER_AMOUNT: BigDecimal = BigDecimal("999999999999.99")
   }
 }

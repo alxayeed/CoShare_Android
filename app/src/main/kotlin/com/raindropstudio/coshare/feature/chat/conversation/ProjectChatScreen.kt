@@ -250,10 +250,28 @@ fun ProjectChatScreen(
       previousSize = items.size
     }
 
-    // Messages count as read once the newest one is on screen, not merely because the chat opened.
-    LaunchedEffect(atBottom, positioned, items.size, resumed) {
-      if (atBottom && positioned && resumed.isAtLeast(Lifecycle.State.RESUMED)) {
-        onAction(ProjectChatAction.MarkVisibleRead)
+    val lastVisibleMessageId by remember {
+      derivedStateOf {
+        listState.layoutInfo.visibleItemsInfo
+          .asReversed()
+          .firstNotNullOfOrNull { info ->
+            when (val item = items.getOrNull(info.index)) {
+              is ChatTimelineItem.MessageItem -> item.id
+              else -> null
+            }
+          }
+      }
+    }
+
+    // Messages count as read once visible on screen (or when scrolled to the bottom).
+    LaunchedEffect(atBottom, lastVisibleMessageId, positioned, items.size, resumed) {
+      if (positioned && resumed.isAtLeast(Lifecycle.State.RESUMED)) {
+        val visibleId = lastVisibleMessageId
+        if (atBottom) {
+          onAction(ProjectChatAction.MarkVisibleRead)
+        } else if (visibleId != null) {
+          onAction(ProjectChatAction.MarkMessageRead(visibleId))
+        }
       }
     }
 
@@ -307,7 +325,7 @@ fun ProjectChatScreen(
         CoShareTopAppBar(
           title = uiState.projectName.ifBlank { stringResource(R.string.chat_screen_title) },
           subtitle = if (uiState.memberCount > 0) {
-            stringResource(R.string.chat_screen_subtitle, uiState.memberCount)
+            pluralStringResource(R.plurals.common_partners_count, uiState.memberCount, uiState.memberCount)
           } else {
             stringResource(R.string.chat_screen_title)
           },

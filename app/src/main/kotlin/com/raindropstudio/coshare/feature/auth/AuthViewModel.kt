@@ -168,7 +168,7 @@ class AuthViewModel @Inject constructor(
     val email = state.emailAddress.trim()
     val name = state.emailName.trim()
     val password = state.emailPassword
-    if (!email.contains("@") || email.length < 5) return emailFail(R.string.auth_email_invalid)
+    if (!EMAIL_REGEX.matches(email)) return emailFail(R.string.auth_email_invalid)
     when (state.emailMode) {
       EmailAuthMode.REGISTER -> {
         if (name.isEmpty()) return emailFail(R.string.auth_email_name_required)
@@ -228,5 +228,9 @@ class AuthViewModel @Inject constructor(
         is AppResult.Error -> _uiState.update { it.copy(isEmailBusy = false, emailError = r.error.toUiText()) }
       }
     }
+  }
+
+  private companion object {
+    val EMAIL_REGEX = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$")
   }
 }

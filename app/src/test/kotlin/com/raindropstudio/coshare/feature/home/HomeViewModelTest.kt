@@ -94,7 +94,7 @@ class HomeViewModelTest {
     val state = viewModel.uiState.value
 
     assertEquals("Tanvir", state.userFirstName)
-    assertEquals(BigDecimal("80900"), state.portfolioNetPosition)
+    assertEquals(BigDecimal("26400"), state.portfolioNetPosition)
     assertEquals(1, state.projects.size)
     assertFalse(state.isLoading)
   }
@@ -169,10 +169,10 @@ class HomeViewModelTest {
   }
 
   @Test
-  fun selectingDefaultCurrency_updatesPrimaryAndProjectDisplayCurrenciesAppwide() = runTest {
+  fun selectingDefaultCurrency_doesNotOverwriteExistingProjectCurrency() = runTest {
     val projectRepo = FakeProjectRepository(
       initialDashboard = ProjectsDashboard(
-        portfolioNetPosition = BigDecimal("80900"),
+        portfolioNetPosition = BigDecimal("26400"),
         projects = listOf(
           ProjectOverview(
             id = "p-1",
@@ -202,8 +202,56 @@ class HomeViewModelTest {
 
     prefsRepo.setDefaultCurrency("USD")
 
-    assertEquals("USD", viewModel.uiState.value.primaryCurrency)
-    assertEquals("USD", viewModel.uiState.value.projects.single().currency)
+    assertEquals("BDT", viewModel.uiState.value.primaryCurrency)
+    assertEquals("BDT", viewModel.uiState.value.projects.single().currency)
+  }
+
+  @Test
+  fun multiCurrencyProjects_keepSeparateTotalsByCurrency() = runTest {
+    val projectRepo = FakeProjectRepository(
+      initialDashboard = ProjectsDashboard(
+        portfolioNetPosition = BigDecimal("26500"),
+        projects = listOf(
+          ProjectOverview(
+            id = "p-bdt",
+            name = "BDT Farm",
+            description = null,
+            projectType = "shared_business",
+            currency = "BDT",
+            colorHex = "#0891B2",
+            coverPhotoKey = null,
+            targetCapital = null,
+            targetEndDate = null,
+            status = ProjectStatus.ACTIVE,
+            roleName = "Organizer",
+            memberCount = 3,
+            vaultBalance = BigDecimal("50000"),
+            myNetPosition = BigDecimal("26400"),
+          ),
+          ProjectOverview(
+            id = "p-usd",
+            name = "USD Venture",
+            description = null,
+            projectType = "shared_business",
+            currency = "USD",
+            colorHex = "#0891B2",
+            coverPhotoKey = null,
+            targetCapital = null,
+            targetEndDate = null,
+            status = ProjectStatus.ACTIVE,
+            roleName = "Organizer",
+            memberCount = 2,
+            vaultBalance = BigDecimal("100"),
+            myNetPosition = BigDecimal("100"),
+          ),
+        ),
+        pendingInvites = emptyList(),
+      ),
+    )
+    val viewModel = HomeViewModel(projectRepo, FakeAuthRepository(), FakeChatRepository(), FakePreferencesRepository())
+    val grouped = viewModel.uiState.value.portfolioPositionsByCurrency
+
+    assertEquals(listOf("BDT" to BigDecimal("26400"), "USD" to BigDecimal("100")), grouped)
   }
 
   private class FakeAuthRepository : AuthRepository {

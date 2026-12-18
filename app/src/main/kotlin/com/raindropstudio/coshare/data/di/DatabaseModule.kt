@@ -25,9 +25,11 @@ object DatabaseModule {
       context,
       CoShareDatabase::class.java,
       "coshare_${BuildConfig.FLAVOR_ENV}.db",
-    )
-      .fallbackToDestructiveMigration(dropAllTables = true)
-      .build()
+    ).apply {
+      if (BuildConfig.DEBUG) {
+        fallbackToDestructiveMigration(dropAllTables = true)
+      }
+    }.build()
 
   @Provides
   fun provideProjectDao(db: CoShareDatabase): ProjectDao = db.projectDao()

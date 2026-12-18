@@ -13,6 +13,7 @@ data class HomeUiState(
   val isLoading: Boolean = true,
   val isRefreshing: Boolean = false,
   val portfolioNetPosition: BigDecimal = BigDecimal.ZERO,
+  val portfolioPositionsByCurrency: List<Pair<String, BigDecimal>> = emptyList(),
   val primaryCurrency: String = "BDT",
   val activeProjectsCount: Int = 0,
   val unreadChatCount: Int = 0,

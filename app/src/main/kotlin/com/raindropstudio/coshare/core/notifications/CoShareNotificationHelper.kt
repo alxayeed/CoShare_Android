@@ -26,10 +26,7 @@ class CoShareNotificationHelper @Inject constructor(
     when (val state = authRepository.authState.value) {
       is AuthState.Authenticated -> {
         oneSignalPush.login(state.user.id)
-        // Never opt back in here (that could re-prompt); only honour a switched-off setting.
-        if (!preferencesRepository.preferences.first().pushNotificationsEnabled) {
-          oneSignalPush.setOptedIn(false)
-        }
+        oneSignalPush.setOptedIn(preferencesRepository.preferences.first().pushNotificationsEnabled)
       }
       AuthState.Unauthenticated -> oneSignalPush.logout()
       AuthState.Loading -> Unit

@@ -49,6 +49,7 @@ interface LedgerRemoteDataSource {
     memberId: String? = null,
     entryType: String? = null,
     custody: String? = null,
+    capitalCallId: String? = null,
     includeVoided: Boolean = false,
     limit: Int = 50,
     offset: Int = 0,
@@ -122,6 +123,7 @@ class CoShareLedgerRemoteDataSource @Inject constructor(
     memberId: String?,
     entryType: String?,
     custody: String?,
+    capitalCallId: String?,
     includeVoided: Boolean,
     limit: Int,
     offset: Int,
@@ -132,6 +134,7 @@ class CoShareLedgerRemoteDataSource @Inject constructor(
       memberId?.let { parameter("member_id", it) }
       entryType?.let { parameter("entry_type", it) }
       custody?.let { parameter("custody", it) }
+      capitalCallId?.let { parameter("capital_call_id", it) }
       parameter("include_voided", includeVoided)
       parameter("limit", limit)
       parameter("offset", offset)

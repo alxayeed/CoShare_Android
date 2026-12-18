@@ -129,8 +129,11 @@ class AddEditEntryViewModel @AssistedInject constructor(
   fun onAction(action: AddEditEntryAction) {
     when (action) {
       is AddEditEntryAction.UpdateAmount -> {
-        val clean = sanitizeDecimal(action.value)
         _uiState.update { state ->
+          val clean = sanitizeDecimal(
+            raw = action.value,
+            maxDecimals = com.raindropstudio.coshare.domain.model.CurrencyCatalog.decimalDigitsFor(state.currency),
+          )
           val updated = state.copy(amountInput = clean, amountError = null)
           updated.copy(settlementPreview = computeSettlementPreview(updated))
         }
@@ -291,10 +294,13 @@ class AddEditEntryViewModel @AssistedInject constructor(
               )
             }.orEmpty()
 
+        val projectCurrency = details?.currency?.takeIf { it.isNotBlank() }
+          ?: summary?.currency?.takeIf { it.isNotBlank() }
+          ?: preferredCurrency
         _uiState.update { state ->
           val nextState = state.copy(
             colorHex = details?.colorHex ?: state.colorHex,
-            currency = preferredCurrency,
+            currency = projectCurrency,
             canDistributeProfit = canDistribute,
             currentUserId = userId,
             availableOpenRounds = openRoundOptions,
@@ -408,10 +414,12 @@ class AddEditEntryViewModel @AssistedInject constructor(
     if (errors.isNotEmpty()) {
       _uiState.update { current ->
         current.copy(
-          amountError = if (EntryValidationError.AMOUNT_NOT_POSITIVE in errors) {
-            UiText.StringResource(R.string.add_entry_error_amount)
-          } else {
-            null
+          amountError = when {
+            EntryValidationError.AMOUNT_NOT_POSITIVE in errors ->
+              UiText.StringResource(R.string.add_entry_error_amount)
+            EntryValidationError.AMOUNT_TOO_LARGE in errors ->
+              UiText.StringResource(R.string.add_entry_error_amount_too_large)
+            else -> null
           },
           descriptionError = if (EntryValidationError.DESCRIPTION_REQUIRED in errors) {
             UiText.StringResource(R.string.add_entry_error_description)
@@ -565,13 +573,23 @@ class AddEditEntryViewModel @AssistedInject constructor(
     )
   }
 
-  private fun sanitizeDecimal(raw: String): String {
+  private fun sanitizeDecimal(raw: String, maxDecimals: Int = 2): String {
     val sb = StringBuilder()
     var seenDot = false
+    var intDigits = 0
+    var fracDigits = 0
     for (ch in raw) {
       if (ch.isDigit()) {
-        sb.append(ch)
-      } else if (ch == '.' && !seenDot) {
+        if (!seenDot) {
+          if (intDigits < 12) {
+            sb.append(ch)
+            intDigits++
+          }
+        } else if (fracDigits < maxDecimals) {
+          sb.append(ch)
+          fracDigits++
+        }
+      } else if (ch == '.' && !seenDot && maxDecimals > 0) {
         seenDot = true
         sb.append(ch)
       }

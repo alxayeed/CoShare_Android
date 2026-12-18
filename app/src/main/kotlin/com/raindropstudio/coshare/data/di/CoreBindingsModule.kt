@@ -13,6 +13,8 @@ import com.raindropstudio.coshare.core.security.BiometricAuthenticator
 import com.raindropstudio.coshare.core.security.BiometricCapabilityChecker
 import com.raindropstudio.coshare.core.security.CryptoManager
 import com.raindropstudio.coshare.core.security.StringEncryptor
+import com.raindropstudio.coshare.core.sync.AndroidNetworkConnectivityChecker
+import com.raindropstudio.coshare.core.sync.NetworkConnectivityChecker
 import com.raindropstudio.coshare.core.sync.SyncScheduler
 import com.raindropstudio.coshare.core.sync.WorkManagerSyncScheduler
 import com.raindropstudio.coshare.data.remote.source.AuthRemoteDataSource
@@ -114,6 +116,12 @@ abstract class CoreBindingsModule {
   @Binds
   @Singleton
   abstract fun bindSyncScheduler(impl: WorkManagerSyncScheduler): SyncScheduler
+
+  @Binds
+  @Singleton
+  abstract fun bindNetworkConnectivityChecker(
+    impl: AndroidNetworkConnectivityChecker,
+  ): NetworkConnectivityChecker
 
   @Binds
   @Singleton

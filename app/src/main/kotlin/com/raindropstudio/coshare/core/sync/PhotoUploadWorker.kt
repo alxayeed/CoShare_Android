@@ -14,6 +14,7 @@ import dagger.assisted.AssistedInject
 import io.ktor.http.ContentType
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.withLock
 
 @HiltWorker
 class PhotoUploadWorker @AssistedInject constructor(
@@ -22,13 +23,15 @@ class PhotoUploadWorker @AssistedInject constructor(
   private val ledgerDao: LedgerDao,
   private val projectRemoteDataSource: ProjectRemoteDataSource,
   private val receiptFileStorage: ReceiptFileStorage,
+  private val outboxSyncCoordinator: OutboxSyncCoordinator,
 ) : CoroutineWorker(appContext, workerParams) {
 
-  override suspend fun doWork(): Result {
+  override suspend fun doWork(): Result = outboxSyncCoordinator.workerMutex.withLock {
     val pending = ledgerDao.getPendingPhotoUploads()
     var shouldRetry = false
 
     for (entry in pending) {
+      if (outboxSyncCoordinator.isForegroundActive(entry.idempotencyKey)) continue
       val path = entry.localPhotoPath ?: continue
       val bytes = receiptFileStorage.readPhotoBytes(path)
       if (bytes == null) {
@@ -61,7 +64,6 @@ class PhotoUploadWorker @AssistedInject constructor(
           idempotencyKey = entry.idempotencyKey,
           photoKey = presign.objectKey,
         )
-        receiptFileStorage.deleteIfExists(path)
       } catch (e: CancellationException) {
         throw e
       } catch (e: CoShareHttpException) {
@@ -96,7 +98,7 @@ class PhotoUploadWorker @AssistedInject constructor(
       }
     }
 
-    return if (shouldRetry) Result.retry() else Result.success()
+    if (shouldRetry) Result.retry() else Result.success()
   }
 
   private companion object {

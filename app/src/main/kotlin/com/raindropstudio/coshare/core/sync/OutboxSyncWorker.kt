@@ -17,6 +17,7 @@ import dagger.assisted.AssistedInject
 import io.ktor.http.ContentType
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.withLock
 
 @HiltWorker
 class OutboxSyncWorker @AssistedInject constructor(
@@ -27,16 +28,18 @@ class OutboxSyncWorker @AssistedInject constructor(
   private val projectRemoteDataSource: ProjectRemoteDataSource,
   private val ledgerRepository: LedgerRepository,
   private val receiptFileStorage: ReceiptFileStorage,
+  private val outboxSyncCoordinator: OutboxSyncCoordinator,
 ) : CoroutineWorker(appContext, workerParams) {
 
-  override suspend fun doWork(): Result {
+  override suspend fun doWork(): Result = outboxSyncCoordinator.workerMutex.withLock {
     val pending = ledgerDao.getPendingOutboxEntries()
-    if (pending.isEmpty()) return Result.success()
+    if (pending.isEmpty()) return@withLock Result.success()
 
     var shouldRetry = false
     val refreshedProjects = mutableSetOf<String>()
 
     for (entry in pending) {
+      if (outboxSyncCoordinator.isForegroundActive(entry.idempotencyKey)) continue
       var resolvedPhotoKey = entry.uploadedPhotoKey
       val localPath = entry.localPhotoPath
 
@@ -67,7 +70,6 @@ class OutboxSyncWorker @AssistedInject constructor(
           )
           resolvedPhotoKey = presign.objectKey
           ledgerDao.markPhotoUploaded(entry.idempotencyKey, resolvedPhotoKey)
-          receiptFileStorage.deleteIfExists(localPath)
         } catch (e: CancellationException) {
           throw e
         } catch (e: CoShareHttpException) {
@@ -108,6 +110,7 @@ class OutboxSyncWorker @AssistedInject constructor(
           ),
         )
         ledgerDao.deleteOutboxEntry(entry.idempotencyKey)
+        receiptFileStorage.deleteIfExists(localPath)
         refreshedProjects += entry.projectId
         if (response.status.equals("held", ignoreCase = true)) {
           ledgerRepository.refreshEntrySubmissions(entry.projectId)
@@ -151,7 +154,7 @@ class OutboxSyncWorker @AssistedInject constructor(
       ledgerRepository.refreshCapitalCalls(projectId)
     }
 
-    return if (shouldRetry) Result.retry() else Result.success()
+    if (shouldRetry) Result.retry() else Result.success()
   }
 
   private companion object {

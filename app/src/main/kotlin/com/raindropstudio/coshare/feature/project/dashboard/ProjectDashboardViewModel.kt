@@ -420,7 +420,10 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     latestSummaryTargetEndDate = details?.targetEndDate ?: overview?.targetEndDate
 
     val projectName = details?.name ?: overview?.name ?: _uiState.value.projectName
-    val currency = data.defaultCurrency
+    val currency = details?.currency?.takeIf { it.isNotBlank() }
+      ?: summary?.currency?.takeIf { it.isNotBlank() }
+      ?: overview?.currency?.takeIf { it.isNotBlank() }
+      ?: data.defaultCurrency
     val adjustedSummary = summary?.copy(currency = currency)
     val colorHex = details?.colorHex ?: overview?.colorHex ?: _uiState.value.colorHex
     val activeMemberCount = details?.members?.count { it.status == MembershipStatus.ACTIVE }
@@ -805,7 +808,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
           title = call.title,
           amountPerMember = call.amountPerMember,
           unspentVaultAmount = call.unspentVaultAmount,
-          spendRemainingPool = call.unspentVaultAmount > BigDecimal.ZERO,
+          spendRemainingPool = false,
           memberDrafts = drafts,
         ),
       )

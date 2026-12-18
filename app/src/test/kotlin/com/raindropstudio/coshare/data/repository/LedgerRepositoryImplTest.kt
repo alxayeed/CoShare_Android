@@ -256,6 +256,8 @@ class LedgerRepositoryImplTest {
     override suspend fun getPendingOutboxEntries(): List<OutboxEntryEntity> =
       outbox.value.values.filter { it.syncStatus != SyncStatus.FAILED.name }
 
+    override suspend fun getTotalOutboxCount(): Int = outbox.value.size
+
     override suspend fun getPendingPhotoUploads(): List<OutboxEntryEntity> =
       outbox.value.values.filter { it.localPhotoPath != null && it.uploadedPhotoKey == null }
 
@@ -332,6 +334,7 @@ class LedgerRepositoryImplTest {
       memberId: String?,
       entryType: String?,
       custody: String?,
+      capitalCallId: String?,
       includeVoided: Boolean,
       limit: Int,
       offset: Int,

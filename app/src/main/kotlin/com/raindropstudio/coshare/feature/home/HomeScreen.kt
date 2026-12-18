@@ -68,6 +68,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -164,12 +165,17 @@ fun HomeScreen(
             }
 
             if (uiState.pendingInvites.isNotEmpty()) {
-              item(span = { GridItemSpan(gridColumns) }) {
+              items(
+                count = uiState.pendingInvites.size,
+                key = { idx -> "invite_${uiState.pendingInvites[idx].projectId}" },
+                span = { GridItemSpan(gridColumns) },
+              ) { idx ->
+                val invite = uiState.pendingInvites[idx]
                 InviteAttentionBanner(
-                  invite = uiState.pendingInvites.first(),
+                  invite = invite,
                   totalCount = uiState.pendingInvites.size,
                   onReview = {
-                    onAction(HomeAction.ReviewInvite(uiState.pendingInvites.first().projectId))
+                    onAction(HomeAction.ReviewInvite(invite.projectId))
                   },
                 )
               }
@@ -192,6 +198,7 @@ fun HomeScreen(
               item(span = { GridItemSpan(gridColumns) }) {
                 PortfolioNetCard(
                   portfolioNetPosition = uiState.portfolioNetPosition,
+                  portfolioPositionsByCurrency = uiState.portfolioPositionsByCurrency,
                   currencyCode = uiState.primaryCurrency,
                   activeProjectsCount = uiState.activeProjectsCount,
                   totalProjectsCount = uiState.projects.size,
@@ -506,6 +513,7 @@ private fun InviteAttentionBanner(
 @Composable
 private fun PortfolioNetCard(
   portfolioNetPosition: BigDecimal,
+  portfolioPositionsByCurrency: List<Pair<String, BigDecimal>> = emptyList(),
   currencyCode: String,
   activeProjectsCount: Int,
   totalProjectsCount: Int,
@@ -523,11 +531,34 @@ private fun PortfolioNetCard(
             color = colors.textMuted,
           )
           Spacer(modifier = Modifier.height(2.dp))
-          MoneyText(
-            amount = portfolioNetPosition,
-            currencyCode = currencyCode,
-            style = MaterialTheme.typography.headlineMedium,
-          )
+          if (portfolioPositionsByCurrency.size > 1) {
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+              itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+              portfolioPositionsByCurrency.forEachIndexed { index, (code, amount) ->
+                if (index > 0) {
+                  Text(
+                    text = "·",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textMuted,
+                  )
+                }
+                MoneyText(
+                  amount = amount,
+                  currencyCode = code,
+                  style = if (index == 0) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                )
+              }
+            }
+          } else {
+            MoneyText(
+              amount = portfolioNetPosition,
+              currencyCode = currencyCode,
+              style = MaterialTheme.typography.headlineMedium,
+            )
+          }
         }
       },
       trailing = {
@@ -650,7 +681,7 @@ private fun ProjectListCard(
                 overflow = TextOverflow.Ellipsis,
               )
               Text(
-                text = stringResource(R.string.home_partners_count, project.memberCount),
+                text = pluralStringResource(R.plurals.common_partners_count, project.memberCount, project.memberCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textMuted,
               )

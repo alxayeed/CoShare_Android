@@ -30,6 +30,7 @@ data class SettingsUiState(
   val memberSinceLabel: String = "",
   val projectsCount: Int = 0,
   val isGoogleAccount: Boolean = false,
+  val isGuestAccount: Boolean = false,
   val isEditingProfile: Boolean = false,
   val editFullName: String = "",
   val editCountryCode: String = "+880",
@@ -47,6 +48,8 @@ data class SettingsUiState(
   val defaultCurrency: String = CurrencyCatalog.DEFAULT_CODE,
   val showCurrencyPicker: Boolean = false,
   val isSigningOut: Boolean = false,
+  val showSignOutOutboxWarning: Boolean = false,
+  val pendingOutboxCount: Int = 0,
   val showDeleteDialog: Boolean = false,
   val deleteConfirmInput: String = "",
   val deleteError: UiText? = null,
@@ -73,6 +76,8 @@ sealed interface SettingsAction {
   data class OpenCurrencyPicker(val show: Boolean) : SettingsAction
   data class SelectDefaultCurrency(val currencyCode: String) : SettingsAction
   data object SignOut : SettingsAction
+  data object DismissSignOutWarning : SettingsAction
+  data object ConfirmSignOutForce : SettingsAction
   data object OpenTour : SettingsAction
   data class OpenDeleteDialog(val show: Boolean) : SettingsAction
   data class UpdateDeleteConfirmInput(val value: String) : SettingsAction

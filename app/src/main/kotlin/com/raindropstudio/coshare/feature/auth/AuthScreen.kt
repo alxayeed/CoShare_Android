@@ -261,7 +261,10 @@ private fun EmailAuthDialog(
       )
     },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
         uiState.emailInfo?.let {
           Text(text = it.asString(), style = MaterialTheme.typography.bodyMedium, color = colors.brandPrimary)
         }
@@ -371,7 +374,10 @@ private fun DevSignInDialog(
       )
     },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
         Text(
           text = stringResource(R.string.auth_dev_signin_subtitle),
           style = MaterialTheme.typography.bodyMedium,

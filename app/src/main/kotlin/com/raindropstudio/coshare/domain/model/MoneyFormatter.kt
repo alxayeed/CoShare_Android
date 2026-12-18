@@ -4,10 +4,13 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 object MoneyFormatter {
-  fun parseOrNull(raw: String?): BigDecimal? {
+  private val plainDecimalRegex = Regex("^[+-]?\\d+(\\.\\d+)?$")
+
+  fun parseOrNull(raw: String?, scale: Int = 2): BigDecimal? {
     val cleaned = raw?.trim()?.replace(",", "") ?: return null
-    if (cleaned.isEmpty()) return null
-    return cleaned.toBigDecimalOrNull()?.setScale(2, RoundingMode.HALF_UP)
+    if (cleaned.isEmpty() || cleaned.length > 32) return null
+    if (!plainDecimalRegex.matches(cleaned)) return null
+    return cleaned.toBigDecimalOrNull()?.setScale(scale, RoundingMode.HALF_UP)
   }
 
   fun parseOrZero(raw: String?): BigDecimal =
@@ -19,7 +22,8 @@ object MoneyFormatter {
     includeSign: Boolean = false,
     omitTrailingZeroDecimals: Boolean = true,
   ): String {
-    val normalized = amount.setScale(2, RoundingMode.HALF_UP)
+    val decimals = CurrencyCatalog.decimalDigitsFor(currency)
+    val normalized = amount.setScale(decimals, RoundingMode.HALF_UP)
     val isNegative = normalized < BigDecimal.ZERO
     val absVal = normalized.abs()
     val signPrefix = when {
@@ -32,7 +36,7 @@ object MoneyFormatter {
     val plain = absVal.toPlainString()
     val parts = plain.split(".")
     val integerPart = parts[0]
-    val fractionalPart = parts.getOrNull(1) ?: "00"
+    val fractionalPart = parts.getOrNull(1).orEmpty()
 
     val grouped = if (CurrencyCatalog.findByCode(currency)?.useSouthAsianGrouping == true) {
       formatSouthAsianGrouping(integerPart)
@@ -40,7 +44,8 @@ object MoneyFormatter {
       formatInternationalGrouping(integerPart)
     }
 
-    val formattedNumber = if (omitTrailingZeroDecimals && fractionalPart == "00") {
+    val allZeroFractional = fractionalPart.isEmpty() || fractionalPart.all { it == '0' }
+    val formattedNumber = if (decimals == 0 || (omitTrailingZeroDecimals && allZeroFractional)) {
       grouped
     } else {
       "$grouped.$fractionalPart"

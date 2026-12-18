@@ -272,7 +272,7 @@ data class RoundCloseMemberResolution(
 
 data class CloseCapitalCallInput(
   val resolutions: List<RoundCloseMemberResolution> = emptyList(),
-  val spendRemainingPool: Boolean = true,
+  val spendRemainingPool: Boolean = false,
 )
 
 sealed interface PostEntryResult {
@@ -295,6 +295,7 @@ data class DecideSubmissionResult(
 
 enum class EntryValidationError {
   AMOUNT_NOT_POSITIVE,
+  AMOUNT_TOO_LARGE,
   DESCRIPTION_REQUIRED,
   INVALID_EXPENSE_CUSTODY,
   INVALID_INCOME_CUSTODY,

@@ -1,6 +1,8 @@
 package com.raindropstudio.coshare.data.repository
 
 import com.raindropstudio.coshare.core.media.ReceiptFileStorage
+import com.raindropstudio.coshare.core.sync.NetworkConnectivityChecker
+import com.raindropstudio.coshare.core.sync.OutboxSyncCoordinator
 import com.raindropstudio.coshare.core.sync.SyncScheduler
 import com.raindropstudio.coshare.data.local.db.dao.LedgerDao
 import com.raindropstudio.coshare.data.local.db.entity.OutboxEntryEntity
@@ -57,6 +59,8 @@ class LedgerRepositoryImpl @Inject constructor(
   private val receiptFileStorage: ReceiptFileStorage,
   private val syncScheduler: SyncScheduler,
   private val json: Json,
+  private val outboxSyncCoordinator: OutboxSyncCoordinator = OutboxSyncCoordinator(),
+  private val connectivityChecker: NetworkConnectivityChecker = NetworkConnectivityChecker { true },
 ) : LedgerRepository {
 
   override fun observeProjectSummary(projectId: String): Flow<ProjectSummary?> =
@@ -183,6 +187,7 @@ class LedgerRepositoryImpl @Inject constructor(
         memberId = filter.memberUserId,
         entryType = filter.entryType?.wireValue,
         custody = filter.custody?.wireValue,
+        capitalCallId = filter.capitalCallId,
         includeVoided = filter.includeVoided,
         limit = limit,
         offset = offset,
@@ -194,39 +199,12 @@ class LedgerRepositoryImpl @Inject constructor(
         ledgerDao.replaceLedgerEntries(projectId = projectId, entries = entities)
       }
       val mappedEntries = response.entries.map { it.toDomain(projectId) }
-      val targetRoundId = filter.capitalCallId
-      if (targetRoundId == null) {
-        LedgerFeedPage(
-          entries = mappedEntries,
-          totalIn = MoneyFormatter.parseOrZero(response.totalIn),
-          totalOut = MoneyFormatter.parseOrZero(response.totalOut),
-          hasMore = response.hasMore,
-        )
-      } else {
-        val roundEntries = mappedEntries.filter { it.capitalCallId == targetRoundId }
-        var totalIn = java.math.BigDecimal.ZERO
-        var totalOut = java.math.BigDecimal.ZERO
-        roundEntries.forEach { entry ->
-          if (!entry.isVoided) {
-            when (entry.entryType) {
-              com.raindropstudio.coshare.domain.model.LedgerEntryType.CAPITAL_DEPOSIT,
-              com.raindropstudio.coshare.domain.model.LedgerEntryType.INCOME,
-              -> totalIn += entry.amount
-              com.raindropstudio.coshare.domain.model.LedgerEntryType.EXPENSE,
-              com.raindropstudio.coshare.domain.model.LedgerEntryType.ADVANCE_REPAYMENT,
-              com.raindropstudio.coshare.domain.model.LedgerEntryType.PROFIT_DISTRIBUTION,
-              -> totalOut += entry.amount
-              else -> Unit
-            }
-          }
-        }
-        LedgerFeedPage(
-          entries = roundEntries,
-          totalIn = totalIn,
-          totalOut = totalOut,
-          hasMore = response.hasMore,
-        )
-      }
+      LedgerFeedPage(
+        entries = mappedEntries,
+        totalIn = MoneyFormatter.parseOrZero(response.totalIn),
+        totalOut = MoneyFormatter.parseOrZero(response.totalOut),
+        hasMore = response.hasMore,
+      )
     }
 
   override suspend fun getEntryDetail(
@@ -245,6 +223,7 @@ class LedgerRepositoryImpl @Inject constructor(
   ): AppResult<PostEntryResult> {
     val idempotencyKey = UUID.randomUUID().toString()
     val nowInstant = Instant.now()
+    val isOnlineNow = connectivityChecker.isOnline()
     val outboxEntity = OutboxEntryEntity(
       idempotencyKey = idempotencyKey,
       projectId = projectId,
@@ -260,79 +239,97 @@ class LedgerRepositoryImpl @Inject constructor(
       uploadedPhotoKey = input.existingPhotoKey,
       capitalCallId = input.capitalCallId,
       targetMemberId = input.targetMemberId,
-      syncStatus = if (input.localPhotoPath != null) SyncStatus.UPLOADING_PHOTO.name else SyncStatus.SYNCING.name,
+      syncStatus = when {
+        !isOnlineNow -> SyncStatus.QUEUED.name
+        input.localPhotoPath != null -> SyncStatus.UPLOADING_PHOTO.name
+        else -> SyncStatus.SYNCING.name
+      },
       errorMessage = null,
       createdAtEpochMs = nowInstant.toEpochMilli(),
     )
     ledgerDao.upsertOutboxEntry(outboxEntity)
 
-    var resolvedPhotoKey = input.existingPhotoKey
-    if (resolvedPhotoKey == null && !input.localPhotoPath.isNullOrBlank()) {
-      when (val uploadResult = uploadReceiptPhoto(projectId, idempotencyKey, input.localPhotoPath)) {
-        is AppResult.Success -> {
-          resolvedPhotoKey = uploadResult.data
-          ledgerDao.markPhotoUploaded(idempotencyKey, resolvedPhotoKey)
-          receiptFileStorage.deleteIfExists(input.localPhotoPath)
-        }
-        is AppResult.Error -> {
-          if (uploadResult.error.isRetryableOffline()) {
-            ledgerDao.updateOutboxStatus(idempotencyKey, SyncStatus.QUEUED.name, null)
-            syncScheduler.enqueueOutboxSync(hasPendingPhoto = true)
-            return AppResult.Success(PostEntryResult.QueuedOffline(idempotencyKey))
-          } else {
-            ledgerDao.deleteOutboxEntry(idempotencyKey)
-            return uploadResult
+    if (!isOnlineNow) {
+      syncScheduler.enqueueOutboxSync(
+        hasPendingPhoto = input.existingPhotoKey == null && !input.localPhotoPath.isNullOrBlank(),
+      )
+      return AppResult.Success(PostEntryResult.QueuedOffline(idempotencyKey))
+    }
+
+    outboxSyncCoordinator.markForegroundActive(idempotencyKey)
+    try {
+      var resolvedPhotoKey = input.existingPhotoKey
+      if (resolvedPhotoKey == null && !input.localPhotoPath.isNullOrBlank()) {
+        when (val uploadResult = uploadReceiptPhoto(projectId, idempotencyKey, input.localPhotoPath)) {
+          is AppResult.Success -> {
+            resolvedPhotoKey = uploadResult.data
+            ledgerDao.markPhotoUploaded(idempotencyKey, resolvedPhotoKey)
+          }
+          is AppResult.Error -> {
+            if (uploadResult.error.isRetryableOffline()) {
+              ledgerDao.updateOutboxStatus(idempotencyKey, SyncStatus.QUEUED.name, null)
+              syncScheduler.enqueueOutboxSync(hasPendingPhoto = true)
+              return AppResult.Success(PostEntryResult.QueuedOffline(idempotencyKey))
+            } else {
+              ledgerDao.deleteOutboxEntry(idempotencyKey)
+              receiptFileStorage.deleteIfExists(input.localPhotoPath)
+              return uploadResult
+            }
           }
         }
       }
-    }
 
-    ledgerDao.updateOutboxStatus(idempotencyKey, SyncStatus.SYNCING.name, null)
-    val postResult = safeCall(json) {
-      ledgerRemoteDataSource.postLedgerEntry(
-        projectId = projectId,
-        request = PostLedgerEntryRequest(
-          idempotencyKey = idempotencyKey,
-          entryType = outboxEntity.entryType,
-          custody = outboxEntity.custody,
-          amount = outboxEntity.amount,
-          description = outboxEntity.description,
-          occurredOn = outboxEntity.occurredOnIso,
-          clientRecordedAt = outboxEntity.clientRecordedAtIso,
-          photoKey = resolvedPhotoKey,
-          capitalCallId = outboxEntity.capitalCallId,
-          targetMemberId = outboxEntity.targetMemberId,
-        ),
-      )
-    }
-
-    return when (postResult) {
-      is AppResult.Success -> {
-        ledgerDao.deleteOutboxEntry(idempotencyKey)
-        refreshProjectSummary(projectId)
-        refreshCapitalCalls(projectId)
-        if (postResult.data.status.equals("held", ignoreCase = true)) {
-          refreshEntrySubmissions(projectId)
-          AppResult.Success(
-            PostEntryResult.Held(
-              submissionId = postResult.data.submissionId.orEmpty(),
-              holdReason = postResult.data.holdReason,
-            ),
-          )
-        } else {
-          AppResult.Success(PostEntryResult.Posted(entryId = postResult.data.entryId.orEmpty()))
-        }
+      ledgerDao.updateOutboxStatus(idempotencyKey, SyncStatus.SYNCING.name, null)
+      val postResult = safeCall(json) {
+        ledgerRemoteDataSource.postLedgerEntry(
+          projectId = projectId,
+          request = PostLedgerEntryRequest(
+            idempotencyKey = idempotencyKey,
+            entryType = outboxEntity.entryType,
+            custody = outboxEntity.custody,
+            amount = outboxEntity.amount,
+            description = outboxEntity.description,
+            occurredOn = outboxEntity.occurredOnIso,
+            clientRecordedAt = outboxEntity.clientRecordedAtIso,
+            photoKey = resolvedPhotoKey,
+            capitalCallId = outboxEntity.capitalCallId,
+            targetMemberId = outboxEntity.targetMemberId,
+          ),
+        )
       }
-      is AppResult.Error -> {
-        if (postResult.error.isRetryableOffline()) {
-          ledgerDao.updateOutboxStatus(idempotencyKey, SyncStatus.QUEUED.name, null)
-          syncScheduler.enqueueOutboxSync(hasPendingPhoto = false)
-          AppResult.Success(PostEntryResult.QueuedOffline(idempotencyKey))
-        } else {
+
+      return when (postResult) {
+        is AppResult.Success -> {
           ledgerDao.deleteOutboxEntry(idempotencyKey)
-          postResult
+          receiptFileStorage.deleteIfExists(input.localPhotoPath)
+          refreshProjectSummary(projectId)
+          refreshCapitalCalls(projectId)
+          if (postResult.data.status.equals("held", ignoreCase = true)) {
+            refreshEntrySubmissions(projectId)
+            AppResult.Success(
+              PostEntryResult.Held(
+                submissionId = postResult.data.submissionId.orEmpty(),
+                holdReason = postResult.data.holdReason,
+              ),
+            )
+          } else {
+            AppResult.Success(PostEntryResult.Posted(entryId = postResult.data.entryId.orEmpty()))
+          }
+        }
+        is AppResult.Error -> {
+          if (postResult.error.isRetryableOffline()) {
+            ledgerDao.updateOutboxStatus(idempotencyKey, SyncStatus.QUEUED.name, null)
+            syncScheduler.enqueueOutboxSync(hasPendingPhoto = false)
+            AppResult.Success(PostEntryResult.QueuedOffline(idempotencyKey))
+          } else {
+            ledgerDao.deleteOutboxEntry(idempotencyKey)
+            receiptFileStorage.deleteIfExists(input.localPhotoPath)
+            postResult
+          }
         }
       }
+    } finally {
+      outboxSyncCoordinator.markForegroundFinished(idempotencyKey)
     }
   }
 
@@ -424,6 +421,8 @@ class LedgerRepositoryImpl @Inject constructor(
     ledgerDao.deleteOutboxEntry(idempotencyKey)
     return AppResult.Success(Unit)
   }
+
+  override suspend fun getTotalOutboxCount(): Int = ledgerDao.getTotalOutboxCount()
 
   override fun observeEntrySubmissions(projectId: String): Flow<List<HeldSubmission>> =
     ledgerDao.observeEntrySubmissions(projectId).map { list -> list.map { it.toDomain() } }

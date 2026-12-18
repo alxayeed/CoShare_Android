@@ -3,6 +3,9 @@
     <cache-path
         name="camera_captures"
         path="camera_captures/" />
+    <cache-path
+        name="chat_docs"
+        path="chat_docs/" />
     <files-path
         name="pending_receipts"
         path="pending_receipts/" />

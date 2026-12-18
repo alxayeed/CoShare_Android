@@ -54,17 +54,13 @@ class ProjectDetailsViewModel @Inject constructor(
 
     observeJob?.cancel()
     observeJob = viewModelScope.launch {
-      combine(
-        projectRepository.observeProjectDetails(projectId),
-        preferencesRepository.preferences,
-      ) { details, prefs ->
-        details?.copy(currency = prefs.defaultCurrency)
-      }.collectLatest { details ->
-        if (details != null) {
-          applyDetails(details)
-          resolveCoverPhotoIfNeeded(projectId, details.coverPhotoKey)
+      projectRepository.observeProjectDetails(projectId)
+        .collectLatest { details ->
+          if (details != null) {
+            applyDetails(details)
+            resolveCoverPhotoIfNeeded(projectId, details.coverPhotoKey)
+          }
         }
-      }
     }
     refresh(showRefreshing = false)
   }
@@ -140,8 +136,7 @@ class ProjectDetailsViewModel @Inject constructor(
       }
       when (val result = projectRepository.refreshProjectDetails(projectId)) {
         is AppResult.Success -> {
-          val preferredCurrency = preferencesRepository.preferences.first().defaultCurrency
-          applyDetails(result.data.copy(currency = preferredCurrency))
+          applyDetails(result.data)
           _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = null) }
           resolveCoverPhotoIfNeeded(projectId, result.data.coverPhotoKey)
         }

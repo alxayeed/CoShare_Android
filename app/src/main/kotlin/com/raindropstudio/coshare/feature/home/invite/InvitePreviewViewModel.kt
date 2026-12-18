@@ -77,11 +77,10 @@ class InvitePreviewViewModel @Inject constructor(
 
       when (result) {
         is AppResult.Success -> {
-          val preferredCurrency = preferencesRepository.preferences.first().defaultCurrency
           _uiState.update {
             it.copy(
               isLoading = false,
-              preview = result.data.copy(currency = preferredCurrency),
+              preview = result.data,
               errorMessage = null,
             )
           }
