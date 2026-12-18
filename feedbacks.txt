@@ -19,3 +19,6 @@
 - [2026-12-18] (v0.1.0+11) Added a guided checklist when closing a collection round to confirm whether unpaid or unjoined partners paid their share, choose whether missed dues carry forward, count leftover round cash as spent, and keep closed rounds visible as locked for reference.
 - [2026-12-18] (v0.1.0+11) Added an option when inviting or approving a new partner to match them to an unjoined partner slot so their past round history and contributions appear automatically once they join.
 - [2026-12-18] (v0.1.0+11) Updated Home project cards to show Total Spent, always show both Total Spent and Total Earned on the project Summary card, and fixed the Record Money amount input box with a cleaner currency label.
+- [2026-12-18] (v0.1.0+12) Added custom role creation and granular permission controls in Roles & Permissions, a new read-only Viewer role, and the ability for organizers to change a partner's role from Project Details.
+- [2026-12-18] (v0.1.0+12) Fixed editing another partner's transaction so it keeps the original partner's attribution instead of reassigning it to the editor.
+- [2026-12-18] (v0.1.0+12) Streamlined collection round action buttons into a cleaner menu, fixed multi-currency portfolio totals so different currencies are shown separately, and improved sign-up keyboard scrolling, offline sync indicators, and chat inbox previews.
