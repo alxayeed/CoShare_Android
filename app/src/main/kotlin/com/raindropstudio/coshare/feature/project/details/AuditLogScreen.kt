@@ -1,19 +1,27 @@
 package com.raindropstudio.coshare.feature.project.details
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -21,22 +29,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
-import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
-import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
@@ -45,6 +60,23 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private enum class ActivityCategory(val label: String) {
+  ALL("All"),
+  MONEY("Money"),
+  PEOPLE("People"),
+  ROUNDS("Rounds"),
+}
+
+private fun AuditLogItem.category(): ActivityCategory {
+  val key = "$action $entityType".lowercase(Locale.US)
+  return when {
+    key.contains("round") || key.contains("capital_call") || key.contains("call") -> ActivityCategory.ROUNDS
+    key.contains("member") || key.contains("invite") || key.contains("role") || key.contains("partner") -> ActivityCategory.PEOPLE
+    key.contains("entry") || key.contains("ledger") || key.contains("payment") || key.contains("capital") || key.contains("profit") || key.contains("cash") -> ActivityCategory.MONEY
+    else -> ActivityCategory.ALL
+  }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +87,14 @@ fun AuditLogScreen(
 ) {
   CoShareTheme(accentHex = uiState.colorHex) {
     val colors = CoShareTheme.colors
+    var selectedCategory by rememberSaveable { mutableStateOf(ActivityCategory.ALL) }
+    val filteredItems = remember(uiState.items, selectedCategory) {
+      if (selectedCategory == ActivityCategory.ALL) {
+        uiState.items
+      } else {
+        uiState.items.filter { it.category() == selectedCategory }
+      }
+    }
 
     Column(
       modifier = modifier
@@ -64,7 +104,6 @@ fun AuditLogScreen(
       CoShareTopAppBar(
         title = stringResource(R.string.audit_title),
         onBackClick = { onAction(AuditLogAction.Back) },
-        backLabel = stringResource(R.string.common_back),
       )
 
       CoShareAdaptiveContainer(
@@ -120,14 +159,72 @@ fun AuditLogScreen(
                 modifier = Modifier
                   .fillMaxSize()
                   .navigationBarsPadding(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
               ) {
-                items(
-                  items = uiState.items,
-                  key = { it.id },
-                ) { item ->
-                  AuditEventCard(item = item)
+                item(key = "category_chips") {
+                  LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  ) {
+                    items(ActivityCategory.entries) { category ->
+                      val selected = category == selectedCategory
+                      Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selected) colors.project.primarySoft else colors.surfaceSoft,
+                        border = BorderStroke(
+                          1.dp,
+                          if (selected) colors.project.primaryBorder else colors.surfaceBorder,
+                        ),
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(999.dp))
+                          .clickable(role = Role.Tab) { selectedCategory = category },
+                      ) {
+                        Text(
+                          text = category.label,
+                          style = MaterialTheme.typography.labelMedium,
+                          fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                          color = if (selected) colors.project.primaryText else colors.textMuted,
+                          modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                        )
+                      }
+                    }
+                  }
+                }
+
+                if (filteredItems.isEmpty()) {
+                  item(key = "empty_filtered") {
+                    CoShareCard(modifier = Modifier.fillMaxWidth()) {
+                      Box(
+                        modifier = Modifier
+                          .fillMaxWidth()
+                          .padding(vertical = 28.dp, horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                      ) {
+                        Text(
+                          text = "No ${selectedCategory.label.lowercase(Locale.US)} events yet.",
+                          style = MaterialTheme.typography.bodyMedium,
+                          color = colors.textMuted,
+                        )
+                      }
+                    }
+                  }
+                } else {
+                  item(key = "timeline_card") {
+                    CoShareCard(modifier = Modifier.fillMaxWidth()) {
+                      Column(
+                        modifier = Modifier
+                          .fillMaxWidth()
+                          .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp),
+                      ) {
+                        filteredItems.forEachIndexed { index, item ->
+                          AuditTimelineRow(
+                            item = item,
+                            isLast = index == filteredItems.lastIndex,
+                          )
+                        }
+                      }
+                    }
+                  }
                 }
 
                 if (uiState.canLoadMore) {
@@ -156,7 +253,10 @@ fun AuditLogScreen(
 }
 
 @Composable
-private fun AuditEventCard(item: AuditLogItem) {
+private fun AuditTimelineRow(
+  item: AuditLogItem,
+  isLast: Boolean,
+) {
   val colors = CoShareTheme.colors
   val timestampFormatter = remember {
     DateTimeFormatter.ofPattern("dd MMM, hh:mm a").withZone(ZoneId.systemDefault())
@@ -173,78 +273,84 @@ private fun AuditEventCard(item: AuditLogItem) {
         }
       }
   }
+  val summaryText = remember(item.actorName, actionLabel) {
+    buildAnnotatedString {
+      withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.textPrimary)) {
+        append(item.actorName)
+      }
+      append(" · ")
+      withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = colors.textPrimary)) {
+        append(actionLabel)
+      }
+    }
+  }
 
-  CoShareCard(modifier = Modifier.fillMaxWidth()) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .height(IntrinsicSize.Min),
+    horizontalArrangement = Arrangement.spacedBy(11.dp),
+  ) {
     Column(
-      modifier = Modifier.padding(14.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      modifier = Modifier.fillMaxHeight(),
     ) {
-      CoShareAdaptiveSpaceBetween(
-        verticalSpacing = 8.dp,
-        leading = {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            PartnerAvatar(
-              name = item.actorName,
-              size = 30.dp,
-            )
-            Column {
-              Text(
-                text = item.actorName,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-              )
-              Text(
-                text = timestampFormatter.format(item.createdAt),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSubtle,
-              )
-            }
-          }
-        },
-        trailing = {
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = colors.project.primarySoft,
-          ) {
-            Text(
-              text = actionLabel,
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = colors.project.primaryText,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-          }
-        },
+      Spacer(modifier = Modifier.height(5.dp))
+      Box(
+        modifier = Modifier
+          .size(8.dp)
+          .clip(CircleShape)
+          .background(colors.project.primary),
       )
+      if (!isLast) {
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+          modifier = Modifier
+            .width(1.5.dp)
+            .weight(1f)
+            .background(colors.surfaceBorder),
+        )
+      }
+    }
 
+    Column(
+      modifier = Modifier
+        .weight(1f)
+        .padding(bottom = if (isLast) 8.dp else 15.dp),
+      verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+      Text(
+        text = summaryText,
+        fontSize = 12.5.sp,
+        lineHeight = 18.sp,
+      )
       if (!item.beforeStateSummary.isNullOrBlank()) {
         Text(
           text = stringResource(R.string.audit_before_prefix, item.beforeStateSummary),
-          style = MaterialTheme.typography.bodyMedium,
+          fontSize = 11.5.sp,
           color = colors.textMuted,
         )
       }
       if (!item.afterStateSummary.isNullOrBlank()) {
         Surface(
-          shape = RoundedCornerShape(10.dp),
+          shape = RoundedCornerShape(9.dp),
           color = colors.surfaceSoft,
         ) {
           Text(
             text = stringResource(R.string.audit_after_prefix, item.afterStateSummary),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = colors.textPrimary,
             modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 10.dp, vertical = 7.dp),
+              .padding(horizontal = 9.dp, vertical = 6.dp),
           )
         }
       }
+      Text(
+        text = timestampFormatter.format(item.createdAt),
+        fontSize = 10.5.sp,
+        color = colors.textSubtle,
+      )
     }
   }
 }
@@ -253,23 +359,20 @@ private fun AuditEventCard(item: AuditLogItem) {
 private fun AuditLogSkeleton(modifier: Modifier = Modifier) {
   Column(
     modifier = modifier,
-    verticalArrangement = Arrangement.spacedBy(10.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    repeat(5) {
-      CoShareCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-          modifier = Modifier.padding(14.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-          ) {
-            ShimmerBox(modifier = Modifier.fillMaxWidth(0.55f).height(28.dp))
-            ShimmerBox(modifier = Modifier.fillMaxWidth(0.28f).height(24.dp))
-          }
-          Spacer(modifier = Modifier.height(2.dp))
-          ShimmerBox(modifier = Modifier.fillMaxWidth().height(26.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      repeat(4) {
+        ShimmerBox(modifier = Modifier.width(64.dp).height(28.dp), shape = RoundedCornerShape(999.dp))
+      }
+    }
+    CoShareCard(modifier = Modifier.fillMaxWidth()) {
+      Column(
+        modifier = Modifier.padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        repeat(5) {
+          ShimmerBox(modifier = Modifier.fillMaxWidth().height(34.dp))
         }
       }
     }

@@ -36,10 +36,18 @@ fun PartnerAvatar(
   size: Dp = 36.dp,
   backgroundBrush: Brush? = null,
   backgroundColor: Color? = null,
+  singleInitial: Boolean = true,
 ) {
   val fallbackBrush = backgroundBrush
     ?: backgroundColor?.let { SolidColor(it) }
     ?: SolidColor(avatarColorForName(name))
+  val fontSize = when {
+    size >= 56.dp -> 20.sp
+    size >= 42.dp -> 16.sp
+    size >= 30.dp -> 12.sp
+    size >= 24.dp -> 10.5.sp
+    else -> 9.5.sp
+  }
 
   Box(
     modifier = modifier
@@ -57,15 +65,22 @@ fun PartnerAvatar(
       )
     } else {
       Text(
-        text = initialsForName(name),
+        text = if (singleInitial) singleInitialForName(name) else initialsForName(name),
         style = MaterialTheme.typography.labelMedium.copy(
-          fontSize = if (size >= 56.dp) 20.sp else 12.sp,
-          fontWeight = FontWeight.Bold,
+          fontSize = fontSize,
+          lineHeight = fontSize,
+          fontWeight = FontWeight.ExtraBold,
         ),
         color = Color.White,
+        maxLines = 1,
+        softWrap = false,
       )
     }
   }
+}
+
+fun singleInitialForName(name: String): String {
+  return name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
 }
 
 fun initialsForName(name: String): String {

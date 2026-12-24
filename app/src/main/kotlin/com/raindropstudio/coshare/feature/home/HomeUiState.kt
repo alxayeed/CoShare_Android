@@ -27,7 +27,16 @@ data class HomeUiState(
   val joinCodeInput: String = "",
   val joinCodeError: UiText? = null,
   val isLookingUpInvite: Boolean = false,
+  val showProjectSwitcherSheet: Boolean = false,
+  val switcherTarget: HomeSwitcherTarget = HomeSwitcherTarget.OVERVIEW,
 )
+
+enum class HomeSwitcherTarget {
+  OVERVIEW,
+  RECEIPTS,
+  PEOPLE,
+  QUICK_RECORD,
+}
 
 sealed interface HomeAction {
   data object Refresh : HomeAction
@@ -38,6 +47,11 @@ sealed interface HomeAction {
   data object SubmitJoinCodeLookup : HomeAction
   data class ReviewInvite(val projectId: String) : HomeAction
   data class OpenProject(val projectId: String) : HomeAction
+  data class SetProjectSwitcherVisible(
+    val visible: Boolean,
+    val target: HomeSwitcherTarget = HomeSwitcherTarget.OVERVIEW,
+  ) : HomeAction
+  data class SelectProjectFromSwitcher(val projectId: String) : HomeAction
   data object OpenChatInbox : HomeAction
   data object CreateProject : HomeAction
   data object OpenProfileOrSettings : HomeAction
@@ -46,7 +60,11 @@ sealed interface HomeAction {
 sealed interface HomeEvent {
   data class NavigateToInviteByProject(val projectId: String) : HomeEvent
   data class NavigateToInviteByCode(val code: String) : HomeEvent
-  data class NavigateToProject(val projectId: String) : HomeEvent
+  data class NavigateToProject(
+    val projectId: String,
+    val initialTab: String = "summary",
+  ) : HomeEvent
+  data class NavigateToAddEntry(val projectId: String) : HomeEvent
   data object NavigateToChatInbox : HomeEvent
   data object NavigateToCreateProject : HomeEvent
   data object NavigateToSettings : HomeEvent

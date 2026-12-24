@@ -68,7 +68,7 @@ fun CoShareTheme(
       onSurfaceVariant = DarkTextMuted,
       outline = DarkInputBorder,
       outlineVariant = DarkDivider,
-      error = SemanticNegative,
+      error = SemanticNegativeDark,
       onError = Color.White,
     )
   } else {
@@ -86,7 +86,7 @@ fun CoShareTheme(
       onSurfaceVariant = LightTextMuted,
       outline = LightInputBorder,
       outlineVariant = LightDivider,
-      error = SemanticNegative,
+      error = SemanticNegativeLight,
       onError = Color.White,
     )
   }

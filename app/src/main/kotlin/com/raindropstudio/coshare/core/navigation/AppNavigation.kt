@@ -17,8 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 
@@ -33,6 +35,7 @@ fun AppNavigation(
   modifier: Modifier = Modifier,
 ) {
   val snackbarHostState = remember { SnackbarHostState() }
+  val dialogSceneStrategy = remember { DialogSceneStrategy<NavKey>() }
 
   CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
     Scaffold(
@@ -54,6 +57,7 @@ fun AppNavigation(
         NavDisplay(
           backStack = navigator.backStack,
           onBack = { navigator.goBack() },
+          sceneStrategy = dialogSceneStrategy,
           transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
           popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
           predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },

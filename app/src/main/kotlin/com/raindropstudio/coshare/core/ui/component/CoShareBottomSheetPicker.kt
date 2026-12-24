@@ -64,17 +64,17 @@ fun <T> CoShareBottomSheetPicker(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    containerColor = CoShareTheme.colors.card,
+    containerColor = CoShareTheme.colors.canvas,
     contentColor = CoShareTheme.colors.textPrimary,
-    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     dragHandle = {
       Box(
         modifier = Modifier
-          .padding(top = 12.dp, bottom = 4.dp)
-          .size(width = 40.dp, height = 4.dp)
+          .padding(top = 10.dp, bottom = 6.dp)
+          .size(width = 38.dp, height = 4.dp)
           .background(
-            color = CoShareTheme.colors.surfaceBorder,
-            shape = RoundedCornerShape(2.dp),
+            color = CoShareTheme.colors.textSubtle.copy(alpha = 0.35f),
+            shape = RoundedCornerShape(50),
           ),
       )
     },
@@ -140,8 +140,8 @@ fun <T> CoSharePickerSheetContent(
           modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp),
-          shape = RoundedCornerShape(18.dp),
-          color = if (selected) accentSoft else colors.surfaceSoft,
+          shape = RoundedCornerShape(14.dp),
+          color = if (selected) accentSoft else colors.card,
           border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
             color = if (selected) accentBorder else colors.surfaceBorder,
@@ -216,7 +216,7 @@ fun <T> CoSharePickerSheetContent(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  painter = painterResource(R.drawable.ic_check),
+                  painter = painterResource(R.drawable.ic_v2_check),
                   contentDescription = null,
                   tint = Color.White,
                   modifier = Modifier.size(14.dp),
@@ -263,7 +263,7 @@ fun CoShareFilterPillTrigger(
         modifier = Modifier.weight(1f, fill = false),
       )
       Icon(
-        painter = painterResource(R.drawable.ic_chevron_down),
+        painter = painterResource(R.drawable.ic_v2_chev_down),
         contentDescription = null,
         tint = if (isActive) colors.project.primaryText else colors.textMuted,
         modifier = Modifier.size(12.dp),

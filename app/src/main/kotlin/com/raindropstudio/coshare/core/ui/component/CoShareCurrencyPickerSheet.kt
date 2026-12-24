@@ -71,17 +71,17 @@ fun CoShareCurrencyPickerSheet(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    containerColor = CoShareTheme.colors.card,
+    containerColor = CoShareTheme.colors.canvas,
     contentColor = CoShareTheme.colors.textPrimary,
-    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     dragHandle = {
       Box(
         modifier = Modifier
-          .padding(top = 12.dp, bottom = 4.dp)
-          .size(width = 40.dp, height = 4.dp)
+          .padding(top = 10.dp, bottom = 6.dp)
+          .size(width = 38.dp, height = 4.dp)
           .background(
-            color = CoShareTheme.colors.surfaceBorder,
-            shape = RoundedCornerShape(2.dp),
+            color = CoShareTheme.colors.textSubtle.copy(alpha = 0.35f),
+            shape = RoundedCornerShape(50),
           ),
       )
     },
@@ -175,7 +175,7 @@ fun CoShareCurrencyPickerSheetContent(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Icon(
-          painter = painterResource(R.drawable.ic_search),
+          painter = painterResource(R.drawable.ic_v2_search),
           contentDescription = null,
           tint = colors.textMuted,
           modifier = Modifier.size(16.dp),
@@ -202,7 +202,7 @@ fun CoShareCurrencyPickerSheetContent(
         }
         if (searchQuery.isNotEmpty()) {
           Icon(
-            painter = painterResource(R.drawable.ic_close_small),
+            painter = painterResource(R.drawable.ic_v2_x),
             contentDescription = stringResource(R.string.currency_picker_clear_search),
             tint = colors.textMuted,
             modifier = Modifier
@@ -310,8 +310,8 @@ private fun CurrencyOptionRow(
   Surface(
     onClick = onClick,
     modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(16.dp),
-    color = if (selected) accentSoft else colors.surfaceSoft,
+    shape = RoundedCornerShape(14.dp),
+    color = if (selected) accentSoft else colors.card,
     border = BorderStroke(
       width = if (selected) 1.5.dp else 1.dp,
       color = if (selected) accentBorder else colors.surfaceBorder,
@@ -388,7 +388,7 @@ private fun CurrencyOptionRow(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            painter = painterResource(R.drawable.ic_check),
+            painter = painterResource(R.drawable.ic_v2_check),
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(13.dp),

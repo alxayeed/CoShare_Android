@@ -128,6 +128,7 @@ class EntryDetailViewModel @AssistedInject constructor(
             )
             val projectCurrency = details.currency.ifBlank { preferredCurrency }
             state.copy(
+              projectName = details.name,
               colorHex = details.colorHex,
               currency = projectCurrency,
               linkedRoundIndex = roundIndex,
@@ -181,6 +182,7 @@ class EntryDetailViewModel @AssistedInject constructor(
               isLoading = false,
               isRefreshing = false,
               detail = detail,
+              projectName = details?.name ?: it.projectName,
               linkedRoundIndex = roundIndex,
               linkedRoundTitle = roundTitle,
               colorHex = details?.colorHex ?: it.colorHex,

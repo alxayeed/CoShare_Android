@@ -1,28 +1,21 @@
 package com.raindropstudio.coshare.feature.auth
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,33 +27,26 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.raindropstudio.coshare.R
-import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
-import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
-import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.AppVersionLabel
+import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
+import com.raindropstudio.coshare.core.ui.component.CoShareSoftButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
-import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun AuthScreen(
@@ -71,155 +57,209 @@ fun AuthScreen(
 ) {
   val colors = CoShareTheme.colors
   if (!uiState.isPreferencesLoaded) {
-    Box(modifier = modifier.fillMaxSize().background(colors.card))
+    Box(modifier = modifier.fillMaxSize().background(colors.canvas))
     return
   }
 
-  CoShareAdaptiveContainer(
-    modifier = modifier.background(colors.card),
-    maxContentWidth = 520.dp,
+  Box(
+    modifier = modifier
+      .fillMaxSize()
+      .background(colors.canvas),
   ) {
-    Column(
+    // V2 Ambient top-right cyan radial glow matching renderWelcome()
+    Box(
       modifier = Modifier
-        .fillMaxSize()
-        .safeDrawingPadding()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 24.dp, vertical = 16.dp),
-      verticalArrangement = Arrangement.SpaceBetween,
+        .align(Alignment.TopEnd)
+        .offset(x = 60.dp, y = (-60).dp)
+        .size(260.dp)
+        .background(
+          brush = Brush.radialGradient(
+            colors = listOf(colors.brandPrimary.copy(alpha = 0.24f), Color.Transparent),
+          ),
+          shape = CircleShape,
+        ),
+    )
+
+    CoShareAdaptiveContainer(
+      modifier = Modifier.fillMaxSize(),
+      maxContentWidth = 520.dp,
     ) {
-      // Top brand header
-      CoShareAdaptiveSpaceBetween(
-        verticalSpacing = 4.dp,
-        alignTrailingToEndWhenWrapped = true,
-        leading = {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+      Column(
+        modifier = Modifier
+          .fillMaxSize()
+          .safeDrawingPadding()
+          .verticalScroll(rememberScrollState())
+          .padding(horizontal = 22.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+          // Brand pill badge
+          Surface(
+            shape = CircleShape,
+            color = colors.card,
+            border = BorderStroke(1.dp, colors.cardBorder),
+            shadowElevation = if (colors.isDark) 0.dp else 2.dp,
           ) {
-            Box(
-              modifier = Modifier
-                .size(36.dp)
-                .background(brush = colors.brandGradient, shape = RoundedCornerShape(12.dp)),
-              contentAlignment = Alignment.Center,
+            Row(
+              modifier = Modifier.padding(start = 7.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              Icon(
-                painter = painterResource(R.drawable.ic_coshare_logo),
-                contentDescription = stringResource(R.string.app_name),
-                tint = Color.White,
-                modifier = Modifier.size(20.dp),
+              Box(
+                modifier = Modifier
+                  .size(24.dp)
+                  .background(brush = colors.brandButtonGradient, shape = RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  painter = painterResource(R.drawable.ic_v2_logo),
+                  contentDescription = stringResource(R.string.app_name),
+                  tint = Color.White,
+                  modifier = Modifier.size(14.dp),
+                )
+              }
+              Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.labelLarge.copy(
+                  fontSize = 12.5.sp,
+                  fontWeight = FontWeight.ExtraBold,
+                  letterSpacing = (-0.15).sp,
+                ),
+                color = colors.textPrimary,
               )
             }
-            Text(
-              text = stringResource(R.string.app_name),
-              style = MaterialTheme.typography.titleMedium,
-              color = colors.textPrimary,
-            )
           }
-        },
-        trailing = {},
-      )
 
-        // Direct Sign-In hero for returning users after sign-out (never replays onboarding)
-        Column(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-          horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-          FannedVaultCardsHero()
-          Spacer(modifier = Modifier.height(12.dp))
+          Spacer(modifier = Modifier.height(34.dp))
+
+          // Display Headline
           Text(
-            text = stringResource(R.string.auth_welcome_back_title),
-            style = MaterialTheme.typography.headlineMedium,
+            text = stringResource(R.string.auth_welcome_headline_top),
+            style = MaterialTheme.typography.displayMedium.copy(
+              fontSize = 32.sp,
+              lineHeight = 36.sp,
+              fontWeight = FontWeight.ExtraBold,
+              letterSpacing = (-1.1).sp,
+            ),
             color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 4.dp),
           )
-          Spacer(modifier = Modifier.height(6.dp))
           Text(
-            text = stringResource(R.string.auth_welcome_back_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textMuted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp),
-          )
-        }
-
-      // Bottom: the same [Back]  dots  [Next] row on every slide, then the sign-in buttons on the last one
-      Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-      ) {
-        val anyBusy = uiState.isSigningIn || uiState.isGuestSigningIn
-
-        CoSharePrimaryButton(
-          text = stringResource(R.string.auth_continue_google),
-          onClick = onLaunchGoogleSignIn,
-          isLoading = uiState.isSigningIn,
-          enabled = !anyBusy,
-          modifier = Modifier.fillMaxWidth(),
-          leadingIcon = {
-            Icon(
-              painter = painterResource(R.drawable.ic_google),
-              contentDescription = null,
-              tint = Color.White,
-              modifier = Modifier.size(18.dp),
-            )
-          },
-        )
-
-        CoShareOutlinedButton(
-          onClick = { onAction(AuthAction.OpenEmailAuth) },
-          enabled = !anyBusy,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(
-            text = stringResource(R.string.auth_use_email),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-          )
-        }
-
-        TextButton(
-          onClick = { onAction(AuthAction.ContinueAsGuest) },
-          enabled = !anyBusy,
-          modifier = Modifier.fillMaxWidth(),
-        ) {
-          Text(
-            text = if (uiState.isGuestSigningIn) {
-              "Setting up demo workspace…"
-            } else {
-              "Continue as Guest (Try Demo Project)"
-            },
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
+            text = stringResource(R.string.auth_welcome_headline_accent),
+            style = MaterialTheme.typography.displayMedium.copy(
+              fontSize = 32.sp,
+              lineHeight = 36.sp,
+              fontWeight = FontWeight.ExtraBold,
+              letterSpacing = (-1.1).sp,
+            ),
             color = colors.brandPrimary,
           )
-        }
 
-        if (uiState.isDevAuthAvailable) {
-          CoShareOutlinedButton(
-            onClick = { onAction(AuthAction.OpenDevSignIn) },
-            enabled = !anyBusy,
-            modifier = Modifier.fillMaxWidth(),
-          ) {
-            Text(
-              text = stringResource(R.string.auth_dev_signin_button),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.SemiBold,
+          Spacer(modifier = Modifier.height(12.dp))
+
+          Text(
+            text = stringResource(R.string.auth_welcome_subtitle),
+            style = MaterialTheme.typography.bodyLarge.copy(
+              fontSize = 14.sp,
+              lineHeight = 22.sp,
+            ),
+            color = colors.textMuted,
+          )
+
+          Spacer(modifier = Modifier.height(26.dp))
+
+          // 3 V2 Feature Highlights
+          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            WelcomeFeatureCard(
+              iconRes = R.drawable.ic_v2_spark,
+              title = stringResource(R.string.auth_feature_1_title),
+              description = stringResource(R.string.auth_feature_1_desc),
+            )
+            WelcomeFeatureCard(
+              iconRes = R.drawable.ic_v2_receipt,
+              title = stringResource(R.string.auth_feature_2_title),
+              description = stringResource(R.string.auth_feature_2_desc),
+            )
+            WelcomeFeatureCard(
+              iconRes = R.drawable.ic_v2_shield,
+              title = stringResource(R.string.auth_feature_3_title),
+              description = stringResource(R.string.auth_feature_3_desc),
             )
           }
         }
 
-        Text(
-          text = stringResource(R.string.auth_signin_footnote),
-          style = MaterialTheme.typography.labelMedium,
-          color = colors.textSubtle,
-          textAlign = TextAlign.Center,
-          modifier = Modifier.fillMaxWidth(),
-        )
+        Spacer(modifier = Modifier.height(28.dp))
 
-        AppVersionLabel()
+        // Bottom CTAs matching V2 welcome footer
+        Column(
+          modifier = Modifier.fillMaxWidth(),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          val anyBusy = uiState.isSigningIn || uiState.isGuestSigningIn
+
+          CoSharePrimaryButton(
+            text = stringResource(R.string.auth_continue_google),
+            onClick = onLaunchGoogleSignIn,
+            isLoading = uiState.isSigningIn,
+            enabled = !anyBusy,
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = {
+              Icon(
+                painter = painterResource(R.drawable.ic_google),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+              )
+            },
+          )
+
+          CoShareSoftButton(
+            text = stringResource(R.string.auth_use_email),
+            onClick = { onAction(AuthAction.OpenEmailAuth) },
+            enabled = !anyBusy,
+            modifier = Modifier.fillMaxWidth(),
+          )
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            TextButton(
+              onClick = { onAction(AuthAction.ContinueAsGuest) },
+              enabled = !anyBusy,
+            ) {
+              Text(
+                text = stringResource(
+                  if (uiState.isGuestSigningIn) R.string.auth_guest_loading else R.string.auth_guest_cta,
+                ),
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
+                fontWeight = FontWeight.Bold,
+                color = colors.brandPrimary,
+              )
+            }
+          }
+
+          if (uiState.isDevAuthAvailable) {
+            CoShareSoftButton(
+              text = stringResource(R.string.auth_dev_signin_button),
+              onClick = { onAction(AuthAction.OpenDevSignIn) },
+              enabled = !anyBusy,
+              modifier = Modifier.fillMaxWidth(),
+            )
+          }
+
+          Text(
+            text = stringResource(R.string.auth_signin_footnote),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            color = colors.textSubtle,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(top = 2.dp),
+          )
+
+          AppVersionLabel()
+        }
       }
     }
   }
@@ -233,6 +273,58 @@ fun AuthScreen(
       uiState = uiState,
       onAction = onAction,
     )
+  }
+}
+
+@Composable
+private fun WelcomeFeatureCard(
+  @DrawableRes iconRes: Int,
+  title: String,
+  description: String,
+) {
+  val colors = CoShareTheme.colors
+  CoShareCard(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(18.dp),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 14.dp, vertical = 13.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(36.dp)
+          .clip(RoundedCornerShape(12.dp))
+          .background(colors.brandSoft),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          painter = painterResource(iconRes),
+          contentDescription = null,
+          tint = colors.brandPrimary,
+          modifier = Modifier.size(16.dp),
+        )
+      }
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleSmall.copy(
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+          ),
+          color = colors.textPrimary,
+        )
+        Text(
+          text = description,
+          style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+          color = colors.textMuted,
+          modifier = Modifier.padding(top = 1.dp),
+        )
+      }
+    }
   }
 }
 

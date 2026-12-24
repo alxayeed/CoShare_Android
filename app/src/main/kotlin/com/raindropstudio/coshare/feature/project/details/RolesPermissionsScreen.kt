@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,12 +19,15 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +72,6 @@ fun RolesPermissionsScreen(
       CoShareTopAppBar(
         title = stringResource(R.string.roles_title),
         onBackClick = { onAction(RolesPermissionsAction.Back) },
-        backLabel = stringResource(R.string.common_back),
         trailingContent = {
           if (uiState.canManageRoles) {
             Text(
@@ -155,18 +158,48 @@ fun RolesPermissionsScreen(
                 )
               }
 
-              Text(
-                text = roleDescription,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textMuted,
-              )
-
-              if (uiState.canManageRoles && isOrganizerRole) {
-                Text(
-                  text = stringResource(R.string.roles_locked_notice),
-                  style = MaterialTheme.typography.bodySmall,
-                  color = colors.textSubtle,
-                )
+              CoShareCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                  modifier = Modifier.padding(15.dp),
+                  verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Text(
+                      text = selectedRole.name,
+                      style = MaterialTheme.typography.titleSmall,
+                      fontWeight = FontWeight.ExtraBold,
+                      color = colors.textPrimary,
+                    )
+                    Surface(
+                      shape = RoundedCornerShape(999.dp),
+                      color = if (isOrganizerRole) colors.project.primarySoft else colors.surfaceSoft,
+                    ) {
+                      Text(
+                        text = if (isOrganizerRole) "Full access" else "Everyday access",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isOrganizerRole) colors.project.primaryText else colors.textMuted,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                      )
+                    }
+                  }
+                  Text(
+                    text = roleDescription,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted,
+                  )
+                  if (uiState.canManageRoles && isOrganizerRole) {
+                    Text(
+                      text = stringResource(R.string.roles_locked_notice),
+                      style = MaterialTheme.typography.labelSmall,
+                      color = colors.textSubtle,
+                    )
+                  }
+                }
               }
 
               CoShareCard(modifier = Modifier.fillMaxWidth()) {
@@ -192,6 +225,18 @@ fun RolesPermissionsScreen(
                   onClick = { onAction(RolesPermissionsAction.OpenDeleteConfirm(true)) },
                   enabled = !uiState.isSaving,
                   modifier = Modifier.fillMaxWidth(),
+                )
+              }
+
+              if (uiState.canManageRoles) {
+                Text(
+                  text = "Every role change is logged in Activity History.",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.textSubtle,
+                  textAlign = TextAlign.Center,
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp, bottom = 6.dp),
                 )
               }
             }
@@ -319,6 +364,13 @@ private fun PermissionRow(
           checked = enabled,
           onCheckedChange = onToggle,
           enabled = !isSaving,
+          colors = SwitchDefaults.colors(
+            checkedThumbColor = Color.White,
+            checkedTrackColor = colors.project.primary,
+            uncheckedThumbColor = colors.textMuted,
+            uncheckedTrackColor = colors.surfaceSoft,
+            uncheckedBorderColor = colors.surfaceBorder,
+          ),
         )
       } else {
         Surface(

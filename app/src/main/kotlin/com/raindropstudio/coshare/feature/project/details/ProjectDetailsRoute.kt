@@ -21,7 +21,8 @@ fun ProjectDetailsRoute(
   projectId: String,
   navigator: Navigator,
   modifier: Modifier = Modifier,
-  viewModel: ProjectDetailsViewModel = hiltViewModel(),
+  embedded: Boolean = false,
+  viewModel: ProjectDetailsViewModel = hiltViewModel(key = if (embedded) "embedded-details:$projectId" else "details:$projectId"),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val snackbarHostState = LocalSnackbarHostState.current
@@ -31,10 +32,10 @@ fun ProjectDetailsRoute(
     viewModel.load(projectId)
   }
 
-  LaunchedEffect(Unit) {
+  LaunchedEffect(projectId, embedded) {
     viewModel.events.collect { event ->
       when (event) {
-        ProjectDetailsEvent.NavigateBack -> navigator.goBack()
+        ProjectDetailsEvent.NavigateBack -> if (!embedded) navigator.goBack()
         ProjectDetailsEvent.NavigateHomeAfterLeave -> navigator.replaceAll(HomeKey)
         is ProjectDetailsEvent.NavigateToEdit -> {
           navigator.navigate(CreateEditProjectKey(projectId = event.projectId))
@@ -59,6 +60,7 @@ fun ProjectDetailsRoute(
   ProjectDetailsScreen(
     uiState = uiState,
     onAction = viewModel::onAction,
+    embedded = embedded,
     modifier = modifier,
   )
 }

@@ -24,9 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,28 +45,35 @@ fun CoSharePrimaryButton(
   leadingIcon: (@Composable () -> Unit)? = null,
 ) {
   val colors = CoShareTheme.colors
-  val brush = if (useProjectAccent) colors.project.buttonGradient else colors.brandGradient
-  val shape = RoundedCornerShape(16.dp)
+  val brush = if (useProjectAccent) colors.project.buttonGradient else colors.brandButtonGradient
+  val glowColor = if (useProjectAccent) colors.project.primary else colors.brandPrimary
+  val shape = RoundedCornerShape(15.dp)
   val interactive = enabled && !isLoading
 
   Box(
     modifier = modifier
-      .defaultMinSize(minHeight = 48.dp)
-      .clip(shape)
+      .defaultMinSize(minHeight = 46.dp)
+      .graphicsLayer {
+        alpha = if (interactive) 1f else 0.45f
+        shadowElevation = if (interactive) 8.dp.toPx() else 0f
+        this.shape = shape
+        clip = true
+        ambientShadowColor = glowColor.copy(alpha = 0.28f)
+        spotShadowColor = glowColor.copy(alpha = 0.34f)
+      }
       .background(brush = brush, shape = shape)
-      .alpha(if (interactive) 1f else 0.55f)
       .clickable(
         enabled = interactive,
         role = Role.Button,
         onClick = onClick,
       )
-      .padding(horizontal = 14.dp, vertical = 12.dp),
+      .padding(horizontal = 16.dp, vertical = 12.dp),
     contentAlignment = Alignment.Center,
   ) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
       ) {
         if (isLoading) {
           CircularProgressIndicator(
@@ -81,7 +87,7 @@ fun CoSharePrimaryButton(
         Text(
           text = text,
           style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.SemiBold,
+          fontWeight = FontWeight.Bold,
           color = Color.White,
           textAlign = TextAlign.Center,
           maxLines = 2,
@@ -104,16 +110,52 @@ fun CoShareOutlinedButton(
   OutlinedButton(
     onClick = onClick,
     enabled = enabled,
-    modifier = modifier.defaultMinSize(minHeight = 48.dp),
-    shape = RoundedCornerShape(16.dp),
-    border = BorderStroke(1.dp, colors.inputBorder),
+    modifier = modifier.defaultMinSize(minHeight = 46.dp),
+    shape = RoundedCornerShape(15.dp),
+    border = BorderStroke(1.dp, colors.surfaceBorder),
     colors = ButtonDefaults.outlinedButtonColors(
-      containerColor = colors.inputBg,
+      containerColor = colors.card,
       contentColor = colors.textPrimary,
     ),
     contentPadding = contentPadding,
     content = content,
   )
+}
+
+@Composable
+fun CoShareSoftButton(
+  text: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  leadingIcon: (@Composable () -> Unit)? = null,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    onClick = onClick,
+    enabled = enabled,
+    modifier = modifier.defaultMinSize(minHeight = 44.dp),
+    shape = RoundedCornerShape(15.dp),
+    color = colors.card,
+    contentColor = colors.textPrimary,
+    border = BorderStroke(1.dp, colors.surfaceBorder),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+      if (leadingIcon != null) leadingIcon()
+      Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+  }
 }
 
 @Composable
@@ -128,24 +170,22 @@ fun CoShareDangerButton(
   Surface(
     onClick = onClick,
     enabled = enabled,
-    modifier = modifier.defaultMinSize(minHeight = 48.dp),
-    shape = RoundedCornerShape(16.dp),
+    modifier = modifier.defaultMinSize(minHeight = 44.dp),
+    shape = RoundedCornerShape(15.dp),
     color = colors.negativeSoft,
     contentColor = colors.negative,
     border = BorderStroke(1.dp, colors.negativeBorder),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+      horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-      if (leadingIcon != null) {
-        leadingIcon()
-      }
+      if (leadingIcon != null) leadingIcon()
       Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
@@ -166,19 +206,18 @@ private fun CoShareButtonPreview() {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         CoSharePrimaryButton(
-          text = "Save Deposit",
+          text = "Save",
           onClick = {},
           useProjectAccent = true,
           modifier = Modifier.weight(1f),
         )
-        CoShareOutlinedButton(
+        CoShareSoftButton(
+          text = "Edit",
           onClick = {},
           modifier = Modifier.weight(1f),
-        ) {
-          Text("Cancel", style = MaterialTheme.typography.labelMedium)
-        }
+        )
         CoShareDangerButton(
-          text = "Void",
+          text = "Cancel",
           onClick = {},
         )
       }

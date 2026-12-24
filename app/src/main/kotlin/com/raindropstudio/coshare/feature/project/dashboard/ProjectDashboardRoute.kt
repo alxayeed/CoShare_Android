@@ -1,5 +1,6 @@
 package com.raindropstudio.coshare.feature.project.dashboard
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,9 +16,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.raindropstudio.coshare.core.navigation.AddEditEntryKey
+import com.raindropstudio.coshare.core.navigation.CreateEditProjectKey
 import com.raindropstudio.coshare.core.navigation.EntryDetailKey
+import com.raindropstudio.coshare.core.navigation.HomeKey
 import com.raindropstudio.coshare.core.navigation.Navigator
 import com.raindropstudio.coshare.core.navigation.ProjectChatKey
+import com.raindropstudio.coshare.core.navigation.ProjectDashboardKey
 import com.raindropstudio.coshare.core.navigation.ProjectDetailsKey
 
 @Composable
@@ -57,6 +61,18 @@ fun ProjectDashboardRoute(
         is ProjectDashboardEvent.NavigateToSettings -> {
           navigator.navigate(ProjectDetailsKey(projectId = event.projectId))
         }
+        is ProjectDashboardEvent.NavigateToEditProject -> {
+          navigator.navigate(CreateEditProjectKey(projectId = event.projectId))
+        }
+        is ProjectDashboardEvent.NavigateToProject -> {
+          navigator.replaceTop(ProjectDashboardKey(projectId = event.projectId))
+        }
+        ProjectDashboardEvent.NavigateToAllProjects -> {
+          navigator.replaceAll(HomeKey)
+        }
+        ProjectDashboardEvent.NavigateToCreateProject -> {
+          navigator.navigate(CreateEditProjectKey())
+        }
         is ProjectDashboardEvent.NavigateToChat -> {
           navigator.navigate(ProjectChatKey(projectId = event.projectId))
         }
@@ -83,10 +99,22 @@ fun ProjectDashboardRoute(
     }
   }
 
+  val handleBack: () -> Unit = {
+    if (uiState.activeTab != DashboardTab.SUMMARY) {
+      viewModel.onAction(ProjectDashboardAction.SelectTab(DashboardTab.SUMMARY))
+    } else {
+      navigator.goBack()
+    }
+  }
+
+  BackHandler(enabled = uiState.activeTab != DashboardTab.SUMMARY) {
+    viewModel.onAction(ProjectDashboardAction.SelectTab(DashboardTab.SUMMARY))
+  }
+
   ProjectDashboardScreen(
     uiState = uiState,
     onAction = viewModel::onAction,
-    onBackClick = { navigator.goBack() },
+    onBackClick = handleBack,
     snackbarHostState = snackbarHostState,
     modifier = modifier,
   )

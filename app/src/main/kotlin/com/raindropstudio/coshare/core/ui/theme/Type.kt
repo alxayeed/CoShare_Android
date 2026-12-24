@@ -1,93 +1,227 @@
 package com.raindropstudio.coshare.core.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.raindropstudio.coshare.R
+
+@OptIn(ExperimentalTextApi::class)
+val PlusJakartaSans = FontFamily(
+  Font(
+    resId = R.font.plus_jakarta_sans,
+    weight = FontWeight.Normal,
+    variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+  ),
+  Font(
+    resId = R.font.plus_jakarta_sans,
+    weight = FontWeight.Medium,
+    variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+  ),
+  Font(
+    resId = R.font.plus_jakarta_sans,
+    weight = FontWeight.SemiBold,
+    variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+  ),
+  Font(
+    resId = R.font.plus_jakarta_sans,
+    weight = FontWeight.Bold,
+    variationSettings = FontVariation.Settings(FontVariation.weight(700)),
+  ),
+  Font(
+    resId = R.font.plus_jakarta_sans,
+    weight = FontWeight.ExtraBold,
+    variationSettings = FontVariation.Settings(FontVariation.weight(800)),
+  ),
+)
+
+@OptIn(ExperimentalTextApi::class)
+val JetBrainsMono = FontFamily(
+  Font(
+    resId = R.font.jetbrains_mono,
+    weight = FontWeight.Normal,
+    variationSettings = FontVariation.Settings(FontVariation.weight(400)),
+  ),
+  Font(
+    resId = R.font.jetbrains_mono,
+    weight = FontWeight.Medium,
+    variationSettings = FontVariation.Settings(FontVariation.weight(500)),
+  ),
+  Font(
+    resId = R.font.jetbrains_mono,
+    weight = FontWeight.SemiBold,
+    variationSettings = FontVariation.Settings(FontVariation.weight(600)),
+  ),
+  Font(
+    resId = R.font.jetbrains_mono,
+    weight = FontWeight.Bold,
+    variationSettings = FontVariation.Settings(FontVariation.weight(700)),
+  ),
+  Font(
+    resId = R.font.jetbrains_mono,
+    weight = FontWeight.ExtraBold,
+    variationSettings = FontVariation.Settings(FontVariation.weight(800)),
+  ),
+)
 
 object CoShareTextStyles {
   val displayAmount = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Bold,
-    fontSize = 30.sp,
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 33.sp,
     lineHeight = 36.sp,
-    letterSpacing = (-0.02).em,
+    letterSpacing = (-0.04).em,
+    fontFeatureSettings = "tnum",
+  )
+
+  val displayHero = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 30.sp,
+    lineHeight = 34.sp,
+    letterSpacing = (-0.035).em,
+    fontFeatureSettings = "tnum",
+  )
+
+  val displayMedium = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 24.sp,
+    lineHeight = 28.sp,
+    letterSpacing = (-0.03).em,
     fontFeatureSettings = "tnum",
   )
 
   val headlineMedium = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Bold,
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.ExtraBold,
     fontSize = 20.sp,
-    lineHeight = 26.sp,
-    letterSpacing = (-0.015).em,
+    lineHeight = 25.sp,
+    letterSpacing = (-0.025).em,
   )
 
   val titleMedium = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Bold,
-    fontSize = 16.sp,
-    lineHeight = 22.sp,
-    letterSpacing = (-0.01).em,
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 15.sp,
+    lineHeight = 20.sp,
+    letterSpacing = (-0.015).em,
   )
 
   val titleSmall = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.SemiBold,
-    fontSize = 14.sp,
-    lineHeight = 20.sp,
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.Bold,
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    letterSpacing = (-0.01).em,
   )
 
-  val bodyMedium = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Normal,
+  val bodyLarge = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.Medium,
     fontSize = 13.sp,
     lineHeight = 19.sp,
   )
 
-  val labelMedium = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.SemiBold,
+  val bodyMedium = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.Normal,
     fontSize = 12.sp,
+    lineHeight = 18.sp,
+  )
+
+  val labelLarge = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.Bold,
+    fontSize = 13.sp,
     lineHeight = 16.sp,
+  )
+
+  val labelMedium = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.Bold,
+    fontSize = 11.5.sp,
+    lineHeight = 15.sp,
     letterSpacing = 0.01.em,
   )
 
   val labelOverline = TextStyle(
-    fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Bold,
-    fontSize = 11.sp,
-    lineHeight = 14.sp,
-    letterSpacing = 0.06.em,
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 10.sp,
+    lineHeight = 13.sp,
+    letterSpacing = 0.08.em,
   )
 
   val monoCode = TextStyle(
-    fontFamily = FontFamily.Monospace,
+    fontFamily = JetBrainsMono,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 12.sp,
+    fontSize = 11.5.sp,
+    lineHeight = 16.sp,
+    fontFeatureSettings = "tnum",
+  )
+
+  val monoAmount = TextStyle(
+    fontFamily = JetBrainsMono,
+    fontWeight = FontWeight.Bold,
+    fontSize = 12.5.sp,
     lineHeight = 16.sp,
     fontFeatureSettings = "tnum",
   )
 
   val microBadge = TextStyle(
-    fontFamily = FontFamily.SansSerif,
+    fontFamily = PlusJakartaSans,
     fontWeight = FontWeight.ExtraBold,
-    fontSize = 8.sp,
-    lineHeight = 10.sp,
-    letterSpacing = (-0.01).em,
+    fontSize = 9.sp,
+    lineHeight = 11.sp,
+    letterSpacing = 0.01.em,
+  )
+
+  val dockLabel = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.Bold,
+    fontSize = 9.5.sp,
+    lineHeight = 12.sp,
+    letterSpacing = 0.01.em,
   )
 }
 
 val CoShareTypography = Typography(
+  displayLarge = CoShareTextStyles.displayAmount,
+  displayMedium = CoShareTextStyles.displayHero,
   displaySmall = CoShareTextStyles.displayAmount,
+  headlineLarge = CoShareTextStyles.displayHero,
   headlineMedium = CoShareTextStyles.headlineMedium,
+  headlineSmall = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 18.sp,
+    lineHeight = 23.sp,
+    letterSpacing = (-0.02).em,
+  ),
+  titleLarge = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 17.sp,
+    lineHeight = 22.sp,
+    letterSpacing = (-0.02).em,
+  ),
   titleMedium = CoShareTextStyles.titleMedium,
   titleSmall = CoShareTextStyles.titleSmall,
-  bodyLarge = CoShareTextStyles.titleSmall.copy(fontWeight = FontWeight.Normal, fontSize = 14.sp),
+  bodyLarge = CoShareTextStyles.bodyLarge,
   bodyMedium = CoShareTextStyles.bodyMedium,
-  labelLarge = CoShareTextStyles.labelMedium.copy(fontSize = 13.sp),
+  bodySmall = TextStyle(
+    fontFamily = PlusJakartaSans,
+    fontWeight = FontWeight.Normal,
+    fontSize = 11.sp,
+    lineHeight = 16.sp,
+  ),
+  labelLarge = CoShareTextStyles.labelLarge,
   labelMedium = CoShareTextStyles.labelMedium,
   labelSmall = CoShareTextStyles.labelOverline,
 )

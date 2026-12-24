@@ -5,6 +5,7 @@ import com.raindropstudio.coshare.domain.model.LedgerEntryDetail
 
 data class EntryDetailUiState(
   val projectId: String = "",
+  val projectName: String = "",
   val entryId: String = "",
   val colorHex: String? = null,
   val currency: String = "BDT",

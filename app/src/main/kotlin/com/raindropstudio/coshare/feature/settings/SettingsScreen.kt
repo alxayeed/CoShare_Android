@@ -49,20 +49,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
-import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.AppVersionLabel
 import com.raindropstudio.coshare.core.ui.component.CoShareBottomSheetPicker
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareCircleIconButton
 import com.raindropstudio.coshare.core.ui.component.CoShareCurrencyPickerSheet
 import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
-import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
@@ -98,27 +97,29 @@ fun SettingsScreen(
       onBackClick = { onAction(SettingsAction.Back) },
       backLabel = if (uiState.isEditingProfile) stringResource(R.string.common_cancel) else null,
       trailingContent = {
-        val actionLabel = stringResource(
-          if (uiState.isEditingProfile) R.string.common_save else R.string.common_edit,
-        )
-        Text(
-          text = actionLabel,
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.SemiBold,
-          color = if (uiState.isSavingProfile) colors.textSubtle else colors.brandPrimary,
-          modifier = Modifier
-            .clip(CircleShape)
-            .clickable(
-              enabled = !uiState.isSavingProfile,
-              role = Role.Button,
-              onClick = {
-                onAction(
-                  if (uiState.isEditingProfile) SettingsAction.SaveProfile else SettingsAction.EnterEditMode,
-                )
-              },
+        if (uiState.isEditingProfile) {
+          Surface(
+            onClick = { onAction(SettingsAction.SaveProfile) },
+            enabled = !uiState.isSavingProfile,
+            shape = CircleShape,
+            color = if (uiState.isSavingProfile) colors.surfaceSoft else colors.brandSoft,
+            border = BorderStroke(1.dp, colors.brandPrimary.copy(alpha = 0.25f)),
+          ) {
+            Text(
+              text = stringResource(R.string.common_save),
+              style = MaterialTheme.typography.labelMedium,
+              fontWeight = FontWeight.Bold,
+              color = if (uiState.isSavingProfile) colors.textSubtle else colors.brandPrimary,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+          }
+        } else {
+          CoShareCircleIconButton(
+            onClick = { onAction(SettingsAction.EnterEditMode) },
+            contentDescription = stringResource(R.string.common_edit),
+            iconRes = R.drawable.ic_v2_edit,
+          )
+        }
       },
     )
 
@@ -261,80 +262,83 @@ private fun ProfileHeader(
   projectsCount: Int,
 ) {
   val colors = CoShareTheme.colors
-  Column(
+  CoShareCard(
     modifier = Modifier.fillMaxWidth(),
-    horizontalAlignment = Alignment.CenterHorizontally,
+    shape = RoundedCornerShape(20.dp),
   ) {
-    PartnerAvatar(
-      name = displayName,
-      avatarUrl = avatarUrl,
-      size = 80.dp,
-      backgroundBrush = colors.brandGradient,
-    )
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    Text(
-      text = displayName,
-      style = MaterialTheme.typography.titleMedium,
-      fontWeight = FontWeight.Bold,
-      color = colors.textPrimary,
-      textAlign = TextAlign.Center,
-    )
-
-    if (!email.isNullOrBlank()) {
-      Spacer(modifier = Modifier.height(2.dp))
-      Text(
-        text = email,
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.textMuted,
-        textAlign = TextAlign.Center,
-      )
-    }
-
-    Spacer(modifier = Modifier.height(10.dp))
-
-    FlowRow(
-      horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Surface(
-        shape = RoundedCornerShape(50),
-        color = if (isGoogleAccount) colors.brandSoft else colors.surfaceSoft,
-        border = BorderStroke(
-          width = 1.dp,
-          color = if (isGoogleAccount) colors.brandPrimary.copy(alpha = 0.25f) else colors.surfaceBorder,
-        ),
-      ) {
+      PartnerAvatar(
+        name = displayName,
+        avatarUrl = avatarUrl,
+        size = 48.dp,
+        backgroundBrush = colors.brandGradient,
+      )
+      Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = stringResource(
-            when {
-              isGuestAccount -> R.string.settings_guest_account
-              isGoogleAccount -> R.string.settings_google_verified
-              else -> R.string.settings_dev_account
-            },
-          ),
-          style = MaterialTheme.typography.labelMedium,
-          color = if (isGoogleAccount) colors.brandPrimary else colors.textMuted,
-          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-      }
-
-      Surface(
-        shape = RoundedCornerShape(50),
-        color = colors.card,
-        border = BorderStroke(1.dp, colors.cardBorder),
-      ) {
-        Text(
-          text = if (projectsCount == 1) {
-            stringResource(R.string.settings_projects_count_one)
-          } else {
-            stringResource(R.string.settings_projects_count_many, projectsCount)
-          },
-          style = MaterialTheme.typography.labelMedium,
+          text = displayName,
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
           color = colors.textPrimary,
-          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
+        if (!email.isNullOrBlank()) {
+          Text(
+            text = email,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Surface(
+            shape = CircleShape,
+            color = if (isGoogleAccount) colors.brandSoft else colors.surfaceSoft,
+            border = BorderStroke(
+              1.dp,
+              if (isGoogleAccount) colors.brandPrimary.copy(alpha = 0.25f) else colors.surfaceBorder,
+            ),
+          ) {
+            Text(
+              text = stringResource(
+                when {
+                  isGuestAccount -> R.string.settings_guest_account
+                  isGoogleAccount -> R.string.settings_google_verified
+                  else -> R.string.settings_dev_account
+                },
+              ),
+              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+              color = if (isGoogleAccount) colors.brandPrimary else colors.textMuted,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+          }
+          Surface(
+            shape = CircleShape,
+            color = colors.surfaceSoft,
+            border = BorderStroke(1.dp, colors.surfaceBorder),
+          ) {
+            Text(
+              text = if (projectsCount == 1) {
+                stringResource(R.string.settings_projects_count_one)
+              } else {
+                stringResource(R.string.settings_projects_count_many, projectsCount)
+              },
+              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+              color = colors.textPrimary,
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+          }
+        }
       }
     }
   }
@@ -345,148 +349,221 @@ private fun ViewProfileSection(
   uiState: SettingsUiState,
   onAction: (SettingsAction) -> Unit,
 ) {
+  val colors = CoShareTheme.colors
+  val context = LocalContext.current
   val formattedPhone = if (uiState.phone.isNotBlank()) {
     "${uiState.phoneCountryCode} ${uiState.phone}"
   } else {
     stringResource(R.string.settings_phone_empty)
   }
 
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    SectionHeaderText(text = stringResource(R.string.settings_section_profile))
-    CoShareCard(modifier = Modifier.fillMaxWidth()) {
-      ProfileDetailRow(
-        iconRes = R.drawable.ic_phone,
-        label = stringResource(R.string.settings_phone_label),
-        value = formattedPhone,
-        isMuted = uiState.phone.isBlank(),
-        isTabular = uiState.phone.isNotBlank(),
-      )
-      CoShareDivider()
-      ProfileDetailRow(
-        iconRes = R.drawable.ic_bio,
-        label = stringResource(R.string.settings_bio_label),
-        value = uiState.bio.ifBlank { stringResource(R.string.settings_bio_empty) },
-        isMuted = uiState.bio.isBlank(),
-      )
-      CoShareDivider()
-      ProfileDetailRow(
-        iconRes = R.drawable.ic_calendar,
-        label = stringResource(R.string.settings_member_since_label),
-        value = uiState.memberSinceLabel.ifBlank { "—" },
-        isMuted = uiState.memberSinceLabel.isBlank(),
-      )
-    }
-  }
-
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    SectionHeaderText(text = stringResource(R.string.settings_section_preferences))
-    CoShareCard(modifier = Modifier.fillMaxWidth()) {
-      DefaultCurrencyRow(
-        currencyCode = uiState.defaultCurrency,
-        onClick = { onAction(SettingsAction.OpenCurrencyPicker(true)) },
-      )
-      CoShareDivider()
-      PreferenceSegmentedRow(
-        title = stringResource(R.string.settings_theme_label),
-        subtitle = stringResource(R.string.settings_theme_desc),
-        items = listOf(
-          SegmentItem(ThemePreference.SYSTEM, stringResource(R.string.settings_theme_system)),
-          SegmentItem(ThemePreference.LIGHT, stringResource(R.string.settings_theme_light)),
-          SegmentItem(ThemePreference.DARK, stringResource(R.string.settings_theme_dark)),
-        ),
-        selectedKey = uiState.themePreference,
-        onSelect = { onAction(SettingsAction.SelectTheme(it)) },
-      )
-      CoShareDivider()
-      PreferenceSwitchRow(
-        title = stringResource(R.string.settings_push_label),
-        subtitle = stringResource(R.string.settings_push_desc),
-        checked = uiState.pushNotificationsEnabled,
-        onCheckedChange = { onAction(SettingsAction.TogglePushNotifications(it)) },
-      )
-      CoShareDivider()
-      PreferenceSwitchRow(
-        title = stringResource(R.string.settings_biometric_label),
-        subtitle = stringResource(
-          if (uiState.canUseBiometrics) {
-            R.string.settings_biometric_desc
-          } else {
-            R.string.settings_biometric_unavailable
-          },
-        ),
-        checked = uiState.biometricLockEnabled,
-        onCheckedChange = { onAction(SettingsAction.ToggleBiometricLock(it)) },
-      )
-      CoShareDivider()
-      PreferenceSegmentedRow(
-        title = stringResource(R.string.settings_font_size_label),
-        subtitle = stringResource(R.string.settings_font_size_desc),
-        items = listOf(
-          SegmentItem(FontSizeScale.SMALL, stringResource(R.string.settings_font_small)),
-          SegmentItem(FontSizeScale.MEDIUM, stringResource(R.string.settings_font_medium)),
-          SegmentItem(FontSizeScale.LARGE, stringResource(R.string.settings_font_large)),
-        ),
-        selectedKey = uiState.fontSizeScale,
-        onSelect = { onAction(SettingsAction.SelectFontSize(it)) },
-      )
-      CoShareDivider()
-      TourLinkRow(onClick = { onAction(SettingsAction.OpenTour) })
-    }
-  }
-
-  val context = LocalContext.current
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    SectionHeaderText(text = stringResource(R.string.settings_section_legal))
-    CoShareCard(modifier = Modifier.fillMaxWidth()) {
-      SettingsLinkRow(
-        title = stringResource(R.string.settings_privacy_label),
-        subtitle = stringResource(R.string.settings_privacy_desc),
-        onClick = { openWebPage(context, WebLinks.PRIVACY_POLICY) },
-      )
-      CoShareDivider()
-      SettingsLinkRow(
-        title = stringResource(R.string.settings_delete_web_label),
-        subtitle = stringResource(R.string.settings_delete_web_desc),
-        onClick = { openWebPage(context, WebLinks.DELETE_ACCOUNT) },
-      )
-    }
-  }
-
-  Column(
-    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(10.dp),
+  // Primary Preferences card (mirrors V2 renderSettings layout)
+  CoShareCard(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(20.dp),
   ) {
-    CoShareOutlinedButton(
-      onClick = { onAction(SettingsAction.SignOut) },
-      enabled = !uiState.isSigningOut && !uiState.isDeletingAccount,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Icon(
-        painter = painterResource(R.drawable.ic_sign_out),
-        contentDescription = null,
-        modifier = Modifier.size(16.dp),
-      )
-      Spacer(modifier = Modifier.size(8.dp))
-      Text(
-        text = stringResource(R.string.settings_sign_out),
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-      )
-    }
+    DefaultCurrencyRow(
+      currencyCode = uiState.defaultCurrency,
+      onClick = { onAction(SettingsAction.OpenCurrencyPicker(true)) },
+    )
+    CoShareDivider()
+    PreferenceSegmentedRow(
+      iconRes = if (uiState.themePreference == ThemePreference.DARK) R.drawable.ic_v2_moon else R.drawable.ic_v2_sun,
+      title = stringResource(R.string.settings_theme_label),
+      subtitle = stringResource(R.string.settings_theme_desc),
+      items = listOf(
+        SegmentItem(ThemePreference.SYSTEM, stringResource(R.string.settings_theme_system)),
+        SegmentItem(ThemePreference.LIGHT, stringResource(R.string.settings_theme_light)),
+        SegmentItem(ThemePreference.DARK, stringResource(R.string.settings_theme_dark)),
+      ),
+      selectedKey = uiState.themePreference,
+      onSelect = { onAction(SettingsAction.SelectTheme(it)) },
+    )
+    CoShareDivider()
+    PreferenceSwitchRow(
+      iconRes = R.drawable.ic_v2_bell,
+      title = stringResource(R.string.settings_push_label),
+      subtitle = stringResource(R.string.settings_push_desc),
+      checked = uiState.pushNotificationsEnabled,
+      onCheckedChange = { onAction(SettingsAction.TogglePushNotifications(it)) },
+    )
+    CoShareDivider()
+    PreferenceSwitchRow(
+      iconRes = R.drawable.ic_v2_shield,
+      title = stringResource(R.string.settings_biometric_label),
+      subtitle = stringResource(
+        if (uiState.canUseBiometrics) {
+          R.string.settings_biometric_desc
+        } else {
+          R.string.settings_biometric_unavailable
+        },
+      ),
+      checked = uiState.biometricLockEnabled,
+      onCheckedChange = { onAction(SettingsAction.ToggleBiometricLock(it)) },
+    )
+    CoShareDivider()
+    PreferenceSegmentedRow(
+      iconRes = R.drawable.ic_v2_spark,
+      title = stringResource(R.string.settings_font_size_label),
+      subtitle = stringResource(R.string.settings_font_size_desc),
+      items = listOf(
+        SegmentItem(FontSizeScale.SMALL, stringResource(R.string.settings_font_small)),
+        SegmentItem(FontSizeScale.MEDIUM, stringResource(R.string.settings_font_medium)),
+        SegmentItem(FontSizeScale.LARGE, stringResource(R.string.settings_font_large)),
+      ),
+      selectedKey = uiState.fontSizeScale,
+      onSelect = { onAction(SettingsAction.SelectFontSize(it)) },
+    )
+  }
 
-    CoShareDangerButton(
-      text = stringResource(R.string.settings_delete_account),
-      onClick = { onAction(SettingsAction.OpenDeleteDialog(true)) },
-      enabled = !uiState.isSigningOut && !uiState.isDeletingAccount,
-      modifier = Modifier.fillMaxWidth(),
-      leadingIcon = {
+  // Profile details card
+  CoShareCard(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(20.dp),
+  ) {
+    ProfileDetailRow(
+      iconRes = R.drawable.ic_phone,
+      label = stringResource(R.string.settings_phone_label),
+      value = formattedPhone,
+      isMuted = uiState.phone.isBlank(),
+      isTabular = uiState.phone.isNotBlank(),
+    )
+    CoShareDivider()
+    ProfileDetailRow(
+      iconRes = R.drawable.ic_bio,
+      label = stringResource(R.string.settings_bio_label),
+      value = uiState.bio.ifBlank { stringResource(R.string.settings_bio_empty) },
+      isMuted = uiState.bio.isBlank(),
+    )
+    CoShareDivider()
+    ProfileDetailRow(
+      iconRes = R.drawable.ic_v2_calendar,
+      label = stringResource(R.string.settings_member_since_label),
+      value = uiState.memberSinceLabel.ifBlank { "—" },
+      isMuted = uiState.memberSinceLabel.isBlank(),
+    )
+  }
+
+  // Quick tour & Legal card
+  CoShareCard(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(20.dp),
+  ) {
+    TourLinkRow(onClick = { onAction(SettingsAction.OpenTour) })
+    CoShareDivider()
+    SettingsLinkRow(
+      iconRes = R.drawable.ic_v2_shield,
+      title = stringResource(R.string.settings_privacy_label),
+      subtitle = stringResource(R.string.settings_privacy_desc),
+      onClick = { openWebPage(context, WebLinks.PRIVACY_POLICY) },
+    )
+    CoShareDivider()
+    SettingsLinkRow(
+      iconRes = R.drawable.ic_v2_info,
+      title = stringResource(R.string.settings_delete_web_label),
+      subtitle = stringResource(R.string.settings_delete_web_desc),
+      onClick = { openWebPage(context, WebLinks.DELETE_ACCOUNT) },
+    )
+  }
+
+  // Sign out & Delete account grouped V2 card
+  CoShareCard(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(bottom = 10.dp),
+    shape = RoundedCornerShape(20.dp),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .clickable(
+          enabled = !uiState.isSigningOut && !uiState.isDeletingAccount,
+          role = Role.Button,
+          onClick = { onAction(SettingsAction.SignOut) },
+        )
+        .padding(horizontal = 16.dp, vertical = 13.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(34.dp)
+          .clip(RoundedCornerShape(10.dp))
+          .background(colors.negativeSoft),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          painter = painterResource(R.drawable.ic_v2_log_out),
+          contentDescription = null,
+          tint = colors.negative,
+          modifier = Modifier.size(16.dp),
+        )
+      }
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = stringResource(R.string.settings_sign_out),
+          style = MaterialTheme.typography.titleSmall.copy(
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+          ),
+          color = colors.negative,
+        )
+        Text(
+          text = stringResource(R.string.settings_sign_out_desc),
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.textMuted,
+        )
+      }
+    }
+    CoShareDivider()
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .clickable(
+          enabled = !uiState.isSigningOut && !uiState.isDeletingAccount,
+          role = Role.Button,
+          onClick = { onAction(SettingsAction.OpenDeleteDialog(true)) },
+        )
+        .padding(horizontal = 16.dp, vertical = 13.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(34.dp)
+          .clip(RoundedCornerShape(10.dp))
+          .background(colors.negativeSoft),
+        contentAlignment = Alignment.Center,
+      ) {
         Icon(
           painter = painterResource(R.drawable.ic_trash),
           contentDescription = null,
+          tint = colors.negative,
           modifier = Modifier.size(16.dp),
         )
-      },
-    )
+      }
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = stringResource(R.string.settings_delete_account),
+          style = MaterialTheme.typography.titleSmall.copy(
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+          ),
+          color = colors.negative,
+        )
+        Text(
+          text = stringResource(R.string.settings_delete_web_desc),
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.textMuted,
+        )
+      }
+      Icon(
+        painter = painterResource(R.drawable.ic_v2_chev_right),
+        contentDescription = null,
+        tint = colors.textSubtle,
+        modifier = Modifier.size(14.dp),
+      )
+    }
   }
 }
 
@@ -545,7 +622,7 @@ private fun EditProfileSection(
                 color = colors.textPrimary,
               )
               Icon(
-                painter = painterResource(R.drawable.ic_chevron_down),
+                painter = painterResource(R.drawable.ic_v2_chev_down),
                 contentDescription = stringResource(R.string.settings_country_code_label),
                 tint = colors.textMuted,
                 modifier = Modifier.size(12.dp),
@@ -589,7 +666,7 @@ private fun EditProfileSection(
                 color = colors.textPrimary,
               )
               Icon(
-                painter = painterResource(R.drawable.ic_chevron_down),
+                painter = painterResource(R.drawable.ic_v2_chev_down),
                 contentDescription = stringResource(R.string.settings_country_code_label),
                 tint = colors.textMuted,
                 modifier = Modifier.size(12.dp),
@@ -667,16 +744,6 @@ private fun EditProfileSection(
 }
 
 @Composable
-private fun SectionHeaderText(text: String) {
-  Text(
-    text = text,
-    style = MaterialTheme.typography.labelSmall,
-    color = CoShareTheme.colors.textMuted,
-    modifier = Modifier.padding(horizontal = 4.dp),
-  )
-}
-
-@Composable
 private fun ProfileDetailRow(
   @DrawableRes iconRes: Int,
   label: String,
@@ -685,39 +752,46 @@ private fun ProfileDetailRow(
   isTabular: Boolean = false,
 ) {
   val colors = CoShareTheme.colors
-  val baseValueStyle = MaterialTheme.typography.bodyMedium
-  CoShareAdaptiveSpaceBetween(
-    modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-    verticalSpacing = 4.dp,
-    leading = {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-      ) {
-        Icon(
-          painter = painterResource(iconRes),
-          contentDescription = null,
-          tint = colors.textMuted,
-          modifier = Modifier.size(16.dp),
-        )
-        Text(
-          text = label,
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textMuted,
-        )
-      }
-    },
-    trailing = {
+  val baseValueStyle = MaterialTheme.typography.bodySmall
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Box(
+      modifier = Modifier
+        .size(34.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .background(colors.surfaceSoft),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = colors.textMuted,
+        modifier = Modifier.size(16.dp),
+      )
+    }
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.titleSmall.copy(
+          fontSize = 13.sp,
+          fontWeight = FontWeight.Bold,
+        ),
+        color = colors.textPrimary,
+      )
       Text(
         text = value,
         style = if (isTabular) baseValueStyle.tabular() else baseValueStyle,
-        fontWeight = if (isMuted) FontWeight.Normal else FontWeight.SemiBold,
-        color = if (isMuted) colors.textSubtle else colors.textPrimary,
+        color = if (isMuted) colors.textSubtle else colors.textMuted,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
       )
-    },
-  )
+    }
+  }
 }
 
 @Composable
@@ -787,7 +861,7 @@ private fun DefaultCurrencyRow(
         )
       }
       Icon(
-        painter = painterResource(R.drawable.ic_chevron_right),
+        painter = painterResource(R.drawable.ic_v2_chev_right),
         contentDescription = null,
         tint = colors.textMuted,
         modifier = Modifier.size(14.dp),
@@ -797,43 +871,97 @@ private fun DefaultCurrencyRow(
 }
 
 @Composable
-private fun SettingsLinkRow(title: String, subtitle: String, onClick: () -> Unit) {
+private fun SettingsLinkRow(
+  @DrawableRes iconRes: Int,
+  title: String,
+  subtitle: String,
+  onClick: () -> Unit,
+) {
   val colors = CoShareTheme.colors
-  Column(
+  Row(
     modifier = Modifier
       .fillMaxWidth()
       .clickable(role = Role.Button, onClick = onClick)
       .padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Text(text = title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-    Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+    Box(
+      modifier = Modifier
+        .size(34.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .background(colors.surfaceSoft),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = colors.textMuted,
+        modifier = Modifier.size(16.dp),
+      )
+    }
+    Column(modifier = Modifier.weight(1f)) {
+      Text(text = title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+      Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
+    }
+    Icon(
+      painter = painterResource(R.drawable.ic_v2_chev_right),
+      contentDescription = null,
+      tint = colors.textSubtle,
+      modifier = Modifier.size(14.dp),
+    )
   }
 }
 
 @Composable
 private fun TourLinkRow(onClick: () -> Unit) {
   val colors = CoShareTheme.colors
-  Column(
+  Row(
     modifier = Modifier
       .fillMaxWidth()
-      .clickable(onClick = onClick)
+      .clickable(role = Role.Button, onClick = onClick)
       .padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Text(
-      text = stringResource(R.string.settings_tour_label),
-      style = MaterialTheme.typography.titleSmall,
-      color = colors.textPrimary,
-    )
-    Text(
-      text = stringResource(R.string.settings_tour_desc),
-      style = MaterialTheme.typography.bodyMedium,
-      color = colors.textMuted,
+    Box(
+      modifier = Modifier
+        .size(34.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .background(colors.surfaceSoft),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_v2_compass),
+        contentDescription = null,
+        tint = colors.textMuted,
+        modifier = Modifier.size(16.dp),
+      )
+    }
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = stringResource(R.string.settings_tour_label),
+        style = MaterialTheme.typography.titleSmall,
+        color = colors.textPrimary,
+      )
+      Text(
+        text = stringResource(R.string.settings_tour_desc),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.textMuted,
+      )
+    }
+    Icon(
+      painter = painterResource(R.drawable.ic_v2_chev_right),
+      contentDescription = null,
+      tint = colors.textSubtle,
+      modifier = Modifier.size(14.dp),
     )
   }
 }
 
 @Composable
 private fun PreferenceSwitchRow(
+  @DrawableRes iconRes: Int,
   title: String,
   subtitle: String,
   checked: Boolean,
@@ -847,6 +975,20 @@ private fun PreferenceSwitchRow(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
+    Box(
+      modifier = Modifier
+        .size(34.dp)
+        .clip(RoundedCornerShape(10.dp))
+        .background(colors.surfaceSoft),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        painter = painterResource(iconRes),
+        contentDescription = null,
+        tint = colors.textMuted,
+        modifier = Modifier.size(16.dp),
+      )
+    }
     Column(modifier = Modifier.weight(1f)) {
       Text(
         text = title,
@@ -875,6 +1017,7 @@ private fun PreferenceSwitchRow(
 
 @Composable
 private fun <T> PreferenceSegmentedRow(
+  @DrawableRes iconRes: Int,
   title: String,
   subtitle: String,
   items: List<SegmentItem<T>>,
@@ -886,19 +1029,41 @@ private fun <T> PreferenceSegmentedRow(
     modifier = Modifier
       .fillMaxWidth()
       .padding(horizontal = 16.dp, vertical = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Column {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = colors.textPrimary,
-      )
-      Text(
-        text = subtitle,
-        style = MaterialTheme.typography.bodyMedium,
-        color = colors.textMuted,
-      )
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(34.dp)
+          .clip(RoundedCornerShape(10.dp))
+          .background(colors.surfaceSoft),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          painter = painterResource(iconRes),
+          contentDescription = null,
+          tint = colors.textMuted,
+          modifier = Modifier.size(16.dp),
+        )
+      }
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleSmall.copy(
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+          ),
+          color = colors.textPrimary,
+        )
+        Text(
+          text = subtitle,
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.textMuted,
+        )
+      }
     }
     CoShareSegmentedControl(
       items = items,

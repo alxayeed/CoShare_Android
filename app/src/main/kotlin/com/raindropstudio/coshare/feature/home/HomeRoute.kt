@@ -9,6 +9,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.raindropstudio.coshare.core.navigation.AddEditEntryKey
 import com.raindropstudio.coshare.core.navigation.ChatInboxKey
 import com.raindropstudio.coshare.core.navigation.CreateEditProjectKey
 import com.raindropstudio.coshare.core.navigation.InvitePreviewKey
@@ -41,7 +42,15 @@ fun HomeRoute(
           navigator.navigate(InvitePreviewKey(code = event.code))
         }
         is HomeEvent.NavigateToProject -> {
-          navigator.navigate(ProjectDashboardKey(projectId = event.projectId))
+          navigator.navigate(
+            ProjectDashboardKey(
+              projectId = event.projectId,
+              initialTab = event.initialTab,
+            ),
+          )
+        }
+        is HomeEvent.NavigateToAddEntry -> {
+          navigator.navigate(AddEditEntryKey(projectId = event.projectId))
         }
         HomeEvent.NavigateToChatInbox -> {
           navigator.navigate(ChatInboxKey)

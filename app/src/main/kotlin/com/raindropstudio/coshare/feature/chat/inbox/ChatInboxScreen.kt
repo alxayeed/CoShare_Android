@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -31,20 +33,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
-import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
-import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
@@ -64,8 +66,9 @@ fun ChatInboxScreen(
       uiState.totalUnreadCount,
       uiState.items.size,
     )
-    uiState.items.isNotEmpty() -> stringResource(
-      R.string.chat_inbox_subtitle_chats,
+    uiState.items.isNotEmpty() -> pluralStringResource(
+      R.plurals.chat_inbox_subtitle_chats,
+      uiState.items.size,
       uiState.items.size,
     )
     else -> null
@@ -87,7 +90,6 @@ fun ChatInboxScreen(
         activeFilter = uiState.activeFilter,
         onSelectFilter = { onAction(ChatInboxAction.SelectFilter(it)) },
       )
-      CoShareDivider()
     }
 
     PullToRefreshBox(
@@ -134,8 +136,8 @@ fun ChatInboxScreen(
               modifier = Modifier
                 .fillMaxSize()
                 .navigationBarsPadding(),
-              contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-              verticalArrangement = Arrangement.spacedBy(10.dp),
+              contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+              verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
               items(
                 items = uiState.visibleItems,
@@ -164,9 +166,9 @@ private fun InboxFilterStrip(
   LazyRow(
     modifier = Modifier
       .fillMaxWidth()
-      .background(colors.header),
-    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
+      .background(colors.canvas),
+    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     items(ChatInboxFilter.entries) { filter ->
       val selected = filter == activeFilter
@@ -176,22 +178,22 @@ private fun InboxFilterStrip(
         ChatInboxFilter.MENTIONS -> stringResource(R.string.chat_inbox_filter_mentions)
       }
       Surface(
-        shape = RoundedCornerShape(50),
-        color = if (selected) colors.brandSoft else colors.surfaceSoft,
+        shape = CircleShape,
+        color = if (selected) colors.project.primarySoft else colors.card,
         border = BorderStroke(
           width = 1.dp,
-          color = if (selected) colors.brandPrimary else colors.surfaceBorder,
+          color = if (selected) colors.project.primaryBorder else colors.surfaceBorder,
         ),
         modifier = Modifier
-          .clip(RoundedCornerShape(50))
+          .clip(CircleShape)
           .clickable(role = Role.Tab) { onSelectFilter(filter) },
       ) {
         Text(
           text = label,
-          style = MaterialTheme.typography.labelMedium,
-          fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-          color = if (selected) colors.brandPrimary else colors.textMuted,
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+          style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+          fontWeight = FontWeight.SemiBold,
+          color = if (selected) colors.project.primaryText else colors.textPrimary,
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
       }
     }
@@ -217,13 +219,14 @@ private fun ChatInboxRowCard(
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 14.dp, vertical = 12.dp),
+          .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Box(
           modifier = Modifier
-            .size(48.dp)
-            .clip(RoundedCornerShape(14.dp)),
+            .size(42.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.project.buttonGradient),
           contentAlignment = Alignment.Center,
         ) {
           if (!coverPhotoUrl.isNullOrBlank()) {
@@ -234,25 +237,27 @@ private fun ChatInboxRowCard(
               modifier = Modifier.fillMaxSize(),
             )
           } else {
-            ProjectCoverArtwork(
-              photoModel = null,
-              contentDescription = row.projectName,
-              modifier = Modifier.fillMaxSize(),
-            )
+            val monogram = row.projectName
+              .trim()
+              .split(Regex("\\s+"))
+              .filter { it.isNotBlank() }
+              .take(2)
+              .joinToString("") { it.first().uppercaseChar().toString() }
+              .ifBlank { "CS" }
             Text(
-              text = row.projectName.trim().take(1).uppercase().ifBlank { "C" },
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.Bold,
+              text = monogram,
+              fontSize = 14.sp,
+              fontWeight = FontWeight.ExtraBold,
               color = Color.White,
             )
           }
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(11.dp))
 
         Column(
           modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
+          verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -261,8 +266,8 @@ private fun ChatInboxRowCard(
           ) {
             Text(
               text = row.projectName,
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold,
+              style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp),
+              fontWeight = FontWeight.ExtraBold,
               color = colors.textPrimary,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
@@ -283,8 +288,8 @@ private fun ChatInboxRowCard(
             }
             Text(
               text = row.timeLabel.asString(),
-              style = MaterialTheme.typography.labelSmall,
-              fontWeight = if (hasUnread) FontWeight.SemiBold else FontWeight.Normal,
+              style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp).tabular(),
+              fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.Normal,
               color = if (hasUnread) colors.project.primaryText else colors.textSubtle,
             )
           }
@@ -296,7 +301,7 @@ private fun ChatInboxRowCard(
           ) {
             Text(
               text = row.previewText.asString(),
-              style = MaterialTheme.typography.bodyMedium,
+              style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
               fontWeight = if (hasUnread) FontWeight.Medium else FontWeight.Normal,
               color = if (hasUnread) colors.textPrimary else colors.textMuted,
               maxLines = 1,
@@ -304,28 +309,40 @@ private fun ChatInboxRowCard(
               modifier = Modifier.weight(1f),
             )
             if (hasMention) {
-              Text(
-                text = "@",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = colors.project.primaryText,
+              Box(
                 modifier = Modifier
+                  .height(18.dp)
+                  .widthIn(min = 18.dp)
                   .clip(CircleShape)
                   .background(colors.project.primarySoft)
-                  .padding(horizontal = 6.dp, vertical = 2.dp),
-              )
+                  .padding(horizontal = 5.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = "@",
+                  style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+                  fontWeight = FontWeight.ExtraBold,
+                  color = colors.project.primaryText,
+                )
+              }
             }
             if (hasUnread) {
-              Text(
-                text = if (row.unreadCount > 99) "99+" else row.unreadCount.toString(),
-                style = MaterialTheme.typography.labelSmall.tabular(),
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
+              Box(
                 modifier = Modifier
-                  .clip(RoundedCornerShape(50))
-                  .background(colors.project.primary)
-                  .padding(horizontal = 7.dp, vertical = 2.dp),
-              )
+                  .height(18.dp)
+                  .defaultMinSize(minWidth = 18.dp)
+                  .clip(CircleShape)
+                  .background(colors.project.buttonGradient)
+                  .padding(horizontal = 5.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = if (row.unreadCount > 99) "99+" else row.unreadCount.toString(),
+                  style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp).tabular(),
+                  fontWeight = FontWeight.ExtraBold,
+                  color = Color.White,
+                )
+              }
             }
           }
         }
@@ -339,22 +356,22 @@ private fun ChatInboxSkeleton() {
   Column(
     modifier = Modifier
       .fillMaxSize()
-      .padding(horizontal = 16.dp, vertical = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(10.dp),
+      .padding(horizontal = 16.dp, vertical = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(9.dp),
   ) {
     repeat(6) {
       CoShareCard(modifier = Modifier.fillMaxWidth()) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(14.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           ShimmerBox(
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(42.dp),
             shape = RoundedCornerShape(14.dp),
           )
-          Spacer(modifier = Modifier.width(12.dp))
+          Spacer(modifier = Modifier.width(11.dp))
           Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),

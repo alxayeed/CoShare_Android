@@ -96,6 +96,36 @@ class HomeViewModel @Inject constructor(
         }
       }
 
+      is HomeAction.SetProjectSwitcherVisible -> {
+        if (action.visible && _uiState.value.projects.isEmpty() && action.target != HomeSwitcherTarget.OVERVIEW) {
+          viewModelScope.launch {
+            _events.send(HomeEvent.NavigateToCreateProject)
+          }
+        } else {
+          _uiState.update {
+            it.copy(
+              showProjectSwitcherSheet = action.visible,
+              switcherTarget = if (action.visible) action.target else HomeSwitcherTarget.OVERVIEW,
+            )
+          }
+        }
+      }
+
+      is HomeAction.SelectProjectFromSwitcher -> {
+        val target = _uiState.value.switcherTarget
+        _uiState.update {
+          it.copy(showProjectSwitcherSheet = false, switcherTarget = HomeSwitcherTarget.OVERVIEW)
+        }
+        viewModelScope.launch {
+          when (target) {
+            HomeSwitcherTarget.OVERVIEW -> _events.send(HomeEvent.NavigateToProject(action.projectId, "summary"))
+            HomeSwitcherTarget.RECEIPTS -> _events.send(HomeEvent.NavigateToProject(action.projectId, "feed"))
+            HomeSwitcherTarget.PEOPLE -> _events.send(HomeEvent.NavigateToProject(action.projectId, "people"))
+            HomeSwitcherTarget.QUICK_RECORD -> _events.send(HomeEvent.NavigateToAddEntry(action.projectId))
+          }
+        }
+      }
+
       HomeAction.OpenChatInbox -> {
         viewModelScope.launch {
           _events.send(HomeEvent.NavigateToChatInbox)

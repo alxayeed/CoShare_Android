@@ -11,6 +11,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -20,20 +21,22 @@ import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 @Composable
 fun CoShareCard(
   modifier: Modifier = Modifier,
-  shape: Shape = RoundedCornerShape(16.dp),
+  shape: Shape = RoundedCornerShape(20.dp),
   onClick: (() -> Unit)? = null,
-  elevation: Dp = if (CoShareTheme.colors.isDark) 4.dp else 2.dp,
+  containerColor: Color? = null,
+  elevation: Dp = if (CoShareTheme.colors.isDark) 6.dp else 2.dp,
   border: BorderStroke? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val resolvedColor = containerColor ?: colors.card
   val resolvedBorder = border ?: BorderStroke(1.dp, colors.cardBorder)
   if (onClick != null) {
     Surface(
       onClick = onClick,
       modifier = modifier,
       shape = shape,
-      color = colors.card,
+      color = resolvedColor,
       contentColor = colors.textPrimary,
       border = resolvedBorder,
       shadowElevation = elevation,
@@ -44,7 +47,7 @@ fun CoShareCard(
     Surface(
       modifier = modifier,
       shape = shape,
-      color = colors.card,
+      color = resolvedColor,
       contentColor = colors.textPrimary,
       border = resolvedBorder,
       shadowElevation = elevation,

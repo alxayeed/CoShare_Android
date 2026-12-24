@@ -40,20 +40,19 @@ fun <T> CoShareSegmentedControl(
   selectedKey: T,
   onSelect: (T) -> Unit,
   modifier: Modifier = Modifier,
-  useProjectAccent: Boolean = true,
+  useProjectAccent: Boolean = false,
 ) {
   val colors = CoShareTheme.colors
-  val activeTextColor = if (useProjectAccent) colors.project.primaryText else colors.brandPrimary
-  val selectedFill = if (useProjectAccent) colors.project.primarySoft else colors.brandSoft
-  val selectedBorder = if (useProjectAccent) colors.project.primaryBorder else colors.brandPrimary.copy(alpha = 0.45f)
+  val activeTextColor = if (useProjectAccent) colors.project.primaryText else colors.textPrimary
+  val selectedFill = if (useProjectAccent) colors.project.primarySoft else colors.card
+  val selectedBorder = if (useProjectAccent) colors.project.primaryBorder else colors.cardBorder
   val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
   val maxLabelChars = items.maxOfOrNull { it.label.length } ?: 6
-  // Approximate single-line width needed per segment so items wrap cleanly instead of truncating on ultra-narrow/large font
-  val minPerSegment = (maxLabelChars * 8.5f + 16f).coerceAtLeast(72f).dp * fontScale
+  val minPerSegment = (maxLabelChars * 6.5f + 12f).coerceAtLeast(56f).dp * fontScale
 
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(12.dp),
+    shape = RoundedCornerShape(13.dp),
     color = colors.surfaceSoft,
     border = BorderStroke(1.dp, colors.surfaceBorder),
   ) {
@@ -64,7 +63,10 @@ fun <T> CoShareSegmentedControl(
     ) {
       val fitsInSingleRow = items.isEmpty() || (maxWidth / items.size) >= minPerSegment
       if (fitsInSingleRow) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
           items.forEach { item ->
             SegmentChip(
               item = item,
@@ -72,6 +74,7 @@ fun <T> CoShareSegmentedControl(
               activeTextColor = activeTextColor,
               selectedFill = selectedFill,
               selectedBorder = selectedBorder,
+              elevated = !useProjectAccent,
               onClick = { onSelect(item.key) },
               modifier = Modifier.weight(1f),
             )
@@ -90,6 +93,7 @@ fun <T> CoShareSegmentedControl(
               activeTextColor = activeTextColor,
               selectedFill = selectedFill,
               selectedBorder = selectedBorder,
+              elevated = !useProjectAccent,
               onClick = { onSelect(item.key) },
             )
           }
@@ -106,11 +110,12 @@ private fun <T> SegmentChip(
   activeTextColor: Color,
   selectedFill: Color,
   selectedBorder: Color,
+  elevated: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
-  val itemShape = RoundedCornerShape(9.dp)
+  val itemShape = RoundedCornerShape(10.dp)
   Surface(
     modifier = modifier
       .clip(itemShape)
@@ -121,6 +126,11 @@ private fun <T> SegmentChip(
     shape = itemShape,
     color = if (selected) selectedFill else Color.Transparent,
     border = if (selected) BorderStroke(1.dp, selectedBorder) else null,
+    shadowElevation = if (selected && elevated) {
+      if (colors.isDark) 3.dp else 1.5.dp
+    } else {
+      0.dp
+    },
   ) {
     Box(
       modifier = Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
@@ -146,10 +156,11 @@ private fun CoShareSegmentedControlPreview() {
     Surface(color = CoShareTheme.colors.canvas) {
       CoShareSegmentedControl(
         items = listOf(
-          SegmentItem("feed", "Feed"),
-          SegmentItem("summary", "Summary"),
+          SegmentItem("collections", "Collections"),
+          SegmentItem("partners", "Partners"),
+          SegmentItem("details", "Details"),
         ),
-        selectedKey = "summary",
+        selectedKey = "collections",
         onSelect = {},
         modifier = Modifier
           .fillMaxWidth()

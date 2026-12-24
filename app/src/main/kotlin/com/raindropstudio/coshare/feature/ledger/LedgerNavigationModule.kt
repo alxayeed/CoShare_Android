@@ -1,5 +1,7 @@
 package com.raindropstudio.coshare.feature.ledger
 
+import androidx.compose.ui.window.DialogProperties
+import androidx.navigation3.scene.DialogSceneStrategy
 import com.raindropstudio.coshare.core.navigation.AddEditEntryKey
 import com.raindropstudio.coshare.core.navigation.EntryDetailKey
 import com.raindropstudio.coshare.core.navigation.EntryProviderInstaller
@@ -19,7 +21,14 @@ object LedgerNavigationModule {
   @IntoSet
   @Provides
   fun provideLedgerEntries(navigator: Navigator): EntryProviderInstaller = {
-    entry<EntryDetailKey> { key ->
+    val sheetMetadata = DialogSceneStrategy.dialog(
+      DialogProperties(
+        usePlatformDefaultWidth = false,
+        decorFitsSystemWindows = false,
+      ),
+    )
+
+    entry<EntryDetailKey>(metadata = sheetMetadata) { key ->
       EntryDetailRoute(
         projectId = key.projectId,
         entryId = key.entryId,
@@ -27,7 +36,7 @@ object LedgerNavigationModule {
       )
     }
 
-    entry<AddEditEntryKey> { key ->
+    entry<AddEditEntryKey>(metadata = sheetMetadata) { key ->
       AddEditEntryRoute(
         projectId = key.projectId,
         entryId = key.entryId,

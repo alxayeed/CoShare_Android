@@ -1,5 +1,6 @@
 package com.raindropstudio.coshare.feature.project.dashboard
 
+import com.raindropstudio.coshare.core.ui.component.ProjectSwitcherItem
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.domain.model.CapitalCall
 import com.raindropstudio.coshare.domain.model.FeedTimePeriod
@@ -13,13 +14,19 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 enum class DashboardTab(val wireKey: String) {
+  SUMMARY("summary"),
   FEED("feed"),
-  SUMMARY("summary");
+  PEOPLE("people");
 
   companion object {
     fun fromKey(key: String?): DashboardTab =
-      entries.firstOrNull { it.wireKey.equals(key, ignoreCase = true) } ?: FEED
+      entries.firstOrNull { it.wireKey.equals(key, ignoreCase = true) } ?: SUMMARY
   }
+}
+
+enum class PeopleTab {
+  COLLECTIONS,
+  PARTNERS,
 }
 
 enum class FeedViewMode {
@@ -28,6 +35,7 @@ enum class FeedViewMode {
 }
 
 enum class FeedFilterMenu {
+  ROUND,
   TIME,
   PERSON,
   TYPE,
@@ -79,11 +87,15 @@ data class CloseRoundSheetState(
 data class ProjectDashboardUiState(
   val projectId: String = "",
   val projectName: String = "",
+  val projectDescription: String? = null,
+  val coverPhotoUrl: String? = null,
+  val isArchived: Boolean = false,
   val currency: String = "BDT",
   val colorHex: String? = null,
   val memberCount: Int = 0,
   val roleName: String = "",
   val isOrganizer: Boolean = false,
+  val canEditProject: Boolean = false,
   val canRecordMoney: Boolean = true,
   val canManageCapitalCalls: Boolean = false,
   val canCloseRound: Boolean = false,
@@ -92,7 +104,10 @@ data class ProjectDashboardUiState(
   val canApproveHeld: Boolean = false,
   val canViewChat: Boolean = true,
   val currentUserId: String = "",
-  val activeTab: DashboardTab = DashboardTab.FEED,
+  val activeTab: DashboardTab = DashboardTab.SUMMARY,
+  val peopleTab: PeopleTab = PeopleTab.COLLECTIONS,
+  val showProjectSwitcherSheet: Boolean = false,
+  val projectSwitcherItems: List<ProjectSwitcherItem> = emptyList(),
   val isRefreshing: Boolean = false,
   val isSummaryLoading: Boolean = true,
   val summary: ProjectSummary? = null,
@@ -105,7 +120,8 @@ data class ProjectDashboardUiState(
   val isFeedLoading: Boolean = true,
   val isLoadingMoreFeed: Boolean = false,
   val isFeedOfflineFallback: Boolean = false,
-  val feedFilter: LedgerFeedFilter = LedgerFeedFilter(),
+  val feedFilter: LedgerFeedFilter = LedgerFeedFilter(timePeriod = FeedTimePeriod.ALL_TIME),
+  val feedSearchQuery: String = "",
   val feedViewMode: FeedViewMode = FeedViewMode.MEMO,
   val activeFeedMenu: FeedFilterMenu? = null,
   val showCustomDatePicker: Boolean = false,
@@ -121,6 +137,8 @@ data class ProjectDashboardUiState(
   val partnerFilterOptions: List<PartnerFilterItem> = emptyList(),
   val showCreateRoundSheet: Boolean = false,
   val roundDetailsId: String? = null,
+  val roundDetailEntries: List<LedgerEntry> = emptyList(),
+  val isRoundDetailEntriesLoading: Boolean = false,
   val roundTitleInput: String = "",
   val roundAmountInput: String = "",
   val roundDueOn: LocalDate? = null,
@@ -140,9 +158,16 @@ data class ProjectDashboardUiState(
 
 sealed interface ProjectDashboardAction {
   data class SelectTab(val tab: DashboardTab) : ProjectDashboardAction
+  data class SelectPeopleTab(val tab: PeopleTab) : ProjectDashboardAction
+  data class SetProjectSwitcherVisible(val visible: Boolean) : ProjectDashboardAction
+  data class SwitchProject(val projectId: String) : ProjectDashboardAction
+  data object SelectAllProjects : ProjectDashboardAction
+  data object CreateNewProject : ProjectDashboardAction
+  data class UpdateFeedSearchQuery(val query: String) : ProjectDashboardAction
   data object Refresh : ProjectDashboardAction
   data object ScreenResumed : ProjectDashboardAction
   data object OpenProjectDetails : ProjectDashboardAction
+  data object OpenEditProject : ProjectDashboardAction
   data object OpenChat : ProjectDashboardAction
   data class OpenAddEntry(
     val initialType: String? = null,
@@ -205,6 +230,10 @@ sealed interface ProjectDashboardAction {
 sealed interface ProjectDashboardEvent {
   data class ShowMessage(val message: UiText) : ProjectDashboardEvent
   data class NavigateToSettings(val projectId: String) : ProjectDashboardEvent
+  data class NavigateToEditProject(val projectId: String) : ProjectDashboardEvent
+  data class NavigateToProject(val projectId: String) : ProjectDashboardEvent
+  data object NavigateToAllProjects : ProjectDashboardEvent
+  data object NavigateToCreateProject : ProjectDashboardEvent
   data class NavigateToChat(val projectId: String) : ProjectDashboardEvent
   data class NavigateToAddEntry(
     val projectId: String,

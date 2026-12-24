@@ -37,6 +37,7 @@ private const val FORM_SHEET_HEIGHT_FRACTION = 0.9f
 fun CoShareFormSheet(
   onDismiss: () -> Unit,
   footer: @Composable () -> Unit,
+  heightFraction: Float? = FORM_SHEET_HEIGHT_FRACTION,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -47,28 +48,27 @@ fun CoShareFormSheet(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    containerColor = colors.card,
+    containerColor = colors.canvas,
     contentColor = colors.textPrimary,
-    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
   ) {
     CoShareInheritFontScale {
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .fillMaxHeight(FORM_SHEET_HEIGHT_FRACTION)
-          .navigationBarsPadding()
-          .imePadding()
-          .padding(horizontal = 20.dp)
-          .padding(bottom = 16.dp),
-      ) {
+      val containerModifier = Modifier
+        .fillMaxWidth()
+        .let { if (heightFraction != null) it.fillMaxHeight(heightFraction) else it }
+        .navigationBarsPadding()
+        .imePadding()
+        .padding(horizontal = 20.dp)
+        .padding(bottom = 16.dp)
+      Column(modifier = containerModifier) {
         Column(
           modifier = Modifier
-            .weight(1f)
+            .weight(1f, fill = heightFraction != null)
             .verticalScroll(rememberScrollState()),
           verticalArrangement = Arrangement.spacedBy(14.dp),
           content = content,
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         footer()
       }
     }

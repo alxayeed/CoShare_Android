@@ -263,7 +263,7 @@ private fun StepDots(index: Int, total: Int) {
       Box(
         modifier = Modifier
           .height(6.dp)
-          .width(if (i + 1 == index) 18.dp else 6.dp)
+          .width(if (i + 1 == index) 22.dp else 6.dp)
           .clip(CircleShape)
           .background(if (i + 1 == index) colors.brandPrimary else colors.surfaceBorder),
       )
@@ -288,11 +288,11 @@ private fun TooltipCard(
     modifier = modifier
       .fillMaxWidth()
       .padding(horizontal = 16.dp)
-      .shadow(16.dp, RoundedCornerShape(18.dp))
-      .clip(RoundedCornerShape(18.dp))
-      .background(colors.surfaceSoft)
-      .border(1.5.dp, colors.brandPrimary, RoundedCornerShape(18.dp))
-      .padding(16.dp),
+      .shadow(18.dp, RoundedCornerShape(20.dp))
+      .clip(RoundedCornerShape(20.dp))
+      .background(colors.card)
+      .border(1.dp, colors.cardBorder, RoundedCornerShape(20.dp))
+      .padding(18.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -300,14 +300,14 @@ private fun TooltipCard(
         text = stringResource(R.string.tour_step_counter, index, total),
         style = MaterialTheme.typography.labelSmall,
         color = colors.brandPrimary,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
       )
       StepDots(index, total)
     }
-    Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, fontWeight = FontWeight.Bold)
+    Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, fontWeight = FontWeight.ExtraBold)
     Text(text = body, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
     Spacer(Modifier.height(6.dp))
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
       Text(
         text = stringResource(R.string.tour_skip),
         style = MaterialTheme.typography.labelLarge,
@@ -345,26 +345,26 @@ private fun CenterCard(
       modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = 24.dp)
-        .shadow(16.dp, RoundedCornerShape(20.dp))
-        .clip(RoundedCornerShape(20.dp))
-        .background(colors.surfaceSoft)
-        .border(1.5.dp, colors.brandPrimary, RoundedCornerShape(20.dp))
+        .shadow(20.dp, RoundedCornerShape(24.dp))
+        .clip(RoundedCornerShape(24.dp))
+        .background(colors.card)
+        .border(1.dp, colors.cardBorder, RoundedCornerShape(24.dp))
         .padding(22.dp),
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-      Text(text = title, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary, fontWeight = FontWeight.Bold)
+      Text(text = title, style = MaterialTheme.typography.titleLarge, color = colors.textPrimary, fontWeight = FontWeight.ExtraBold)
       Text(text = body, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
       Spacer(Modifier.height(10.dp))
       Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (secondary != null) {
-          val shape = RoundedCornerShape(50)
+          val shape = RoundedCornerShape(14.dp)
           Box(
             modifier = Modifier
               .then(if (secondaryOutlined) Modifier.weight(1f) else Modifier)
               .clip(shape)
-              .then(if (secondaryOutlined) Modifier.border(1.dp, colors.surfaceBorder, shape) else Modifier)
+              .then(if (secondaryOutlined) Modifier.background(colors.surfaceSoft).border(1.dp, colors.surfaceBorder, shape) else Modifier)
               .clickable(onClick = onSecondary)
-              .padding(horizontal = 18.dp, vertical = 11.dp),
+              .padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
           ) {
             Text(text = secondary, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
@@ -381,12 +381,12 @@ private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = M
   val colors = CoShareTheme.colors
   Box(
     modifier = modifier
-      .clip(CircleShape)
-      .background(colors.brandPrimary)
+      .clip(RoundedCornerShape(14.dp))
+      .background(colors.brandGradient)
       .clickable(onClick = onClick)
-      .padding(horizontal = 22.dp, vertical = 10.dp),
+      .padding(horizontal = 22.dp, vertical = 12.dp),
     contentAlignment = Alignment.Center,
   ) {
-    Text(text = text, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.SemiBold)
+    Text(text = text, style = MaterialTheme.typography.labelLarge, color = Color.White, fontWeight = FontWeight.Bold)
   }
 }

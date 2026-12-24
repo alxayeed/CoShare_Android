@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.raindropstudio.coshare.R
@@ -91,7 +92,7 @@ internal fun ChatFileTypeTile(
       verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
       Icon(
-        painter = painterResource(R.drawable.ic_file_doc),
+        painter = painterResource(R.drawable.ic_v2_file),
         contentDescription = null,
         tint = contentTint,
         modifier = Modifier.size(15.dp),
@@ -153,7 +154,7 @@ internal fun ChatSearchBar(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Icon(
-                painter = painterResource(R.drawable.ic_search),
+                painter = painterResource(R.drawable.ic_v2_search),
                 contentDescription = null,
                 tint = colors.textMuted,
                 modifier = Modifier.size(15.dp),
@@ -191,7 +192,7 @@ internal fun ChatSearchBar(
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(
-                    painter = painterResource(R.drawable.ic_close_small),
+                    painter = painterResource(R.drawable.ic_v2_x),
                     contentDescription = stringResource(R.string.chat_search_clear_cd),
                     tint = colors.textMuted,
                     modifier = Modifier.size(14.dp),
@@ -215,7 +216,7 @@ internal fun ChatSearchBar(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                painter = painterResource(R.drawable.ic_chevron_up),
+                painter = painterResource(R.drawable.ic_v2_up),
                 contentDescription = "Previous match",
                 tint = if (matchCount > 0) colors.textPrimary else colors.textSubtle,
                 modifier = Modifier.size(15.dp),
@@ -229,7 +230,7 @@ internal fun ChatSearchBar(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                painter = painterResource(R.drawable.ic_chevron_down),
+                painter = painterResource(R.drawable.ic_v2_down),
                 contentDescription = "Next match",
                 tint = if (matchCount > 0) colors.textPrimary else colors.textSubtle,
                 modifier = Modifier.size(15.dp),
@@ -245,7 +246,7 @@ internal fun ChatSearchBar(
             contentAlignment = Alignment.Center,
           ) {
             Icon(
-              painter = painterResource(R.drawable.ic_close_small),
+              painter = painterResource(R.drawable.ic_v2_x),
               contentDescription = "Close search",
               tint = colors.textMuted,
               modifier = Modifier.size(18.dp),
@@ -326,10 +327,10 @@ private fun SearchDropdownMatchRow(
 ) {
   val colors = CoShareTheme.colors
   val (iconRes, kindLabel) = when (match.kind) {
-    ChatSearchMatchKind.DOC -> R.drawable.ic_file_doc to stringResource(R.string.chat_search_kind_doc)
+    ChatSearchMatchKind.DOC -> R.drawable.ic_v2_file to stringResource(R.string.chat_search_kind_doc)
     ChatSearchMatchKind.IMAGE -> R.drawable.ic_gallery to stringResource(R.string.chat_search_kind_image)
-    ChatSearchMatchKind.LINK -> R.drawable.ic_link to stringResource(R.string.chat_search_kind_link)
-    ChatSearchMatchKind.TEXT -> R.drawable.ic_search to stringResource(R.string.chat_search_kind_text)
+    ChatSearchMatchKind.LINK -> R.drawable.ic_v2_link to stringResource(R.string.chat_search_kind_link)
+    ChatSearchMatchKind.TEXT -> R.drawable.ic_v2_search to stringResource(R.string.chat_search_kind_text)
   }
 
   Row(
@@ -492,7 +493,7 @@ internal fun PinnedMessageBanner(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            painter = painterResource(R.drawable.ic_close_small),
+            painter = painterResource(R.drawable.ic_v2_x),
             contentDescription = "Unpin message",
             tint = colors.textMuted,
             modifier = Modifier.size(16.dp),
@@ -589,52 +590,84 @@ internal fun ChatMediaHubSheetContent(
       .heightIn(min = 380.dp, max = 600.dp)
       .navigationBarsPadding(),
   ) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-      Text(
-        text = "Media, Docs, Links & Starred",
-        style = MaterialTheme.typography.titleMedium,
-        color = colors.textPrimary,
-        fontWeight = FontWeight.Bold,
-      )
-      Text(
-        text = "Open directly or jump to message in chat",
-        style = MaterialTheme.typography.labelSmall,
-        color = colors.textSubtle,
-      )
-    }
-
-    Spacer(modifier = Modifier.height(8.dp))
-
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 12.dp),
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
+        .padding(horizontal = 16.dp, vertical = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-      HubTabPill(
-        label = "Media (${uiState.mediaHubPhotos.size})",
-        selected = uiState.mediaHubTab == ChatMediaHubTab.MEDIA,
-        onClick = { onSelectTab(ChatMediaHubTab.MEDIA) },
-        modifier = Modifier.weight(1f),
-      )
-      HubTabPill(
-        label = "Docs (${uiState.mediaHubDocs.size})",
-        selected = uiState.mediaHubTab == ChatMediaHubTab.DOCS,
-        onClick = { onSelectTab(ChatMediaHubTab.DOCS) },
-        modifier = Modifier.weight(1f),
-      )
-      HubTabPill(
-        label = "Links (${uiState.mediaHubLinks.size})",
-        selected = uiState.mediaHubTab == ChatMediaHubTab.LINKS,
-        onClick = { onSelectTab(ChatMediaHubTab.LINKS) },
-        modifier = Modifier.weight(1f),
-      )
-      HubTabPill(
-        label = "Starred (${uiState.mediaHubStarred.size})",
-        selected = uiState.mediaHubTab == ChatMediaHubTab.STARRED,
-        onClick = { onSelectTab(ChatMediaHubTab.STARRED) },
-        modifier = Modifier.weight(1f),
-      )
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = "Shared Files",
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+          color = colors.textPrimary,
+        )
+        Text(
+          text = "Open directly or jump to message in chat",
+          style = MaterialTheme.typography.labelSmall,
+          color = colors.textMuted,
+        )
+      }
+      Surface(
+        onClick = onDismiss,
+        shape = CircleShape,
+        color = colors.surfaceSoft,
+        border = BorderStroke(1.dp, colors.surfaceBorder),
+        modifier = Modifier.size(30.dp),
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          Icon(
+            painter = painterResource(R.drawable.ic_v2_x),
+            contentDescription = stringResource(R.string.common_close),
+            tint = colors.textMuted,
+            modifier = Modifier.size(14.dp),
+          )
+        }
+      }
+    }
+
+    Spacer(modifier = Modifier.height(10.dp))
+
+    Surface(
+      shape = RoundedCornerShape(14.dp),
+      color = colors.surfaceSoft,
+      border = BorderStroke(1.dp, colors.surfaceBorder),
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp),
+    ) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
+        HubTabPill(
+          label = "Photos (${uiState.mediaHubPhotos.size})",
+          selected = uiState.mediaHubTab == ChatMediaHubTab.MEDIA,
+          onClick = { onSelectTab(ChatMediaHubTab.MEDIA) },
+          modifier = Modifier.weight(1f),
+        )
+        HubTabPill(
+          label = "Docs (${uiState.mediaHubDocs.size})",
+          selected = uiState.mediaHubTab == ChatMediaHubTab.DOCS,
+          onClick = { onSelectTab(ChatMediaHubTab.DOCS) },
+          modifier = Modifier.weight(1f),
+        )
+        HubTabPill(
+          label = "Links (${uiState.mediaHubLinks.size})",
+          selected = uiState.mediaHubTab == ChatMediaHubTab.LINKS,
+          onClick = { onSelectTab(ChatMediaHubTab.LINKS) },
+          modifier = Modifier.weight(1f),
+        )
+        HubTabPill(
+          label = "Starred (${uiState.mediaHubStarred.size})",
+          selected = uiState.mediaHubTab == ChatMediaHubTab.STARRED,
+          onClick = { onSelectTab(ChatMediaHubTab.STARRED) },
+          modifier = Modifier.weight(1f),
+        )
+      }
     }
 
     Spacer(modifier = Modifier.height(10.dp))
@@ -824,7 +857,7 @@ internal fun ChatMediaHubSheetContent(
                       horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                       Icon(
-                        painter = painterResource(R.drawable.ic_link),
+                        painter = painterResource(R.drawable.ic_v2_link),
                         contentDescription = null,
                         tint = colors.project.primaryText,
                         modifier = Modifier.size(14.dp),
@@ -963,7 +996,7 @@ internal fun ChatMediaHubSheetContent(
                     contentAlignment = Alignment.Center,
                   ) {
                     Icon(
-                      painter = painterResource(R.drawable.ic_close_small),
+                      painter = painterResource(R.drawable.ic_v2_x),
                       contentDescription = "Remove bookmark",
                       tint = colors.textMuted,
                       modifier = Modifier.size(15.dp),
@@ -989,19 +1022,22 @@ private fun HubTabPill(
   val colors = CoShareTheme.colors
   Surface(
     onClick = onClick,
-    shape = RoundedCornerShape(10.dp),
-    color = if (selected) colors.project.primary else colors.surfaceSoft,
+    shape = RoundedCornerShape(11.dp),
+    color = if (selected) colors.card else Color.Transparent,
+    shadowElevation = if (selected) (if (colors.isDark) 3.dp else 1.5.dp) else 0.dp,
     modifier = modifier,
   ) {
     Box(
-      modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+      modifier = Modifier.padding(horizontal = 4.dp, vertical = 7.dp),
       contentAlignment = Alignment.Center,
     ) {
       Text(
         text = label,
-        style = MaterialTheme.typography.labelSmall,
-        color = if (selected) Color.White else colors.textMuted,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.labelSmall.copy(
+          fontSize = 10.5.sp,
+          fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+        ),
+        color = if (selected) colors.textPrimary else colors.textMuted,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )

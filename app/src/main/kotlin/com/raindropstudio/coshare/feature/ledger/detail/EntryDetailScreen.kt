@@ -1,18 +1,19 @@
 package com.raindropstudio.coshare.feature.ledger.detail
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -20,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -28,42 +29,50 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.raindropstudio.coshare.R
-import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveButtonPair
-import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
-import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareCircleIconButton
 import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
-import com.raindropstudio.coshare.core.ui.component.CoShareDivider
-import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
+import com.raindropstudio.coshare.core.ui.component.CoShareModalRouteSheet
+import com.raindropstudio.coshare.core.ui.component.CoShareSoftButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
-import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
-import com.raindropstudio.coshare.core.ui.component.MoneyText
-import com.raindropstudio.coshare.core.ui.component.MoneyTone
+import com.raindropstudio.coshare.core.ui.component.PosBarcode
+import com.raindropstudio.coshare.core.ui.component.PosDashedRule
+import com.raindropstudio.coshare.core.ui.component.PosKeyValueRow
+import com.raindropstudio.coshare.core.ui.component.PosReceiptSurface
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
-import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
+import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+import com.raindropstudio.coshare.core.ui.theme.JetBrainsMono
 import com.raindropstudio.coshare.core.ui.wording.EntryWording
 import com.raindropstudio.coshare.domain.model.CustodyType
 import com.raindropstudio.coshare.domain.model.JournalEntryLine
 import com.raindropstudio.coshare.domain.model.LedgerEntry
 import com.raindropstudio.coshare.domain.model.LedgerEntryDetail
 import com.raindropstudio.coshare.domain.model.LedgerEntryType
+import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import java.io.File
 import java.math.BigDecimal
 import java.time.Instant
@@ -77,94 +86,73 @@ fun EntryDetailScreen(
   onAction: (EntryDetailAction) -> Unit,
   onBackClick: () -> Unit,
   modifier: Modifier = Modifier,
+  snackbarHostState: SnackbarHostState? = null,
 ) {
-  CoShareTheme(accentHex = uiState.colorHex) {
-    val colors = CoShareTheme.colors
-    val detail = uiState.detail
+  val context = LocalContext.current
 
-    Scaffold(
-      modifier = modifier.fillMaxSize().imePadding(),
-      containerColor = colors.canvas,
-      topBar = {
-        CoShareTopAppBar(
-          title = stringResource(R.string.entry_detail_title),
-          onBackClick = onBackClick,
-          backLabel = stringResource(R.string.common_back),
-          trailingContent = {
-            if (uiState.canEditOrReverse) {
-              Text(
-                text = stringResource(R.string.common_edit),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.project.primaryText,
-                modifier = Modifier
-                  .clip(CircleShape)
-                  .clickable(role = Role.Button) { onAction(EntryDetailAction.OpenEdit) }
-                  .padding(horizontal = 8.dp, vertical = 4.dp),
-              )
-            } else if ((detail != null) &&
-              (detail.entry.isVoided || (detail.entry.entryType == LedgerEntryType.REVERSAL))
-            ) {
-              Surface(
-                shape = RoundedCornerShape(50),
-                color = colors.surfaceSoft,
-              ) {
-                Text(
-                  text = stringResource(R.string.feed_voided_tag),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = colors.textSubtle,
-                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-              }
+  CoShareTheme(accentHex = uiState.colorHex) {
+    val detail = uiState.detail
+    val memoCode = detail?.let { "#CSH-${it.entry.id.take(6).uppercase()}" }
+
+    CoShareModalRouteSheet(
+      onDismiss = onBackClick,
+      modifier = modifier,
+      maxHeightFraction = 0.92f,
+      snackbarHostState = snackbarHostState,
+    ) {
+      CashMemoTopBar(
+        title = stringResource(R.string.entry_detail_title),
+        memoCode = memoCode,
+        onShareClick = detail?.let { d ->
+          {
+            val e = d.entry
+            val amountText = MoneyFormatter.format(e.amount, uiState.currency)
+            val shareText = buildString {
+              appendLine("CoShare Cash Memo")
+              if (uiState.projectName.isNotBlank()) appendLine(uiState.projectName)
+              appendLine("Ref: #${e.id.take(8).uppercase()}")
+              appendLine("Amount: $amountText")
+              appendLine("Note: ${e.description}")
+              appendLine("By: ${e.createdByName}")
+              appendLine("Date: ${e.occurredOn.format(DETAIL_DATE_FORMATTER)}")
             }
-          },
-        )
-      },
-      bottomBar = {
-        if (detail != null) {
-          EntryDetailBottomBar(
-            showVoidButton = uiState.canEditOrReverse && !uiState.showReverseForm,
-            onDiscussInChat = { onAction(EntryDetailAction.DiscussInChat) },
-            onVoidClick = { onAction(EntryDetailAction.ToggleReverseForm(show = true)) },
-          )
-        }
-      },
-    ) { innerPadding ->
-      CoShareAdaptiveContainer(
-        maxContentWidth = 680.dp,
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(innerPadding),
+            val intent = Intent(Intent.ACTION_SEND).apply {
+              type = "text/plain"
+              putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+            context.startActivity(Intent.createChooser(intent, null))
+          }
+        },
+        onCloseClick = onBackClick,
+      )
+
+      PullToRefreshBox(
+        isRefreshing = uiState.isRefreshing,
+        onRefresh = { onAction(EntryDetailAction.Refresh) },
+        modifier = Modifier.fillMaxWidth(),
       ) {
-        PullToRefreshBox(
-          isRefreshing = uiState.isRefreshing,
-          onRefresh = { onAction(EntryDetailAction.Refresh) },
-          modifier = Modifier.fillMaxSize(),
-        ) {
-          when {
-            uiState.isLoading && detail == null -> EntryDetailSkeleton()
-            detail == null -> {
-              Box(
-                modifier = Modifier
-                  .fillMaxSize()
-                  .padding(24.dp),
-                contentAlignment = Alignment.Center,
-              ) {
-                EmptyStateView(
-                  title = stringResource(R.string.entry_detail_not_found_title),
-                  message = stringResource(R.string.entry_detail_not_found_desc),
-                  actionLabel = stringResource(R.string.common_retry),
-                  onAction = { onAction(EntryDetailAction.Refresh) },
-                )
-              }
-            }
-            else -> {
-              EntryDetailContent(
-                uiState = uiState,
-                detail = detail,
-                onAction = onAction,
+        when {
+          uiState.isLoading && detail == null -> EntryDetailSkeleton()
+          detail == null -> {
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 40.dp),
+              contentAlignment = Alignment.Center,
+            ) {
+              EmptyStateView(
+                title = stringResource(R.string.entry_detail_not_found_title),
+                message = stringResource(R.string.entry_detail_not_found_desc),
+                actionLabel = stringResource(R.string.common_retry),
+                onAction = { onAction(EntryDetailAction.Refresh) },
               )
             }
           }
+          else -> EntryDetailContent(
+            uiState = uiState,
+            detail = detail,
+            onAction = onAction,
+          )
         }
       }
     }
@@ -180,6 +168,63 @@ fun EntryDetailScreen(
 }
 
 @Composable
+private fun CashMemoTopBar(
+  title: String,
+  memoCode: String?,
+  onShareClick: (() -> Unit)?,
+  onCloseClick: () -> Unit,
+) {
+  val colors = CoShareTheme.colors
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.SpaceBetween,
+  ) {
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium.copy(
+          fontSize = 14.5.sp,
+          fontWeight = FontWeight.ExtraBold,
+        ),
+        color = colors.textPrimary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      if (!memoCode.isNullOrBlank()) {
+        Text(
+          text = memoCode,
+          style = CoShareTextStyles.monoCode.copy(
+            fontFamily = JetBrainsMono,
+            fontSize = 10.5.sp,
+          ),
+          color = colors.textMuted,
+        )
+      }
+    }
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      if (onShareClick != null) {
+        CoShareCircleIconButton(
+          onClick = onShareClick,
+          contentDescription = "Share cash memo",
+          iconRes = R.drawable.ic_v2_share,
+        )
+      }
+      CoShareCircleIconButton(
+        onClick = onCloseClick,
+        contentDescription = stringResource(R.string.common_close),
+        iconRes = R.drawable.ic_v2_x,
+      )
+    }
+  }
+}
+
+@Composable
 private fun EntryDetailContent(
   uiState: EntryDetailUiState,
   detail: LedgerEntryDetail,
@@ -188,117 +233,303 @@ private fun EntryDetailContent(
   val colors = CoShareTheme.colors
   val entry = detail.entry
   val struck = entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL
-  val heroMeta = entryDetailHeroMeta(entry)
+  val isPocket = !struck && entry.custody == CustodyType.PERSONAL
+  val isIncome = !struck && entry.entryType == LedgerEntryType.INCOME
+  val memoCode = "#CSH-${entry.id.take(6).uppercase()}"
+
+  val amountColor = when {
+    struck -> colors.paperMuted
+    entry.entryType == LedgerEntryType.EXPENSE ||
+      entry.entryType == LedgerEntryType.ADVANCE_REPAYMENT ||
+      entry.entryType == LedgerEntryType.PROFIT_DISTRIBUTION -> colors.negative
+    entry.entryType == LedgerEntryType.INCOME ||
+      entry.entryType == LedgerEntryType.CAPITAL_DEPOSIT -> colors.positive
+    else -> colors.info
+  }
+  val impactBg = when {
+    struck -> colors.negativeSoft
+    isPocket -> colors.warningSoft
+    isIncome -> colors.infoSoft
+    else -> colors.project.primarySoft
+  }
+  val impactBorder = when {
+    struck -> colors.negativeBorder
+    isPocket -> colors.warningBorder
+    isIncome -> colors.infoBorder
+    else -> colors.project.primaryBorder
+  }
+  val impactText = when {
+    struck -> colors.negative
+    isPocket -> colors.warning
+    isIncome -> colors.info
+    else -> colors.project.primaryText
+  }
+
+  val photoModel: Any? = entry.localPhotoPath?.let(::File) ?: uiState.signedPhotoUrl
+  val hasPhoto = !entry.photoKey.isNullOrBlank() || !entry.localPhotoPath.isNullOrBlank()
 
   Column(
     modifier = Modifier
-      .fillMaxSize()
+      .fillMaxWidth()
       .verticalScroll(rememberScrollState())
-      .padding(16.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
+      .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    // Amount & Title Hero
-    CoShareCard(
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(24.dp),
-    ) {
+    // V2 Thermal POS Cash Memo matching renderMemoSheet()
+    PosReceiptSurface {
       Column(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 20.dp, vertical = 22.dp),
+          .padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
       ) {
+        if (uiState.projectName.isNotBlank()) {
+          Text(
+            text = uiState.projectName.uppercase(),
+            style = CoShareTextStyles.monoCode.copy(
+              fontFamily = JetBrainsMono,
+              fontSize = 9.5.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = 1.2.sp,
+            ),
+            color = colors.paperMuted,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Spacer(modifier = Modifier.height(2.dp))
+        }
         Text(
-          text = heroMeta.tagLabel.uppercase(),
-          style = MaterialTheme.typography.labelSmall,
-          color = colors.textMuted,
+          text = "${receiptTypeLabel(entry.entryType)} RECEIPT · $memoCode",
+          style = CoShareTextStyles.monoCode.copy(
+            fontFamily = JetBrainsMono,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.8.sp,
+          ),
+          color = colors.paperMuted,
+          textAlign = TextAlign.Center,
         )
-        MoneyText(
-          amount = heroMeta.signedAmount,
-          currencyCode = uiState.currency,
-          includeSign = heroMeta.includeSign,
-          tone = heroMeta.tone,
-          style = MaterialTheme.typography.displaySmall,
-        )
+        if (struck) {
+          Spacer(modifier = Modifier.height(6.dp))
+          Surface(
+            shape = CircleShape,
+            color = colors.negativeSoft,
+            border = BorderStroke(1.dp, colors.negativeBorder),
+          ) {
+            Text(
+              text = stringResource(R.string.feed_tag_voided).uppercase(),
+              style = CoShareTextStyles.microBadge.copy(fontSize = 9.5.sp),
+              color = colors.negative,
+              modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
+            )
+          }
+        }
+      }
+
+      PosDashedRule()
+
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
         Text(
           text = entry.description,
-          style = MaterialTheme.typography.titleMedium.copy(
+          style = CoShareTextStyles.monoCode.copy(
+            fontFamily = JetBrainsMono,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Bold,
             textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
           ),
-          color = colors.textPrimary,
+          color = if (struck) colors.paperText.copy(alpha = 0.6f) else colors.paperText,
           textAlign = TextAlign.Center,
-          modifier = Modifier.padding(top = 4.dp),
         )
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
-          text = "${entry.createdByName} · ${entry.occurredOn.format(DETAIL_DATE_FORMATTER)}",
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textMuted,
+          text = MoneyFormatter.format(entry.amount.abs(), uiState.currency),
+          style = TextStyle(
+            fontFamily = JetBrainsMono,
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.02).em,
+            fontFeatureSettings = "tnum",
+            textDecoration = if (struck) TextDecoration.LineThrough else TextDecoration.None,
+          ),
+          color = if (struck) amountColor.copy(alpha = 0.6f) else amountColor,
+          textAlign = TextAlign.Center,
+          maxLines = 1,
+          softWrap = false,
+          overflow = TextOverflow.Clip,
+          modifier = Modifier.fillMaxWidth(),
         )
-      }
-    }
-
-    // Plain-language meaning of the entry
-    CoShareCard(modifier = Modifier.fillMaxWidth()) {
-      Column(
-        modifier = Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-      ) {
-        Text(
-          text = stringResource(R.string.entry_detail_meaning_label).uppercase(),
-          style = MaterialTheme.typography.labelSmall,
-          color = colors.textMuted,
-        )
-        Text(
-          text = EntryWording.meaning(entry).asString(),
-          style = MaterialTheme.typography.bodyLarge,
-          color = colors.textPrimary,
-        )
-      }
-    }
-
-    if (uiState.linkedRoundIndex != null && !uiState.linkedRoundTitle.isNullOrBlank()) {
-      CoShareCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(6.dp),
+        Spacer(modifier = Modifier.height(9.dp))
+        Surface(
+          shape = RoundedCornerShape(8.dp),
+          color = impactBg,
+          border = BorderStroke(1.dp, impactBorder),
+          modifier = Modifier.fillMaxWidth(),
         ) {
           Text(
-            text = stringResource(R.string.entry_detail_round_label).uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textMuted,
-          )
-          Text(
-            text = stringResource(
-              R.string.entry_detail_round_value,
-              uiState.linkedRoundIndex,
-              uiState.linkedRoundTitle,
+            text = EntryWording.meaning(entry).asString(),
+            style = CoShareTextStyles.monoCode.copy(
+              fontFamily = JetBrainsMono,
+              fontSize = 10.5.sp,
+              fontWeight = FontWeight.Bold,
             ),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.project.primaryText,
+            color = impactText,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
           )
         }
       }
+
+      PosDashedRule()
+
+      PosKeyValueRow(label = "BY", value = entry.createdByName)
+      PosKeyValueRow(label = "SOURCE", value = sourceLabel(entry))
+      PosKeyValueRow(label = "DATE", value = entry.occurredOn.format(DETAIL_DATE_FORMATTER))
+      entry.attributedMemberName?.takeIf { it != entry.createdByName }?.let {
+        PosKeyValueRow(label = "PARTNER", value = it)
+      }
+      if (uiState.linkedRoundIndex != null && !uiState.linkedRoundTitle.isNullOrBlank()) {
+        PosKeyValueRow(
+          label = "ROUND",
+          value = stringResource(
+            R.string.entry_detail_round_value,
+            uiState.linkedRoundIndex,
+            uiState.linkedRoundTitle,
+          ),
+          valueColor = colors.project.primaryText,
+        )
+      }
+
+      if (struck && !entry.reversalReason.isNullOrBlank()) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Surface(
+          shape = RoundedCornerShape(7.dp),
+          color = colors.negativeSoft,
+          border = BorderStroke(1.dp, colors.negativeBorder),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Text(
+            text = "Reason: ${entry.reversalReason}",
+            style = CoShareTextStyles.monoCode.copy(
+              fontFamily = JetBrainsMono,
+              fontSize = 10.sp,
+            ),
+            color = colors.negative,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+          )
+        }
+      }
+
+      // Inline dashed Receipt photo | VIEW row inside thermal paper
+      if (hasPhoto) {
+        PosDashedRule()
+        val ruleColor = colors.paperRule
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.paperText.copy(alpha = 0.05f))
+            .clickable(enabled = photoModel != null, role = Role.Button) {
+              onAction(EntryDetailAction.OpenPhotoZoom)
+            },
+        ) {
+          Canvas(modifier = Modifier.matchParentSize()) {
+            drawRoundRect(
+              color = ruleColor,
+              cornerRadius = CornerRadius(8.dp.toPx()),
+              style = Stroke(
+                width = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()), 0f),
+              ),
+            )
+          }
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+              Icon(
+                painter = painterResource(R.drawable.ic_v2_clip),
+                contentDescription = null,
+                tint = colors.paperText,
+                modifier = Modifier.size(13.dp),
+              )
+              Text(
+                text = "Receipt photo",
+                style = CoShareTextStyles.monoCode.copy(
+                  fontFamily = JetBrainsMono,
+                  fontSize = 10.5.sp,
+                  fontWeight = FontWeight.Bold,
+                ),
+                color = colors.paperText,
+              )
+            }
+            Surface(
+              shape = RoundedCornerShape(6.dp),
+              color = colors.project.primarySoft,
+            ) {
+              Text(
+                text = if (uiState.isLoadingPhoto && photoModel == null) "..." else "VIEW",
+                style = CoShareTextStyles.microBadge.copy(
+                  fontSize = 9.5.sp,
+                  fontWeight = FontWeight.Bold,
+                ),
+                color = colors.project.primaryText,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+              )
+            }
+          }
+        }
+      }
+
+      PosDashedRule()
+
+      PosBarcode(
+        seed = entry.id,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+      )
+      Text(
+        text = entry.id.take(16).uppercase(),
+        style = CoShareTextStyles.monoCode.copy(
+          fontFamily = JetBrainsMono,
+          fontSize = 9.sp,
+          letterSpacing = 2.sp,
+        ),
+        color = colors.paperMuted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(top = 3.dp),
+      )
     }
 
     if (entry.reviewFlag == "vault_overdrawn") {
       Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = colors.warningSoft,
-        border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.35f)),
+        border = BorderStroke(1.dp, colors.warningBorder),
       ) {
         Row(
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+          horizontalArrangement = Arrangement.spacedBy(9.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Icon(
-            painter = painterResource(R.drawable.ic_warning),
+            painter = painterResource(R.drawable.ic_v2_alert),
             contentDescription = null,
             tint = colors.warning,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(16.dp),
           )
           Text(
             text = stringResource(R.string.entry_detail_review_overdrawn),
@@ -309,7 +540,7 @@ private fun EntryDetailContent(
       }
     }
 
-    if (entry.reversesEntryId != null || entry.reversedByEntryId != null || entry.isVoided) {
+    if (entry.reversesEntryId != null || entry.reversedByEntryId != null) {
       val bannerText = if (entry.reversesEntryId != null && !entry.reversalReason.isNullOrBlank()) {
         stringResource(R.string.entry_detail_reverses_banner, entry.reversalReason)
       } else {
@@ -317,7 +548,7 @@ private fun EntryDetailContent(
       }
       Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = colors.surfaceSoft,
         border = BorderStroke(1.dp, colors.surfaceBorder),
       ) {
@@ -325,230 +556,130 @@ private fun EntryDetailContent(
           text = bannerText,
           style = MaterialTheme.typography.bodyMedium,
           color = colors.textMuted,
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+          modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
         )
       }
     }
 
-    // Note Card
-    CoShareCard(modifier = Modifier.fillMaxWidth()) {
-      Column(
-        modifier = Modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-      ) {
-        Text(
-          text = stringResource(R.string.entry_detail_note_label).uppercase(),
-          style = MaterialTheme.typography.labelSmall,
-          color = colors.textMuted,
-        )
-        Text(
-          text = entry.description,
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textPrimary,
-        )
-      }
-    }
-
-    // Receipt Photo Card (when attached)
-    val photoModel: Any? = entry.localPhotoPath?.let(::File) ?: uiState.signedPhotoUrl
-    if (!entry.photoKey.isNullOrBlank() || !entry.localPhotoPath.isNullOrBlank()) {
-      CoShareCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-          CoShareAdaptiveSpaceBetween(
-            verticalSpacing = 4.dp,
-            leading = {
-              Text(
-                text = stringResource(R.string.entry_detail_receipt_label).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textMuted,
-              )
-            },
-            trailing = {
-              if (photoModel != null) {
-                Text(
-                  text = stringResource(R.string.entry_detail_tap_to_zoom),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = colors.project.primaryText,
-                )
-              }
-            },
-          )
-
-          if (uiState.isLoadingPhoto && photoModel == null) {
-            ShimmerBox(
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(150.dp),
-              shape = RoundedCornerShape(12.dp),
-            )
-          } else if (photoModel != null) {
-            Box(
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(156.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surfaceSoft)
-                .clickable(role = Role.Image) { onAction(EntryDetailAction.OpenPhotoZoom) },
-            ) {
-              AsyncImage(
-                model = photoModel,
-                contentDescription = stringResource(R.string.entry_detail_receipt_label),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-              )
-            }
-          }
-        }
-      }
-    }
-
-    // Inline Reversal Form or Immutable Notice
+    // Inline Cancel confirmation form OR clean 3-column Discuss | Edit | Cancel action row
     if (uiState.showReverseForm) {
-      Surface(
+      CoShareCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = colors.card,
         border = BorderStroke(1.dp, colors.negativeBorder),
       ) {
         Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
+          modifier = Modifier.padding(14.dp),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-              text = stringResource(R.string.entry_detail_void_title),
-              style = MaterialTheme.typography.titleSmall,
-              color = colors.negative,
-            )
-            Text(
-              text = stringResource(R.string.entry_detail_void_desc),
-              style = MaterialTheme.typography.bodyMedium,
-              color = colors.textMuted,
-            )
-          }
-
+          Text(
+            text = "Cancel this receipt?",
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = colors.negative,
+          )
+          Text(
+            text = "Receipts are never deleted — it stays visible marked Cancelled.",
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.5.sp),
+            color = colors.textMuted,
+          )
           CoShareTextField(
-            label = stringResource(R.string.entry_detail_void_reason_label),
+            label = "",
             value = uiState.reverseReason,
             onValueChange = { onAction(EntryDetailAction.UpdateReverseReason(it)) },
             placeholder = stringResource(R.string.entry_detail_void_reason_placeholder),
             errorText = uiState.reverseReasonError?.asString(),
           )
-
-          CoShareAdaptiveButtonPair(
-            primaryFirstWhenStacked = false,
-            secondaryButton = { btnModifier ->
-              CoShareOutlinedButton(
-                onClick = { onAction(EntryDetailAction.ToggleReverseForm(false)) },
-                enabled = !uiState.isReversing,
-                modifier = btnModifier,
-              ) {
-                Text(
-                  text = stringResource(R.string.common_cancel),
-                  style = MaterialTheme.typography.labelLarge,
-                  maxLines = 2,
-                )
-              }
-            },
-            primaryButton = { btnModifier ->
-              CoShareDangerButton(
-                text = stringResource(R.string.entry_detail_void_confirm),
-                onClick = { onAction(EntryDetailAction.ConfirmReverse) },
-                enabled = !uiState.isReversing,
-                modifier = btnModifier,
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            CoShareSoftButton(
+              text = "Back",
+              onClick = { onAction(EntryDetailAction.ToggleReverseForm(false)) },
+              enabled = !uiState.isReversing,
+              modifier = Modifier.weight(1f),
+            )
+            CoShareDangerButton(
+              text = "Confirm",
+              onClick = { onAction(EntryDetailAction.ConfirmReverse) },
+              enabled = !uiState.isReversing,
+              modifier = Modifier.weight(1f),
+            )
+          }
+        }
+      }
+    } else {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        CoShareSoftButton(
+          text = "Discuss",
+          onClick = { onAction(EntryDetailAction.DiscussInChat) },
+          modifier = Modifier.weight(1f),
+        )
+        if (uiState.canEditOrReverse) {
+          Surface(
+            onClick = { onAction(EntryDetailAction.OpenEdit) },
+            shape = RoundedCornerShape(15.dp),
+            color = colors.card,
+            border = BorderStroke(1.dp, colors.surfaceBorder),
+            modifier = Modifier.weight(1f),
+          ) {
+            Box(
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+              contentAlignment = Alignment.Center,
+            ) {
+              Text(
+                text = stringResource(R.string.common_edit),
+                style = MaterialTheme.typography.labelLarge.copy(
+                  fontSize = 13.sp,
+                  fontWeight = FontWeight.Bold,
+                ),
+                color = colors.project.primaryText,
+                maxLines = 1,
               )
-            },
+            }
+          }
+          CoShareDangerButton(
+            text = stringResource(R.string.common_cancel),
+            onClick = { onAction(EntryDetailAction.ToggleReverseForm(show = true)) },
+            modifier = Modifier.weight(1f),
           )
         }
       }
-    } else if (uiState.canEditOrReverse) {
-      Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surfaceSoft,
-        border = BorderStroke(1.dp, colors.surfaceBorder),
-      ) {
+      if (uiState.canEditOrReverse) {
         Text(
-          text = stringResource(R.string.entry_detail_immutable_notice),
-          style = MaterialTheme.typography.bodyMedium,
-          color = colors.textMuted,
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+          text = "Edit replaces this receipt and keeps the old one marked Cancelled.",
+          style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+          color = colors.textSubtle,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.fillMaxWidth(),
         )
       }
     }
   }
 }
 
+private fun receiptTypeLabel(type: LedgerEntryType): String = when (type) {
+  LedgerEntryType.CAPITAL_DEPOSIT -> "DEPOSIT"
+  LedgerEntryType.EXPENSE -> "EXPENSE"
+  LedgerEntryType.INCOME -> "INCOME"
+  LedgerEntryType.HANDOVER -> "HANDOVER"
+  LedgerEntryType.ADVANCE_REPAYMENT,
+  LedgerEntryType.ADVANCE_TO_CAPITAL,
+  -> "REFUND"
+  LedgerEntryType.CAPITAL_SETTLEMENT -> "SETTLEMENT"
+  LedgerEntryType.PROFIT_DISTRIBUTION -> "PROFIT"
+  LedgerEntryType.SEAT_CLAIM -> "SEAT"
+  LedgerEntryType.REVERSAL -> "REVERSAL"
+}
+
 @Composable
-private fun EntryDetailBottomBar(
-  showVoidButton: Boolean,
-  onDiscussInChat: () -> Unit,
-  onVoidClick: () -> Unit,
-) {
-  val colors = CoShareTheme.colors
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .background(colors.header)
-      .navigationBarsPadding(),
-  ) {
-    CoShareDivider()
-    CoShareAdaptiveContainer(
-      maxContentWidth = 680.dp,
-      fillHeight = false,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      if (showVoidButton) {
-        CoShareAdaptiveButtonPair(
-          modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-          primaryFirstWhenStacked = false,
-          secondaryButton = { btnModifier ->
-            CoShareOutlinedButton(
-              onClick = onDiscussInChat,
-              modifier = btnModifier,
-            ) {
-              Text(
-                text = stringResource(R.string.entry_detail_discuss_chat),
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
-          },
-          primaryButton = { btnModifier ->
-            CoShareDangerButton(
-              text = stringResource(R.string.entry_detail_void_button),
-              onClick = onVoidClick,
-              modifier = btnModifier,
-            )
-          },
-        )
-      } else {
-        Box(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-          CoShareOutlinedButton(
-            onClick = onDiscussInChat,
-            modifier = Modifier.fillMaxWidth(),
-          ) {
-            Text(
-              text = stringResource(R.string.entry_detail_discuss_chat),
-              style = MaterialTheme.typography.labelLarge,
-              textAlign = TextAlign.Center,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        }
-      }
-    }
-  }
+private fun sourceLabel(entry: LedgerEntry): String = when (entry.custody) {
+  CustodyType.PERSONAL -> stringResource(R.string.add_entry_source_personal_title)
+  CustodyType.HELD_CASH -> stringResource(R.string.add_entry_source_custody_title)
+  CustodyType.VAULT, null -> stringResource(R.string.add_entry_source_vault_title)
 }
 
 @Composable
@@ -596,72 +727,33 @@ private fun FullscreenPhotoDialog(
   }
 }
 
-private data class EntryDetailHeroMeta(
-  val tagLabel: String,
-  val signedAmount: BigDecimal,
-  val includeSign: Boolean,
-  val tone: MoneyTone,
-)
-
-@Composable
-private fun entryDetailHeroMeta(entry: LedgerEntry): EntryDetailHeroMeta {
-  val voided = entry.isVoided || entry.entryType == LedgerEntryType.REVERSAL
-  val tag = when {
-    voided -> stringResource(R.string.feed_tag_voided)
-    entry.entryType == LedgerEntryType.CAPITAL_DEPOSIT -> stringResource(R.string.add_entry_source_vault_title)
-    entry.entryType == LedgerEntryType.HANDOVER -> stringResource(R.string.feed_tag_handover)
-    entry.entryType == LedgerEntryType.ADVANCE_REPAYMENT ||
-      entry.entryType == LedgerEntryType.ADVANCE_TO_CAPITAL -> stringResource(R.string.feed_tag_payback)
-    entry.entryType == LedgerEntryType.CAPITAL_SETTLEMENT -> stringResource(R.string.feed_tag_settlement)
-    entry.entryType == LedgerEntryType.PROFIT_DISTRIBUTION -> stringResource(R.string.feed_tag_profit)
-    entry.entryType == LedgerEntryType.SEAT_CLAIM -> stringResource(R.string.feed_tag_seat_claim)
-    entry.custody == CustodyType.VAULT -> stringResource(R.string.add_entry_source_vault_title)
-    entry.custody == CustodyType.PERSONAL -> stringResource(R.string.add_entry_source_personal_title)
-    entry.custody == CustodyType.HELD_CASH -> stringResource(R.string.add_entry_source_custody_title)
-    else -> stringResource(R.string.add_entry_source_vault_title)
-  }
-
-  return when {
-    voided -> EntryDetailHeroMeta(tag, entry.amount, false, MoneyTone.VOIDED)
-    entry.entryType == LedgerEntryType.CAPITAL_DEPOSIT ->
-      EntryDetailHeroMeta(tag, entry.amount, true, MoneyTone.PROJECT_ACCENT)
-    entry.entryType == LedgerEntryType.INCOME ->
-      EntryDetailHeroMeta(tag, entry.amount, true, MoneyTone.POSITIVE)
-    entry.entryType == LedgerEntryType.EXPENSE ||
-      entry.entryType == LedgerEntryType.ADVANCE_REPAYMENT ||
-      entry.entryType == LedgerEntryType.PROFIT_DISTRIBUTION ->
-      EntryDetailHeroMeta(tag, entry.amount.negate(), true, MoneyTone.NEGATIVE)
-    else -> EntryDetailHeroMeta(tag, entry.amount, false, MoneyTone.DEFAULT)
-  }
-}
-
 @Composable
 private fun EntryDetailSkeleton() {
   Column(
     modifier = Modifier
-      .fillMaxSize()
-      .padding(16.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
+      .fillMaxWidth()
+      .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     ShimmerBox(
       modifier = Modifier
         .fillMaxWidth()
-        .height(148.dp),
-      shape = RoundedCornerShape(24.dp),
+        .height(290.dp),
+      shape = RoundedCornerShape(16.dp),
     )
-    ShimmerBox(
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(86.dp),
-      shape = RoundedCornerShape(18.dp),
-    )
-    ShimmerBox(
-      modifier = Modifier
-        .fillMaxWidth()
-        .height(140.dp),
-      shape = RoundedCornerShape(18.dp),
-    )
-    ShimmerFillRows(modifier = Modifier.weight(1f))
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      repeat(3) {
+        ShimmerBox(
+          modifier = Modifier
+            .weight(1f)
+            .height(44.dp),
+          shape = RoundedCornerShape(15.dp),
+        )
+      }
+    }
   }
 }
 
@@ -675,7 +767,7 @@ private fun EntryDetailPreview() {
     projectId = "p-1",
     entryType = LedgerEntryType.EXPENSE,
     custody = CustodyType.PERSONAL,
-    description = "Bought 4 bags of urea fertilizer from Bogra Bazar agro store out of pocket.",
+    description = "Bought 4 bags of urea fertilizer from Bogra Bazar agro store.",
     occurredOn = LocalDate.of(2026, 12, 4),
     photoKey = null,
     capitalCallId = null,

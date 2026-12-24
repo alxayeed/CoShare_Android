@@ -420,10 +420,10 @@ private fun BiometricLockOverlay(
       contentAlignment = Alignment.Center,
     ) {
       Icon(
-        painter = painterResource(R.drawable.ic_coshare_logo),
+        painter = painterResource(R.drawable.ic_v2_logo),
         contentDescription = stringResource(R.string.app_name),
         tint = Color.White,
-        modifier = Modifier.size(40.dp),
+        modifier = Modifier.size(38.dp),
       )
     }
     Spacer(modifier = Modifier.height(20.dp))

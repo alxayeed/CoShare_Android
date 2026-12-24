@@ -241,31 +241,50 @@ class AddEditEntryViewModelTest {
       preferencesRepository = FakeLedgerPreferencesRepo(),
     )
 
-    // Default custody is VAULT -> links to the newest currently running round (cc-2).
-    assertEquals(CustodyType.VAULT, viewModel.uiState.value.selectedCustody)
-    assertEquals("cc-2", viewModel.uiState.value.openCapitalCall?.id)
-    assertEquals(2, viewModel.uiState.value.openRoundIndex)
+    // Default custody for Spend is PERSONAL (Own pocket) -> links to oldest owed round (cc-1).
+    assertEquals(CustodyType.PERSONAL, viewModel.uiState.value.selectedCustody)
+    assertEquals("cc-1", viewModel.uiState.value.openCapitalCall?.id)
+    assertEquals(1, viewModel.uiState.value.openRoundIndex)
 
     viewModel.onAction(AddEditEntryAction.UpdateAmount("2500"))
-    viewModel.onAction(AddEditEntryAction.UpdateDescription("Bought fish feed from pool"))
+    viewModel.onAction(AddEditEntryAction.UpdateDescription("Bought fish feed from pocket"))
     viewModel.onAction(AddEditEntryAction.Submit)
 
     assertEquals(LedgerEntryType.EXPENSE, ledgerRepo.lastCreateInput?.entryType)
-    assertEquals(CustodyType.VAULT, ledgerRepo.lastCreateInput?.custody)
-    assertEquals("cc-2", ledgerRepo.lastCreateInput?.capitalCallId)
+    assertEquals(CustodyType.PERSONAL, ledgerRepo.lastCreateInput?.custody)
+    assertEquals("cc-1", ledgerRepo.lastCreateInput?.capitalCallId)
 
-    // Switching to PERSONAL settles oldest owed round (cc-1), and manual SelectRound overrides.
-    viewModel.onAction(AddEditEntryAction.SelectCustody(CustodyType.PERSONAL))
-    assertEquals("cc-1", viewModel.uiState.value.openCapitalCall?.id)
-
-    viewModel.onAction(AddEditEntryAction.SelectRound("cc-2"))
+    // Switching to VAULT (Project Cash) links to the newest currently running round (cc-2),
+    // and manual SelectRound overrides.
+    viewModel.onAction(AddEditEntryAction.SelectCustody(CustodyType.VAULT))
     assertEquals("cc-2", viewModel.uiState.value.openCapitalCall?.id)
+
+    viewModel.onAction(AddEditEntryAction.SelectRound("cc-1"))
+    assertEquals("cc-1", viewModel.uiState.value.openCapitalCall?.id)
     viewModel.onAction(AddEditEntryAction.Submit)
-    assertEquals("cc-2", ledgerRepo.lastCreateInput?.capitalCallId)
+    assertEquals("cc-1", ledgerRepo.lastCreateInput?.capitalCallId)
 
     // Skipping unlink clears capitalCallId.
     viewModel.onAction(AddEditEntryAction.ToggleLinkCapitalCall(false))
     viewModel.onAction(AddEditEntryAction.Submit)
     assertEquals(null, ledgerRepo.lastCreateInput?.capitalCallId)
+  }
+
+  @Test
+  fun createMode_defaultsToSpendActionWhenInitialTypeIsNull() = runTest {
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = null,
+      ledgerRepository = FakeLedgerRepo(),
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertEquals(RecordMoneyAction.PAID_FOR_PROJECT, viewModel.uiState.value.selectedAction)
   }
 }

@@ -57,12 +57,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveSpaceBetween
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareCurrencyPickerSheet
-import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
@@ -159,25 +159,6 @@ fun CreateEditProjectScreen(
       CoShareTopAppBar(
         title = stringResource(titleRes),
         onBackClick = { onAction(CreateEditProjectAction.Back) },
-        backLabel = stringResource(R.string.common_cancel),
-        trailingContent = {
-          if (!uiState.isLoading && uiState.loadError == null) {
-            Text(
-              text = stringResource(R.string.common_save),
-              style = MaterialTheme.typography.labelMedium,
-              fontWeight = FontWeight.SemiBold,
-              color = colors.project.primaryText,
-              modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(
-                  enabled = !uiState.isSaving,
-                  role = Role.Button,
-                  onClick = { onAction(CreateEditProjectAction.Submit) },
-                )
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-          }
-        },
       )
 
       CoShareAdaptiveContainer(
@@ -214,22 +195,27 @@ fun CreateEditProjectScreen(
       }
 
       if (!uiState.isLoading && uiState.loadError == null) {
-        Column(
+        Box(
           modifier = Modifier
             .fillMaxWidth()
-            .background(colors.header)
+            .background(
+              Brush.verticalGradient(
+                colors = listOf(Color.Transparent, colors.canvas.copy(alpha = 0.92f), colors.canvas),
+              ),
+            )
             .navigationBarsPadding(),
         ) {
-          CoShareDivider()
           CoShareAdaptiveContainer(
             maxContentWidth = 680.dp,
             fillHeight = false,
             modifier = Modifier.fillMaxWidth(),
           ) {
-            Box(
+            Column(
               modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
             ) {
               CoSharePrimaryButton(
                 text = stringResource(
@@ -335,7 +321,7 @@ private fun CreateEditFormBody(
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .defaultMinSize(minHeight = 120.dp),
+          .height(112.dp),
       ) {
         ProjectCoverArtwork(
           photoModel = coverModel,
@@ -347,24 +333,52 @@ private fun CreateEditFormBody(
             .matchParentSize()
             .background(
               Brush.verticalGradient(
-                colors = listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.68f)),
+                colors = listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.58f)),
               ),
             ),
         )
-        Column(
+        Row(
           modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 120.dp)
-            .padding(14.dp),
-          verticalArrangement = Arrangement.SpaceBetween,
+            .fillMaxSize()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.Bottom,
+          horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          Box(modifier = Modifier.fillMaxWidth()) {
-            Surface(
-              onClick = onPickCoverPhoto,
-              modifier = Modifier.align(Alignment.TopEnd),
-              shape = RoundedCornerShape(10.dp),
-              color = Color.Black.copy(alpha = 0.48f),
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.create_project_cover_kicker),
+              fontSize = 10.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = 0.8.sp,
+              color = Color.White.copy(alpha = 0.82f),
+            )
+            Text(
+              text = uiState.name.ifBlank { stringResource(R.string.create_project_default_name) },
+              fontSize = 14.sp,
+              fontWeight = FontWeight.ExtraBold,
+              color = Color.White,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+          Spacer(modifier = Modifier.size(10.dp))
+          Surface(
+            onClick = onPickCoverPhoto,
+            shape = RoundedCornerShape(999.dp),
+            color = Color(0xFF0F172A).copy(alpha = 0.42f),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.34f)),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
+              Icon(
+                painter = painterResource(R.drawable.ic_v2_camera),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(13.dp),
+              )
               Text(
                 text = stringResource(
                   if (hasCustomPhoto) {
@@ -373,53 +387,42 @@ private fun CreateEditFormBody(
                     R.string.create_project_add_cover
                   },
                 ),
-                style = MaterialTheme.typography.labelMedium,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
                 color = Color.White,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
               )
             }
-          }
-
-          Spacer(modifier = Modifier.height(14.dp))
-
-          Column {
-            Text(
-              text = uiState.name.ifBlank { stringResource(R.string.create_project_default_name) },
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = FontWeight.Bold,
-              color = Color.White,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-              text = "${stringResource(R.string.common_role_organizer)} · ${uiState.currency} ($currencySymbol)",
-              style = MaterialTheme.typography.bodyMedium,
-              color = Color.White.copy(alpha = 0.85f),
-            )
           }
         }
       }
     }
 
-    CoShareTextField(
-      label = stringResource(R.string.create_project_name_label),
-      value = uiState.name,
-      onValueChange = { onAction(CreateEditProjectAction.UpdateName(it)) },
-      placeholder = stringResource(R.string.create_project_name_placeholder),
-      errorText = uiState.nameError?.asString(),
-      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-    )
+    CoShareCard(modifier = Modifier.fillMaxWidth()) {
+      Column(
+        modifier = Modifier.padding(15.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp),
+      ) {
+        CoShareTextField(
+          label = stringResource(R.string.create_project_name_label),
+          value = uiState.name,
+          onValueChange = { onAction(CreateEditProjectAction.UpdateName(it)) },
+          placeholder = stringResource(R.string.create_project_name_placeholder),
+          errorText = uiState.nameError?.asString(),
+          keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+        )
 
-    CoShareTextField(
-      label = stringResource(R.string.create_project_desc_label),
-      value = uiState.description,
-      onValueChange = { onAction(CreateEditProjectAction.UpdateDescription(it)) },
-      placeholder = stringResource(R.string.create_project_desc_placeholder),
-      singleLine = false,
-      minLines = 2,
-      maxLines = 3,
-      keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-    )
+        CoShareTextField(
+          label = stringResource(R.string.create_project_desc_label),
+          value = uiState.description,
+          onValueChange = { onAction(CreateEditProjectAction.UpdateDescription(it)) },
+          placeholder = stringResource(R.string.create_project_desc_placeholder),
+          singleLine = false,
+          minLines = 2,
+          maxLines = 3,
+          keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        )
+      }
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
       val currencyOption = CurrencyCatalog.findByCode(uiState.currency)
@@ -518,10 +521,10 @@ private fun CreateEditFormBody(
             }
           } else {
             Icon(
-              painter = painterResource(R.drawable.ic_chevron_down),
+              painter = painterResource(R.drawable.ic_v2_chev_down),
               contentDescription = null,
               tint = colors.textMuted,
-              modifier = Modifier.size(16.dp),
+              modifier = Modifier.size(15.dp),
             )
           }
         }
@@ -681,7 +684,7 @@ private fun TargetEndDatePickerField(
         )
         Spacer(modifier = Modifier.size(6.dp))
         Icon(
-          painter = painterResource(R.drawable.ic_calendar),
+          painter = painterResource(R.drawable.ic_v2_calendar),
           contentDescription = null,
           tint = colors.textMuted,
           modifier = Modifier.size(16.dp),
@@ -813,7 +816,7 @@ private fun ColorSwatchCircle(
   ) {
     if (selected) {
       Icon(
-        painter = painterResource(R.drawable.ic_check),
+        painter = painterResource(R.drawable.ic_v2_check),
         contentDescription = null,
         tint = Color.White,
         modifier = Modifier.size(16.dp),

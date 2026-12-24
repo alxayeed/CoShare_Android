@@ -3,6 +3,7 @@ package com.raindropstudio.coshare.feature.project.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.raindropstudio.coshare.R
+import com.raindropstudio.coshare.core.ui.component.ProjectSwitcherItem
 import com.raindropstudio.coshare.core.ui.error.UiText
 import com.raindropstudio.coshare.core.ui.error.toUiText
 import com.raindropstudio.coshare.domain.model.AppError
@@ -23,6 +24,7 @@ import com.raindropstudio.coshare.domain.model.MoneyFormatter
 import com.raindropstudio.coshare.domain.model.ProjectDetails
 import com.raindropstudio.coshare.domain.model.ProjectOverview
 import com.raindropstudio.coshare.domain.model.ProjectPermissionKey
+import com.raindropstudio.coshare.domain.model.ProjectStatus
 import com.raindropstudio.coshare.domain.model.ProjectSummary
 import com.raindropstudio.coshare.domain.model.RoundCloseMemberResolution
 import com.raindropstudio.coshare.domain.model.RoundMemberCloseAction
@@ -40,6 +42,7 @@ import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -85,8 +88,10 @@ class ProjectDashboardViewModel @AssistedInject constructor(
   val events: SharedFlow<ProjectDashboardEvent> = _events.asSharedFlow()
 
   private var feedOffset = 0
+  private var roundDetailEntriesJob: Job? = null
   private var latestSummaryTargetEndDate: LocalDate? = null
   private var skipNextResumeRefresh = true
+  private var lastResolvedCoverKey: String? = null
   private var seenOutboxKeys: Set<String> = emptySet()
   private val discardedOutboxKeys = mutableSetOf<String>()
 
@@ -118,6 +123,29 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       is ProjectDashboardAction.SelectTab -> {
         _uiState.update { it.copy(activeTab = action.tab, activeFeedMenu = null) }
       }
+      is ProjectDashboardAction.SelectPeopleTab -> {
+        _uiState.update { it.copy(peopleTab = action.tab) }
+      }
+      is ProjectDashboardAction.SetProjectSwitcherVisible -> {
+        _uiState.update { it.copy(showProjectSwitcherSheet = action.visible) }
+      }
+      is ProjectDashboardAction.SwitchProject -> {
+        _uiState.update { it.copy(showProjectSwitcherSheet = false) }
+        if (action.projectId != projectId) {
+          _events.tryEmit(ProjectDashboardEvent.NavigateToProject(action.projectId))
+        }
+      }
+      ProjectDashboardAction.SelectAllProjects -> {
+        _uiState.update { it.copy(showProjectSwitcherSheet = false) }
+        _events.tryEmit(ProjectDashboardEvent.NavigateToAllProjects)
+      }
+      ProjectDashboardAction.CreateNewProject -> {
+        _uiState.update { it.copy(showProjectSwitcherSheet = false) }
+        _events.tryEmit(ProjectDashboardEvent.NavigateToCreateProject)
+      }
+      is ProjectDashboardAction.UpdateFeedSearchQuery -> {
+        _uiState.update { it.copy(feedSearchQuery = action.query) }
+      }
       ProjectDashboardAction.Refresh -> refreshAll()
       ProjectDashboardAction.ScreenResumed -> {
         if (skipNextResumeRefresh) {
@@ -130,6 +158,9 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       }
       ProjectDashboardAction.OpenProjectDetails -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToSettings(projectId))
+      }
+      ProjectDashboardAction.OpenEditProject -> {
+        _events.tryEmit(ProjectDashboardEvent.NavigateToEditProject(projectId))
       }
       ProjectDashboardAction.OpenChat -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToChat(projectId))
@@ -280,10 +311,29 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         }
       }
       is ProjectDashboardAction.OpenRoundDetails -> {
-        _uiState.update { it.copy(roundDetailsId = action.callId) }
+        val callId = action.callId
+        val seedEntries = _uiState.value.feedEntries
+          .filter { it.capitalCallId == callId && !it.isVoided }
+          .sortedByDescending { it.occurredOn }
+        _uiState.update {
+          it.copy(
+            roundDetailsId = callId,
+            roundDetailEntries = seedEntries,
+            isRoundDetailEntriesLoading = true,
+          )
+        }
+        loadRoundDetailEntries(callId)
       }
       ProjectDashboardAction.DismissRoundDetails -> {
-        _uiState.update { it.copy(roundDetailsId = null) }
+        roundDetailEntriesJob?.cancel()
+        roundDetailEntriesJob = null
+        _uiState.update {
+          it.copy(
+            roundDetailsId = null,
+            roundDetailEntries = emptyList(),
+            isRoundDetailEntriesLoading = false,
+          )
+        }
       }
       ProjectDashboardAction.DismissCreateRoundSheet -> {
         _uiState.update { it.copy(showCreateRoundSheet = false, editingRoundId = null) }
@@ -409,6 +459,23 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         }
       }
     }
+
+    viewModelScope.launch {
+      projectRepository.observeDashboard().collect { dashboard ->
+        val items = dashboard.projects.map { proj ->
+          ProjectSwitcherItem(
+            id = proj.id,
+            name = proj.name,
+            accentHex = proj.colorHex,
+            partnerCount = proj.memberCount,
+            roleLabel = proj.roleName,
+            balanceFormatted = MoneyFormatter.format(proj.vaultBalance, proj.currency),
+            isSelected = proj.id == projectId,
+          )
+        }
+        _uiState.update { it.copy(projectSwitcherItems = items) }
+      }
+    }
   }
 
   private fun applyCombinedData(data: CombinedDashboardData) {
@@ -440,6 +507,9 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       ?: myRoleName.equals("Organizer", ignoreCase = true)
 
     val permissions = details?.myPermissions.orEmpty()
+    val projectStatus = details?.status ?: ProjectStatus.ACTIVE
+    val isArchived = projectStatus == ProjectStatus.ARCHIVED
+    val canEditProject = !isArchived && permissions.contains(ProjectPermissionKey.PROJECT_UPDATE)
     val canManageCalls = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_MANAGE)
     val canCloseRound = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_CLOSE) || canManageCalls
     val canDeleteRound = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_DELETE) || canManageCalls
@@ -529,14 +599,19 @@ class ProjectDashboardViewModel @AssistedInject constructor(
 
     val pendingSubmissions = data.submissions.filter { it.status == EntrySubmissionStatus.PENDING }
 
+    resolveCoverPhotoIfNeeded(details?.coverPhotoKey)
+
     _uiState.update { state ->
       state.copy(
         projectName = projectName,
+        projectDescription = details?.description,
+        isArchived = isArchived,
         currency = currency,
         colorHex = colorHex,
         memberCount = activeMemberCount,
         roleName = myRoleName,
         isOrganizer = isOrganizer,
+        canEditProject = canEditProject,
         canRecordMoney = canRecordMoney,
         canManageCapitalCalls = canManageCalls,
         canCloseRound = canCloseRound,
@@ -555,6 +630,22 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         partnerFilterOptions = partnerOptions,
         isSummaryLoading = if (summary != null) false else state.isSummaryLoading,
       )
+    }
+  }
+
+  private fun resolveCoverPhotoIfNeeded(coverPhotoKey: String?) {
+    if (coverPhotoKey.isNullOrBlank()) {
+      lastResolvedCoverKey = null
+      _uiState.update { it.copy(coverPhotoUrl = null) }
+      return
+    }
+    if (coverPhotoKey == lastResolvedCoverKey && _uiState.value.coverPhotoUrl != null) return
+    lastResolvedCoverKey = coverPhotoKey
+    viewModelScope.launch {
+      when (val signed = projectRepository.getSignedPhotoUrl(projectId, coverPhotoKey)) {
+        is AppResult.Success -> _uiState.update { it.copy(coverPhotoUrl = signed.data) }
+        is AppResult.Error -> if (lastResolvedCoverKey == coverPhotoKey) lastResolvedCoverKey = null
+      }
     }
   }
 
@@ -645,6 +736,56 @@ class ProjectDashboardViewModel @AssistedInject constructor(
               it.copy(isFeedLoading = false, isRefreshing = false, isLoadingMoreFeed = false)
             }
             _events.tryEmit(ProjectDashboardEvent.ShowMessage(res.error.toUiText()))
+          }
+        }
+      }
+    }
+  }
+
+  private fun loadRoundDetailEntries(callId: String) {
+    roundDetailEntriesJob?.cancel()
+    roundDetailEntriesJob = viewModelScope.launch {
+      val filter = LedgerFeedFilter(
+        capitalCallId = callId,
+        timePeriod = FeedTimePeriod.ALL_TIME,
+        includeVoided = false,
+      )
+      when (
+        val res = ledgerRepository.getProjectEntries(
+          projectId = projectId,
+          filter = filter,
+          limit = ROUND_FEED_PAGE_SIZE,
+          offset = 0,
+        )
+      ) {
+        is AppResult.Success -> {
+          val entries = res.data.entries
+            .filter { !it.isVoided }
+            .sortedByDescending { it.occurredOn }
+          _uiState.update { state ->
+            if (state.roundDetailsId == callId) {
+              state.copy(
+                roundDetailEntries = entries,
+                isRoundDetailEntriesLoading = false,
+              )
+            } else {
+              state
+            }
+          }
+        }
+        is AppResult.Error -> {
+          val cached = ledgerRepository.observeCachedFeedEntries(projectId).first()
+            .filter { it.capitalCallId == callId && !it.isVoided }
+            .sortedByDescending { it.occurredOn }
+          _uiState.update { state ->
+            if (state.roundDetailsId == callId) {
+              state.copy(
+                roundDetailEntries = state.roundDetailEntries.ifEmpty { cached },
+                isRoundDetailEntriesLoading = false,
+              )
+            } else {
+              state
+            }
           }
         }
       }

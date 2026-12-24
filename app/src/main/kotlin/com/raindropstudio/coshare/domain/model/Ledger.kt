@@ -56,7 +56,7 @@ enum class RecordMoneyAction(
       "repay", "advance_repayment", "advance_to_capital" -> GOT_PAID_BACK
       "settlement", "capital_settlement" -> PARTNER_PAID_ME
       "profit", "profit_distribution" -> SHARE_PROFIT
-      else -> PUT_MONEY_IN
+      else -> PAID_FOR_PROJECT
     }
   }
 }
@@ -209,7 +209,7 @@ data class LedgerFeedPage(
 )
 
 data class LedgerFeedFilter(
-  val timePeriod: FeedTimePeriod = FeedTimePeriod.THIS_MONTH,
+  val timePeriod: FeedTimePeriod = FeedTimePeriod.ALL_TIME,
   val customFrom: LocalDate? = null,
   val customTo: LocalDate? = null,
   val memberUserId: String? = null,

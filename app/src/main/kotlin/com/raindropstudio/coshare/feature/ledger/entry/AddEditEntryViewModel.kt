@@ -75,7 +75,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
   }
 
   private val initialSelectedAction = RecordMoneyAction.fromInitialType(initialEntryType)
-  private val initialSelectedCustody = if (payDueMode && initialSelectedAction == RecordMoneyAction.PAID_FOR_PROJECT) {
+  private val initialSelectedCustody = if (initialSelectedAction == RecordMoneyAction.PAID_FOR_PROJECT) {
     CustodyType.PERSONAL
   } else {
     CustodyType.VAULT
@@ -150,7 +150,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
         _uiState.update { it.copy(activeSheet = action.sheet) }
       }
       is AddEditEntryAction.SelectRecordAction -> {
-        val defaultCustody = if (payDueMode && action.action == RecordMoneyAction.PAID_FOR_PROJECT) {
+        val defaultCustody = if (action.action == RecordMoneyAction.PAID_FOR_PROJECT) {
           CustodyType.PERSONAL
         } else {
           CustodyType.VAULT

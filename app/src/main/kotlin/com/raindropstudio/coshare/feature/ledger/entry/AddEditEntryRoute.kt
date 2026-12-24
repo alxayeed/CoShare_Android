@@ -27,6 +27,7 @@ import com.raindropstudio.coshare.core.navigation.EntryDetailKey
 import com.raindropstudio.coshare.core.navigation.LocalSnackbarHostState
 import com.raindropstudio.coshare.core.navigation.Navigator
 import dagger.hilt.android.EntryPointAccessors
+import androidx.compose.material3.SnackbarHostState
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -54,7 +55,8 @@ fun AddEditEntryRoute(
   },
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val snackbarHostState = LocalSnackbarHostState.current
+  val snackbarHostState = remember { SnackbarHostState() }
+  val parentSnackbarHostState = LocalSnackbarHostState.current
   val context = LocalContext.current
   val coroutineScope = rememberCoroutineScope()
   val photoFailedMsg = stringResource(R.string.add_entry_photo_failed)
@@ -148,7 +150,9 @@ fun AddEditEntryRoute(
       when (event) {
         is AddEditEntryEvent.ShowMessage -> {
           val text = event.message.asString(context)
-          coroutineScope.launch { snackbarHostState.showSnackbar(text) }
+          coroutineScope.launch {
+            snackbarHostState.showSnackbar(text)
+          }
         }
         AddEditEntryEvent.LaunchCamera -> {
           val hasPermission = ContextCompat.checkSelfPermission(
@@ -167,6 +171,10 @@ fun AddEditEntryRoute(
           )
         }
         AddEditEntryEvent.NavigateBackAfterSave -> {
+          val pending = snackbarHostState.currentSnackbarData?.visuals?.message
+          if (pending != null) {
+            coroutineScope.launch { parentSnackbarHostState.showSnackbar(pending) }
+          }
           navigator.goBack()
         }
         is AddEditEntryEvent.NavigateToEditedEntry -> {
@@ -186,6 +194,7 @@ fun AddEditEntryRoute(
     uiState = uiState,
     onAction = viewModel::onAction,
     onCancelClick = { navigator.goBack() },
+    snackbarHostState = snackbarHostState,
     modifier = modifier,
   )
 }

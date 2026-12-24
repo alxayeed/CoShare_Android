@@ -1,8 +1,10 @@
 package com.raindropstudio.coshare.feature.ledger.detail
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,7 +31,8 @@ fun EntryDetailRoute(
   },
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val snackbarHostState = LocalSnackbarHostState.current
+  val snackbarHostState = remember { SnackbarHostState() }
+  val parentSnackbarHostState = LocalSnackbarHostState.current
   val context = LocalContext.current
   val coroutineScope = rememberCoroutineScope()
 
@@ -61,6 +64,10 @@ fun EntryDetailRoute(
           )
         }
         EntryDetailEvent.NavigateBackAfterReverse -> {
+          val pending = snackbarHostState.currentSnackbarData?.visuals?.message
+          if (pending != null) {
+            coroutineScope.launch { parentSnackbarHostState.showSnackbar(pending) }
+          }
           navigator.goBack()
         }
       }
@@ -71,6 +78,7 @@ fun EntryDetailRoute(
     uiState = uiState,
     onAction = viewModel::onAction,
     onBackClick = { navigator.goBack() },
+    snackbarHostState = snackbarHostState,
     modifier = modifier,
   )
 }
