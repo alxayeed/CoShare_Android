@@ -43,6 +43,8 @@ import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.component.AppVersionLabel
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustration
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSoftButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
@@ -130,45 +132,60 @@ fun AuthScreen(
             }
           }
 
-          Spacer(modifier = Modifier.height(34.dp))
+          Spacer(modifier = Modifier.height(14.dp))
+
+          CoShareIllustration(
+            kind = CoShareIllustrationKind.WELCOME,
+            useProjectAccent = false,
+            maxWidth = 228.dp,
+            modifier = Modifier.fillMaxWidth(),
+          )
+
+          Spacer(modifier = Modifier.height(10.dp))
 
           // Display Headline
           Text(
             text = stringResource(R.string.auth_welcome_headline_top),
             style = MaterialTheme.typography.displayMedium.copy(
-              fontSize = 32.sp,
-              lineHeight = 36.sp,
+              fontSize = 28.sp,
+              lineHeight = 32.sp,
               fontWeight = FontWeight.ExtraBold,
-              letterSpacing = (-1.1).sp,
+              letterSpacing = (-1.0).sp,
             ),
             color = colors.textPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
           )
           Text(
             text = stringResource(R.string.auth_welcome_headline_accent),
             style = MaterialTheme.typography.displayMedium.copy(
-              fontSize = 32.sp,
-              lineHeight = 36.sp,
+              fontSize = 28.sp,
+              lineHeight = 32.sp,
               fontWeight = FontWeight.ExtraBold,
-              letterSpacing = (-1.1).sp,
+              letterSpacing = (-1.0).sp,
             ),
             color = colors.brandPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
           )
 
-          Spacer(modifier = Modifier.height(12.dp))
+          Spacer(modifier = Modifier.height(9.dp))
 
           Text(
             text = stringResource(R.string.auth_welcome_subtitle),
             style = MaterialTheme.typography.bodyLarge.copy(
-              fontSize = 14.sp,
-              lineHeight = 22.sp,
+              fontSize = 13.sp,
+              lineHeight = 19.5.sp,
             ),
             color = colors.textMuted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
           )
 
-          Spacer(modifier = Modifier.height(26.dp))
+          Spacer(modifier = Modifier.height(16.dp))
 
           // 3 V2 Feature Highlights
-          Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             WelcomeFeatureCard(
               iconRes = R.drawable.ic_v2_spark,
               title = stringResource(R.string.auth_feature_1_title),

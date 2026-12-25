@@ -67,17 +67,7 @@ fun <T> CoShareBottomSheetPicker(
     containerColor = CoShareTheme.colors.canvas,
     contentColor = CoShareTheme.colors.textPrimary,
     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    dragHandle = {
-      Box(
-        modifier = Modifier
-          .padding(top = 10.dp, bottom = 6.dp)
-          .size(width = 38.dp, height = 4.dp)
-          .background(
-            color = CoShareTheme.colors.textSubtle.copy(alpha = 0.35f),
-            shape = RoundedCornerShape(50),
-          ),
-      )
-    },
+    dragHandle = { CoShareSheetDragHandle() },
   ) {
     CoShareInheritFontScale {
       CoSharePickerSheetContent(
@@ -116,7 +106,7 @@ fun <T> CoSharePickerSheetContent(
       .fillMaxWidth()
       .navigationBarsPadding()
       .padding(horizontal = 20.dp)
-      .padding(top = 8.dp, bottom = 20.dp),
+      .padding(top = 4.dp, bottom = 16.dp),
   ) {
     Text(
       text = title,

@@ -92,23 +92,11 @@ fun CoShareModalRouteSheet(
             .navigationBarsPadding(),
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          Box(
+          CoShareSheetDragHandle(
             modifier = Modifier
-              .fillMaxWidth()
               .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-              .then(handleModifier)
-              .heightIn(min = 32.dp)
-              .padding(top = 12.dp, bottom = 10.dp),
-            contentAlignment = Alignment.Center,
-          ) {
-            Box(
-              modifier = Modifier
-                .width(38.dp)
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(colors.textSubtle.copy(alpha = 0.35f)),
-            )
-          }
+              .then(handleModifier),
+          )
           content()
         }
       }
@@ -123,5 +111,29 @@ fun CoShareModalRouteSheet(
         )
       }
     }
+  }
+}
+
+/**
+ * Compact drag handle shared by all CoShare bottom sheets so top spacing stays tight and consistent
+ * instead of Material 3's default 48.dp handle container.
+ */
+@Composable
+fun CoShareSheetDragHandle(
+  modifier: Modifier = Modifier,
+) {
+  Box(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(top = 10.dp, bottom = 6.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Box(
+      modifier = Modifier
+        .width(38.dp)
+        .height(4.dp)
+        .clip(CircleShape)
+        .background(CoShareTheme.colors.textSubtle.copy(alpha = 0.35f)),
+    )
   }
 }

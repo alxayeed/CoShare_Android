@@ -94,6 +94,8 @@ import com.raindropstudio.coshare.core.ui.component.CoShareFormSheet
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
+import com.raindropstudio.coshare.core.ui.component.EmptyStateVariant
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.MoneyText
 import com.raindropstudio.coshare.core.ui.component.MoneyTone
@@ -191,6 +193,37 @@ fun HomeScreen(
                   onAction = { onAction(HomeAction.Refresh) },
                 )
               }
+            } else if (uiState.projects.isEmpty()) {
+              item(span = { GridItemSpan(gridColumns) }) {
+                EmptyStateView(
+                  title = stringResource(R.string.home_empty_title),
+                  message = stringResource(R.string.home_empty_message),
+                  actionLabel = stringResource(R.string.home_new_project),
+                  onAction = { onAction(HomeAction.CreateProject) },
+                  secondaryActionLabel = stringResource(R.string.home_join_via_code),
+                  onSecondaryAction = { onAction(HomeAction.OpenJoinCodeSheet) },
+                  variant = EmptyStateVariant.HERO,
+                  illustration = CoShareIllustrationKind.HOME,
+                  currencyCode = uiState.primaryCurrency,
+                )
+              }
+
+              if (uiState.pendingInvites.isNotEmpty()) {
+                items(
+                  count = uiState.pendingInvites.size,
+                  key = { idx -> "invite_${uiState.pendingInvites[idx].projectId}" },
+                  span = { GridItemSpan(gridColumns) },
+                ) { idx ->
+                  val invite = uiState.pendingInvites[idx]
+                  InviteAttentionBanner(
+                    invite = invite,
+                    totalCount = uiState.pendingInvites.size,
+                    onReview = {
+                      onAction(HomeAction.ReviewInvite(invite.projectId))
+                    },
+                  )
+                }
+              }
             } else {
               item(span = { GridItemSpan(gridColumns) }) {
                 val activeProjects = uiState.projects.filter { it.status == ProjectStatus.ACTIVE }
@@ -232,27 +265,16 @@ fun HomeScreen(
                 )
               }
 
-              if (uiState.projects.isEmpty()) {
-                item(span = { GridItemSpan(gridColumns) }) {
-                  EmptyStateView(
-                    title = stringResource(R.string.home_empty_title),
-                    message = stringResource(R.string.home_empty_message),
-                    actionLabel = stringResource(R.string.home_new_project),
-                    onAction = { onAction(HomeAction.CreateProject) },
+              itemsIndexed(
+                items = uiState.projects,
+                key = { _, project -> project.id },
+              ) { index, project ->
+                Box(modifier = if (index == 0) Modifier.tourTarget(TourTarget.HOME_PROJECT) else Modifier) {
+                  ProjectListCard(
+                    project = project,
+                    coverPhotoUrl = uiState.coverUrls[project.id],
+                    onClick = { onAction(HomeAction.OpenProject(project.id)) },
                   )
-                }
-              } else {
-                itemsIndexed(
-                  items = uiState.projects,
-                  key = { _, project -> project.id },
-                ) { index, project ->
-                  Box(modifier = if (index == 0) Modifier.tourTarget(TourTarget.HOME_PROJECT) else Modifier) {
-                    ProjectListCard(
-                      project = project,
-                      coverPhotoUrl = uiState.coverUrls[project.id],
-                      onClick = { onAction(HomeAction.OpenProject(project.id)) },
-                    )
-                  }
                 }
               }
             }

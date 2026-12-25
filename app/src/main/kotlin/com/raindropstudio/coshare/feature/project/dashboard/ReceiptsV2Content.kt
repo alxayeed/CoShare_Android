@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PosDashedRule
 import com.raindropstudio.coshare.core.ui.component.PosDottedDivider
@@ -265,20 +266,46 @@ internal fun ReceiptsV2Content(
       }
     } else if (visibleEntries.isEmpty()) {
       item(key = "receipts_empty") {
+        val isFiltered = uiState.hasActiveFeedFilter
         EmptyStateView(
-          title = stringResource(R.string.feed_empty_title),
-          message = stringResource(R.string.feed_empty_desc),
-          icon = {
-            Icon(
-              painter = painterResource(R.drawable.ic_v2_receipt),
-              contentDescription = null,
-              tint = colors.textSubtle,
-              modifier = Modifier.size(32.dp),
-            )
+          title = stringResource(
+            if (isFiltered) R.string.feed_empty_title else R.string.feed_empty_first_title,
+          ),
+          message = stringResource(
+            if (isFiltered) R.string.feed_empty_desc else R.string.feed_empty_first_desc,
+          ),
+          actionLabel = if (isFiltered) {
+            null
+          } else if (uiState.canRecordMoney) {
+            stringResource(R.string.feed_empty_first_cta)
+          } else {
+            null
           },
+          onAction = if (!isFiltered && uiState.canRecordMoney) {
+            { onAction(ProjectDashboardAction.OpenAddEntry()) }
+          } else {
+            null
+          },
+          secondaryActionLabel = if (isFiltered) {
+            stringResource(R.string.feed_empty_reset_filters)
+          } else {
+            null
+          },
+          onSecondaryAction = if (isFiltered) {
+            { onAction(ProjectDashboardAction.ResetFeedFilters) }
+          } else {
+            null
+          },
+          illustration = if (isFiltered) {
+            CoShareIllustrationKind.RECEIPTS_FILTER
+          } else {
+            CoShareIllustrationKind.RECEIPTS_FIRST
+          },
+          currencyCode = uiState.currency,
+          useProjectAccent = true,
           modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 28.dp),
+            .padding(vertical = 12.dp),
         )
       }
     } else if (uiState.feedViewMode == FeedViewMode.MEMO) {

@@ -35,8 +35,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,7 +63,13 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.raindropstudio.coshare.R
+import androidx.compose.foundation.verticalScroll
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
+import com.raindropstudio.coshare.core.ui.component.CoShareSheetDragHandle
+import com.raindropstudio.coshare.core.ui.component.EmptyStateVariant
+import com.raindropstudio.coshare.core.ui.component.EmptyStateView
+import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
@@ -553,20 +561,28 @@ internal fun ChatMediaHubSheet(
   onDismiss: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
   ModalBottomSheet(
     onDismissRequest = onDismiss,
+    sheetState = sheetState,
     containerColor = colors.card,
+    dragHandle = { CoShareSheetDragHandle() },
   ) {
-    ChatMediaHubSheetContent(
-      uiState = uiState,
-      onSelectTab = onSelectTab,
-      onPhotoClick = onPhotoClick,
-      onFileClick = onFileClick,
-      onLinkClick = onLinkClick,
-      onJumpToMessage = onJumpToMessage,
-      onToggleBookmark = onToggleBookmark,
-      onDismiss = onDismiss,
-    )
+    CoShareInheritFontScale {
+      ChatMediaHubSheetContent(
+        uiState = uiState,
+        onSelectTab = onSelectTab,
+        onPhotoClick = onPhotoClick,
+        onFileClick = onFileClick,
+        onLinkClick = onLinkClick,
+        onJumpToMessage = onJumpToMessage,
+        onToggleBookmark = onToggleBookmark,
+        onDismiss = onDismiss,
+      )
+    }
   }
 }
 
@@ -587,7 +603,7 @@ internal fun ChatMediaHubSheetContent(
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      .heightIn(min = 380.dp, max = 600.dp)
+      .heightIn(max = 600.dp)
       .navigationBarsPadding(),
   ) {
     Row(
@@ -676,14 +692,19 @@ internal fun ChatMediaHubSheetContent(
     when (uiState.mediaHubTab) {
       ChatMediaHubTab.MEDIA -> {
         if (uiState.mediaHubPhotos.isEmpty()) {
-          HubEmptyState("No photos shared in this chat yet.")
+          HubEmptyState(
+            illustration = CoShareIllustrationKind.MEDIA_PHOTOS,
+            title = stringResource(R.string.media_hub_photos_empty_title),
+            message = stringResource(R.string.media_hub_photos_empty_desc),
+            currencyCode = uiState.currency,
+          )
         } else {
           LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             contentPadding = PaddingValues(12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
           ) {
             items(uiState.mediaHubPhotos, key = { it.itemKey }) { item ->
               val model: Any? = item.localPhotoPath?.let(::File)
@@ -743,12 +764,17 @@ internal fun ChatMediaHubSheetContent(
 
       ChatMediaHubTab.DOCS -> {
         if (uiState.mediaHubDocs.isEmpty()) {
-          HubEmptyState("No documents shared yet. Attach a PDF, spreadsheet, or doc from the composer.")
+          HubEmptyState(
+            illustration = CoShareIllustrationKind.MEDIA_DOCS,
+            title = stringResource(R.string.media_hub_docs_empty_title),
+            message = stringResource(R.string.media_hub_docs_empty_desc),
+            currencyCode = uiState.currency,
+          )
         } else {
           LazyColumn(
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
           ) {
             items(uiState.mediaHubDocs, key = { it.itemKey }) { item ->
               val att = item.fileAttachment ?: return@items
@@ -826,12 +852,17 @@ internal fun ChatMediaHubSheetContent(
 
       ChatMediaHubTab.LINKS -> {
         if (uiState.mediaHubLinks.isEmpty()) {
-          HubEmptyState("No links shared in this chat yet.")
+          HubEmptyState(
+            illustration = CoShareIllustrationKind.MEDIA_LINKS,
+            title = stringResource(R.string.media_hub_links_empty_title),
+            message = stringResource(R.string.media_hub_links_empty_desc),
+            currencyCode = uiState.currency,
+          )
         } else {
           LazyColumn(
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
           ) {
             items(uiState.mediaHubLinks, key = { "${it.itemKey}:${it.linkUrl}" }) { item ->
               val url = item.linkUrl ?: return@items
@@ -930,12 +961,17 @@ internal fun ChatMediaHubSheetContent(
 
       ChatMediaHubTab.STARRED -> {
         if (uiState.mediaHubStarred.isEmpty()) {
-          HubEmptyState("No bookmarked messages yet. Long-press any message to bookmark it.")
+          HubEmptyState(
+            illustration = CoShareIllustrationKind.MEDIA_BOOKMARKS,
+            title = stringResource(R.string.media_hub_bookmarks_empty_title),
+            message = stringResource(R.string.media_hub_bookmarks_empty_desc),
+            currencyCode = uiState.currency,
+          )
         } else {
           LazyColumn(
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth(),
           ) {
             items(uiState.mediaHubStarred, key = { it.itemKey }) { item ->
               Surface(
@@ -1046,18 +1082,26 @@ private fun HubTabPill(
 }
 
 @Composable
-private fun HubEmptyState(message: String) {
-  val colors = CoShareTheme.colors
+private fun HubEmptyState(
+  illustration: CoShareIllustrationKind,
+  title: String,
+  message: String,
+  currencyCode: String,
+) {
   Box(
     modifier = Modifier
-      .fillMaxSize()
-      .padding(24.dp),
-    contentAlignment = Alignment.Center,
+      .fillMaxWidth()
+      .verticalScroll(rememberScrollState())
+      .padding(horizontal = 20.dp, vertical = 8.dp),
+    contentAlignment = Alignment.TopCenter,
   ) {
-    Text(
-      text = message,
-      style = MaterialTheme.typography.bodyMedium,
-      color = colors.textMuted,
+    EmptyStateView(
+      title = title,
+      message = message,
+      variant = EmptyStateVariant.COMPACT,
+      illustration = illustration,
+      currencyCode = currencyCode,
+      useProjectAccent = true,
     )
   }
 }

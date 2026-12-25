@@ -19,9 +19,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -72,7 +73,10 @@ fun ProjectSwitcherSheet(
   showDetailsButton: Boolean = true,
 ) {
   val colors = CoShareTheme.colors
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -80,16 +84,7 @@ fun ProjectSwitcherSheet(
     containerColor = colors.canvas,
     contentColor = colors.textPrimary,
     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    dragHandle = {
-      Box(
-        modifier = Modifier
-          .padding(top = 10.dp, bottom = 8.dp)
-          .width(38.dp)
-          .height(4.dp)
-          .clip(CircleShape)
-          .background(colors.textSubtle.copy(alpha = 0.35f)),
-      )
-    },
+    dragHandle = { CoShareSheetDragHandle() },
   ) {
     CoShareInheritFontScale {
       Column(
@@ -97,7 +92,7 @@ fun ProjectSwitcherSheet(
           .fillMaxWidth()
           .navigationBarsPadding()
           .padding(horizontal = 16.dp)
-          .padding(bottom = 20.dp),
+          .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Row(

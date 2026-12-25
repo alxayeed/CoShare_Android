@@ -57,9 +57,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -133,6 +135,10 @@ import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
+import androidx.compose.foundation.verticalScroll
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
+import com.raindropstudio.coshare.core.ui.component.CoShareSheetDragHandle
+import com.raindropstudio.coshare.core.ui.component.EmptyStateChip
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
@@ -432,15 +438,36 @@ fun ProjectChatScreen(
             when {
               (uiState.isLoading && uiState.items.isEmpty()) || !uiState.isReady -> ProjectChatSkeleton()
               uiState.items.isEmpty() -> {
+                val helloText = stringResource(R.string.chat_starter_hello_text)
+                val mentionText = stringResource(R.string.chat_starter_mention_text)
+                val chips = if (uiState.canSend) {
+                  listOf(
+                    EmptyStateChip(
+                      label = stringResource(R.string.chat_starter_hello_chip),
+                      onClick = { onAction(ProjectChatAction.UpdateComposer(helloText, helloText.length)) },
+                    ),
+                    EmptyStateChip(
+                      label = stringResource(R.string.chat_starter_mention_chip),
+                      onClick = { onAction(ProjectChatAction.UpdateComposer(mentionText, mentionText.length)) },
+                    ),
+                  )
+                } else {
+                  emptyList()
+                }
                 Box(
                   modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 92.dp),
                   contentAlignment = Alignment.Center,
                 ) {
                   EmptyStateView(
                     title = stringResource(R.string.chat_empty_title),
                     message = stringResource(R.string.chat_empty_desc),
+                    chips = chips,
+                    illustration = CoShareIllustrationKind.CHAT,
+                    currencyCode = uiState.currency,
+                    useProjectAccent = true,
                   )
                 }
               }
@@ -1817,17 +1844,23 @@ private fun MessageReceiptsDialog(
   onDismiss: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
   ModalBottomSheet(
     onDismissRequest = onDismiss,
+    sheetState = sheetState,
     containerColor = colors.card,
     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    dragHandle = { CoShareSheetDragHandle() },
   ) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
         .navigationBarsPadding()
         .padding(horizontal = 20.dp)
-        .padding(bottom = 20.dp),
+        .padding(bottom = 16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(

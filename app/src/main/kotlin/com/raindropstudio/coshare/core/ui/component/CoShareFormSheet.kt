@@ -23,21 +23,19 @@ import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.core.ui.theme.CoShareInheritFontScale
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 
-private const val FORM_SHEET_HEIGHT_FRACTION = 0.9f
-
 /**
  * Bottom sheet for forms with text fields.
  *
- * The sheet keeps a fixed height, so switching between fields (and between keyboards of different
- * heights) never resizes the sheet and never re-triggers its open animation. Only the scrolling
- * area inside shrinks to stay above the keyboard; [footer] stays pinned below it.
+ * Wraps tightly around its content by default ([heightFraction] = `null`) so short forms never
+ * show empty vertical space. When the keyboard opens, the scrolling area shrinks to stay above
+ * the IME while [footer] stays pinned below it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoShareFormSheet(
   onDismiss: () -> Unit,
   footer: @Composable () -> Unit,
-  heightFraction: Float? = FORM_SHEET_HEIGHT_FRACTION,
+  heightFraction: Float? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -51,6 +49,7 @@ fun CoShareFormSheet(
     containerColor = colors.canvas,
     contentColor = colors.textPrimary,
     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    dragHandle = { CoShareSheetDragHandle() },
   ) {
     CoShareInheritFontScale {
       val containerModifier = Modifier
@@ -59,16 +58,16 @@ fun CoShareFormSheet(
         .navigationBarsPadding()
         .imePadding()
         .padding(horizontal = 20.dp)
-        .padding(bottom = 16.dp)
+        .padding(bottom = 14.dp)
       Column(modifier = containerModifier) {
         Column(
           modifier = Modifier
             .weight(1f, fill = heightFraction != null)
             .verticalScroll(rememberScrollState()),
-          verticalArrangement = Arrangement.spacedBy(14.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
           content = content,
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         footer()
       }
     }

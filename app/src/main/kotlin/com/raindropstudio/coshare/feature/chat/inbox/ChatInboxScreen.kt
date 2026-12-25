@@ -46,6 +46,9 @@ import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.error.UiText
@@ -109,12 +112,14 @@ fun ChatInboxScreen(
             Box(
               modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
               contentAlignment = Alignment.Center,
             ) {
               EmptyStateView(
                 title = stringResource(R.string.chat_inbox_empty_title),
                 message = stringResource(R.string.chat_inbox_empty_desc),
+                illustration = CoShareIllustrationKind.INBOX_NONE,
               )
             }
           }
@@ -122,12 +127,14 @@ fun ChatInboxScreen(
             Box(
               modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
               contentAlignment = Alignment.Center,
             ) {
               EmptyStateView(
                 title = stringResource(R.string.chat_inbox_filtered_empty_title),
                 message = stringResource(R.string.chat_inbox_filtered_empty_desc),
+                illustration = CoShareIllustrationKind.INBOX_CAUGHT_UP,
               )
             }
           }

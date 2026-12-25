@@ -76,6 +76,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareCircleIconButton
 import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
+import com.raindropstudio.coshare.core.ui.component.CoShareSheetDragHandle
 import com.raindropstudio.coshare.core.ui.component.CoShareSoftButton
 import com.raindropstudio.coshare.core.ui.component.CoShareFieldLabel
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
@@ -618,16 +619,7 @@ private fun InvitePartnersSheet(
     sheetState = sheetState,
     containerColor = colors.canvas,
     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    dragHandle = {
-      Box(
-        modifier = Modifier
-          .padding(top = 10.dp, bottom = 6.dp)
-          .width(38.dp)
-          .height(4.dp)
-          .clip(CircleShape)
-          .background(colors.textSubtle.copy(alpha = 0.45f)),
-      )
-    },
+    dragHandle = { CoShareSheetDragHandle() },
   ) {
     Column(
       modifier = Modifier
@@ -635,7 +627,7 @@ private fun InvitePartnersSheet(
         .verticalScroll(rememberScrollState())
         .navigationBarsPadding()
         .imePadding()
-        .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Row(

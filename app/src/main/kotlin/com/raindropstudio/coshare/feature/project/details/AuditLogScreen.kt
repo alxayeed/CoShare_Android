@@ -51,6 +51,9 @@ import com.raindropstudio.coshare.core.ui.adaptive.CoShareAdaptiveContainer
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.ShimmerBox
 import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
@@ -144,11 +147,14 @@ fun AuditLogScreen(
               Box(
                 modifier = Modifier
                   .fillMaxSize()
+                  .verticalScroll(rememberScrollState())
                   .padding(16.dp),
+                contentAlignment = Alignment.Center,
               ) {
                 EmptyStateView(
                   title = stringResource(R.string.audit_empty_title),
                   message = stringResource(R.string.audit_empty_message),
+                  illustration = CoShareIllustrationKind.ACTIVITY,
                   useProjectAccent = true,
                 )
               }
