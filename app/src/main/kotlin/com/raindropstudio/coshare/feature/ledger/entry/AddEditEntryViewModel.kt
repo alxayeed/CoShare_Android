@@ -51,6 +51,8 @@ class AddEditEntryViewModel @AssistedInject constructor(
   @Assisted("initialEntryType") initialEntryType: String?,
   @Assisted("initialAmount") initialAmount: String? = null,
   @Assisted("initialRoundId") private val initialRoundId: String? = null,
+  @Assisted("initialTargetKey") initialTargetKey: String? = null,
+  @Assisted("lockTarget") private val lockTarget: Boolean = false,
   @Assisted("payDueMode") private val payDueMode: Boolean = false,
   private val ledgerRepository: LedgerRepository,
   private val projectRepository: ProjectRepository,
@@ -70,6 +72,8 @@ class AddEditEntryViewModel @AssistedInject constructor(
       @Assisted("initialEntryType") initialEntryType: String?,
       @Assisted("initialAmount") initialAmount: String?,
       @Assisted("initialRoundId") initialRoundId: String?,
+      @Assisted("initialTargetKey") initialTargetKey: String?,
+      @Assisted("lockTarget") lockTarget: Boolean,
       @Assisted("payDueMode") payDueMode: Boolean,
     ): AddEditEntryViewModel
   }
@@ -89,6 +93,8 @@ class AddEditEntryViewModel @AssistedInject constructor(
       selectedAction = initialSelectedAction,
       selectedCustody = initialSelectedCustody,
       payDueMode = payDueMode,
+      lockEntryTarget = lockTarget,
+      selectedEntryTargetKey = initialTargetKey?.takeIf { it.isNotBlank() },
       amountInput = initialAmount?.let(::sanitizeDecimal).orEmpty(),
     ),
   )
@@ -147,7 +153,13 @@ class AddEditEntryViewModel @AssistedInject constructor(
         }
       }
       is AddEditEntryAction.OpenSheet -> {
-        _uiState.update { it.copy(activeSheet = action.sheet) }
+        _uiState.update { state ->
+          if (action.sheet == AddEditEntrySheet.ENTRY_TARGET && state.lockEntryTarget) {
+            state
+          } else {
+            state.copy(activeSheet = action.sheet)
+          }
+        }
       }
       is AddEditEntryAction.SelectRecordAction -> {
         val defaultCustody = if (action.action == RecordMoneyAction.PAID_FOR_PROJECT) {
@@ -197,6 +209,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
       }
       is AddEditEntryAction.SelectEntryTarget -> {
         _uiState.update { state ->
+          if (state.lockEntryTarget) return@update state
           val normalizedKey = action.key.takeIf { it.isNotBlank() && it != state.currentUserId }
           val updated = state.copy(
             selectedEntryTargetKey = normalizedKey,

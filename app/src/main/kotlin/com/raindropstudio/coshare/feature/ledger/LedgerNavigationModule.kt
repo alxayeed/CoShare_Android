@@ -43,6 +43,8 @@ object LedgerNavigationModule {
         initialEntryType = key.initialEntryType,
         initialAmount = key.initialAmount,
         initialRoundId = key.initialRoundId,
+        initialTargetKey = key.initialTargetKey,
+        lockTarget = key.lockTarget,
         payDueMode = key.payDueMode,
         navigator = navigator,
       )

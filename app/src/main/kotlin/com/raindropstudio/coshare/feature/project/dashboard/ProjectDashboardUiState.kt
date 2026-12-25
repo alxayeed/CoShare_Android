@@ -100,6 +100,7 @@ data class ProjectDashboardUiState(
   val canManageCapitalCalls: Boolean = false,
   val canCloseRound: Boolean = false,
   val canDeleteRound: Boolean = false,
+  val canRecordForOthers: Boolean = false,
   val canDistributeProfit: Boolean = false,
   val canApproveHeld: Boolean = false,
   val canViewChat: Boolean = true,
@@ -156,7 +157,17 @@ data class ProjectDashboardUiState(
   val closingRoundId: String? = null,
   val showHeldSubmissionsSheet: Boolean = false,
   val decidingSubmissionId: String? = null,
-)
+) {
+  val hasActiveFeedFilter: Boolean
+    get() = feedSearchQuery.isNotBlank() ||
+      feedFilter.timePeriod != FeedTimePeriod.ALL_TIME ||
+      feedFilter.customFrom != null ||
+      feedFilter.customTo != null ||
+      feedFilter.memberUserId != null ||
+      feedFilter.entryType != null ||
+      feedFilter.custody != null ||
+      feedFilter.capitalCallId != null
+}
 
 sealed interface ProjectDashboardAction {
   data class SelectTab(val tab: DashboardTab) : ProjectDashboardAction
@@ -176,6 +187,8 @@ sealed interface ProjectDashboardAction {
     val initialType: String? = null,
     val initialAmount: String? = null,
     val initialRoundId: String? = null,
+    val initialTargetKey: String? = null,
+    val lockTarget: Boolean = false,
     val payDueMode: Boolean = false,
   ) : ProjectDashboardAction
   data class OpenEntryDetail(val entryId: String) : ProjectDashboardAction
@@ -201,6 +214,7 @@ sealed interface ProjectDashboardAction {
   data class SelectFeedPartner(val userId: String?) : ProjectDashboardAction
   data class SelectFeedEntryType(val entryType: LedgerEntryType?) : ProjectDashboardAction
   data class FilterFeedByRound(val callId: String?) : ProjectDashboardAction
+  data object ResetFeedFilters : ProjectDashboardAction
   data object LoadMoreFeed : ProjectDashboardAction
   data class RetryOutboxEntry(val idempotencyKey: String) : ProjectDashboardAction
   data class DiscardOutboxEntry(val idempotencyKey: String) : ProjectDashboardAction
@@ -244,6 +258,8 @@ sealed interface ProjectDashboardEvent {
     val initialType: String?,
     val initialAmount: String? = null,
     val initialRoundId: String? = null,
+    val initialTargetKey: String? = null,
+    val lockTarget: Boolean = false,
     val payDueMode: Boolean = false,
   ) : ProjectDashboardEvent
   data class NavigateToEntryDetail(val projectId: String, val entryId: String) : ProjectDashboardEvent

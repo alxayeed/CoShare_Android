@@ -447,6 +447,8 @@
     <string name="summary_round_total_format">To collect %1$s · collected %2$s</string>
     <string name="summary_round_spent_format">Spent against round: %1$s</string>
     <string name="summary_pay_due">Pay Due</string>
+    <string name="round_details_record_due">Record due</string>
+    <string name="round_details_can_record_others">Can record for others</string>
     <string name="summary_round_each_paid_format">%1$s each · %2$d of %3$d paid</string>
     <string name="summary_partners_paid_format">%1$d of %2$d partners paid</string>
     <string name="summary_collected_format">Collected: %1$s / %2$s</string>
@@ -900,4 +902,31 @@
     <string name="settings_delete_web_desc">Steps, and what happens to your data</string>
     <string name="settings_tour_label">Take the tour</string>
     <string name="settings_tour_desc">A quick walk through the main screens</string>
+
+    <!-- Empty States V2 -->
+    <string name="feed_empty_first_title">No receipts recorded yet</string>
+    <string name="feed_empty_first_desc">Tap + Record to log your first contribution, expense, or sale with an instant cash memo.</string>
+    <string name="feed_empty_first_cta">+ Record First Entry</string>
+    <string name="feed_empty_reset_filters">Reset Filters</string>
+    <string name="collections_empty_title">No collection round yet</string>
+    <string name="collections_empty_organizer_desc">Open Round #1 to set an equal per-partner target and track everyone’s payments automatically.</string>
+    <string name="collections_empty_partner_desc">Waiting for your organizer to open the first collection round.</string>
+    <string name="collections_empty_cta">+ Open Round #1</string>
+    <string name="partners_empty_title">No other partners yet</string>
+    <string name="partners_empty_organizer_desc">You’re currently the only member here. Share your invite code or send an email invite to bring partners aboard.</string>
+    <string name="partners_empty_partner_desc">Waiting for your organizer to invite more partners to this venture.</string>
+    <string name="partners_empty_cta">+ Invite Partner</string>
+    <string name="chat_starter_hello_chip">Say hello</string>
+    <string name="chat_starter_hello_text">Hello team! Ready to track Round #1.</string>
+    <string name="chat_starter_mention_chip">\@ Mention team</string>
+    <string name="chat_starter_mention_text">\@All let’s review the latest budget</string>
+    <string name="media_hub_photos_empty_title">No photos yet</string>
+    <string name="media_hub_photos_empty_desc">No photos shared in this chat yet.</string>
+    <string name="media_hub_docs_empty_title">No documents yet</string>
+    <string name="media_hub_docs_empty_desc">Attach a PDF, spreadsheet, or doc from the composer.</string>
+    <string name="media_hub_links_empty_title">No links yet</string>
+    <string name="media_hub_links_empty_desc">No links shared in this chat yet.</string>
+    <string name="media_hub_bookmarks_empty_title">No bookmarks yet</string>
+    <string name="media_hub_bookmarks_empty_desc">Long-press any message to bookmark it.</string>
+    <string name="round_details_receipts_empty_title">No linked receipts yet</string>
 </resources>

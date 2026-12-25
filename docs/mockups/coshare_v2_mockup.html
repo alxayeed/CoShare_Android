@@ -867,6 +867,7 @@
 
       <div class="studio-controls">
         <button class="ctrl-pill" id="btnRole" onclick="toggleRole()">Organizer</button>
+        <button class="ctrl-pill" id="btnOnBehalf" onclick="togglePartnerPayOnBehalf()" style="display:none;" title="Toggle permission for Partner role to record payments on behalf of others">On-behalf: Off</button>
         <button class="ctrl-pill" id="btnDark" onclick="toggleDark()">Light</button>
         <div class="swatches" id="swatchBar"></div>
         <button class="ctrl-pill active" onclick="openQuickRecord()">+ Quick Record</button>
@@ -1068,6 +1069,16 @@
           'Replay the quick tour or sign out safely anytime.'
         ],
         tryIt: 'Tap Default Currency, toggle Dark mode, or tap "Replay Quick Tour".'
+      },
+      round_details: {
+        title: 'Collection Details (Full Screen)',
+        desc: 'Dedicated full screen for a collection round with compact 1-row partner contributions and direct Pay Due / Record due actions.',
+        points: [
+          'Opens as a normal screen with Back navigation instead of a bottom sheet.',
+          'Each partner uses 1 compact row with zero duplication: Name, paid/target (%), and Pay Due (self) or Record due (other member).',
+          'Tapping Pay Due or Record due opens the form with the For dropdown locked to that member.'
+        ],
+        tryIt: 'Tap Pay Due or Record due on any unpaid row to see the locked For dropdown. Switch Role in the top bar to test on-behalf visibility.'
       }
     };
 
@@ -1112,6 +1123,7 @@
       link: (s=15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.5.5l2.5-2.5a5 5 0 00-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 00-7.5-.5L4 13a5 5 0 007 7l1.5-1.5"/></svg>`,
       star: (s=15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l2.8 5.7 6.3.9-4.5 4.4 1 6.2L12 17l-5.6 3 1-6.2-4.5-4.4 6.3-.9z"/></svg>`,
       archive: (s=15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a2 2 0 002 2h10a2 2 0 002-2V8.5M10 13h4"/></svg>`,
+      lock: (s=14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 018 0V11"/></svg>`,
       compass: (s=15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M16 8l-2.4 5.6L8 16l2.4-5.6z"/></svg>`,
       flag: (s=15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>`,
       info: (s=15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>`
@@ -1173,7 +1185,9 @@
         { id: 'si-1', email: 'farhana.k@gmail.com', role: 'Partner', sent: '2 days ago' }
       ],
       // Active collection round metadata + sheet
+      partnerCanPayOnBehalf: false,
       activeRound: { number: 2, title: 'Feed & Fertilizer', perPartner: 5000, due: '15 Dec 2026' },
+      roundDetailsOpen: false,
       roundSheetOpen: false,
       newRoundTitle: 'Harvest Logistics',
       newRoundAmt: '3000',
@@ -1191,12 +1205,12 @@
       // Activity log
       activityFilter: 'all', // 'all' | 'money' | 'people' | 'rounds'
       activityLog: [
-        { id: 'a1', cat: 'money',  when: '05 Dec · 10:18 AM', text: 'Tanvir added ৳ 4,000 for Round #2 into Project Cash.' },
-        { id: 'a2', cat: 'money',  when: '04 Dec · 6:42 PM',  text: 'Rahim spent ৳ 1,200 from own pocket on Urea Fertilizer.' },
-        { id: 'a3', cat: 'money',  when: '04 Dec · 2:15 PM',  text: 'Karim collected ৳ 12,000 sales cash (Cash with Karim until handover).' },
-        { id: 'a4', cat: 'people', when: '02 Dec · 9:05 PM',  text: 'Tanvir invited farhana.k@gmail.com as Partner.' },
-        { id: 'a5', cat: 'money',  when: '01 Dec · 11:28 AM', text: 'Rahim cancelled #CM-0143 (Diesel Fuel) — duplicate entry.' },
-        { id: 'a6', cat: 'rounds', when: '29 Nov · 8:00 AM',  text: 'Tanvir opened Round #2 — Feed & Fertilizer (৳ 5,000 each).' }
+        { id: 'a1', cat: 'money',  when: '05 Dec · 10:18 AM', text: 'Tanvir paid ৳ 4,000 for Round #2 into Project Cash.', createdBy: 'Tanvir', forPartner: 'Tanvir', onBehalf: false },
+        { id: 'a2', cat: 'money',  when: '04 Dec · 6:42 PM',  text: 'Rahim spent ৳ 1,200 from own pocket on Urea Fertilizer.', createdBy: 'Rahim', forPartner: 'Rahim', onBehalf: false },
+        { id: 'a3', cat: 'money',  when: '04 Dec · 2:15 PM',  text: 'Karim collected ৳ 12,000 sales cash (Cash with Karim until handover).', createdBy: 'Karim', forPartner: 'Karim', onBehalf: false },
+        { id: 'a4', cat: 'people', when: '02 Dec · 9:05 PM',  text: 'Tanvir invited farhana.k@gmail.com as Partner.', createdBy: 'Tanvir' },
+        { id: 'a5', cat: 'money',  when: '01 Dec · 11:28 AM', text: 'Rahim cancelled #CM-0143 (Diesel Fuel) — duplicate entry.', createdBy: 'Rahim' },
+        { id: 'a6', cat: 'rounds', when: '29 Nov · 8:00 AM',  text: 'Tanvir opened Round #2 — Feed & Fertilizer (৳ 5,000 each).', createdBy: 'Tanvir' }
       ],
       // Receipts
       feedView: 'memo', // 'memo' | 'cards'
@@ -1227,6 +1241,8 @@
       recordPhoto: false,
       recordMoreOpen: false,
       recordReplacesId: null,
+      recordPayDueMode: false,
+      recordForPartnerId: null,
       // Chat
       chatInput: '',
       chatUnread: 2,
@@ -1330,8 +1346,16 @@
       return `${sign}${sym} ${grouped}`;
     }
 
-    function logActivity(cat, text) {
-      state.activityLog.unshift({ id: 'a-' + Date.now() + Math.random().toString(36).slice(2,5), cat, when: 'Just now', text });
+    function logActivity(cat, text, meta = {}) {
+      state.activityLog.unshift({
+        id: 'a-' + Date.now() + Math.random().toString(36).slice(2, 5),
+        cat,
+        when: 'Just now',
+        text,
+        createdBy: meta.createdBy || null,
+        forPartner: meta.forPartner || null,
+        onBehalf: !!meta.onBehalf
+      });
     }
 
     const COVER_PRESETS = [
@@ -1529,6 +1553,29 @@
       return state.role === 'organizer' ? state.partners[0] : state.partners[2];
     }
 
+    function canPayOnBehalf() {
+      return state.role === 'organizer' || mePartner().role === 'Co-Organizer' || !!state.partnerCanPayOnBehalf;
+    }
+
+    function togglePartnerPayOnBehalf() {
+      state.partnerCanPayOnBehalf = !state.partnerCanPayOnBehalf;
+      toast(state.partnerCanPayOnBehalf ? 'Partner can now pay on behalf of others' : 'Partner restricted to own payments');
+      render();
+    }
+
+    function openRoundDetails() {
+      state.roundDetailsOpen = false;
+      state.screen = 'round_details';
+      render();
+    }
+
+    function closeRoundDetails() {
+      state.roundDetailsOpen = false;
+      state.peopleTab = 'round';
+      state.screen = 'people';
+      render();
+    }
+
     function computeTotals() {
       const live = state.entries.filter(e => !e.voided);
       const deposits = live.filter(e => e.type === 'deposit').reduce((s, e) => s + e.amt, 0);
@@ -1568,6 +1615,32 @@
       state.recordPhoto = false;
       state.recordMoreOpen = false;
       state.recordReplacesId = replacesId;
+      state.recordPayDueMode = false;
+      state.recordForPartnerId = null;
+      render();
+    }
+
+    function openPayDue(partnerId) {
+      const target = state.partners.find(p => p.id === partnerId) || mePartner();
+      const isOther = target.id !== mePartner().id;
+      if (isOther && !canPayOnBehalf()) {
+        toast('You do not have permission to pay on behalf of others');
+        return;
+      }
+      const due = Math.max(0, target.roundTarget - target.roundPaid);
+      state.recordOpen = true;
+      state.recordStep = 1;
+      state.recordIntent = 'deposit';
+      state.recordSource = 'pool';
+      state.recordAmount = String(due > 0 ? due : target.roundTarget);
+      state.recordNote = '';
+      state.recordRound = `Round #${state.activeRound.number}`;
+      state.recordPhoto = false;
+      state.recordMoreOpen = false;
+      state.recordReplacesId = null;
+      state.recordPayDueMode = true;
+      state.recordForPartnerId = target.id;
+      state._focusPayDueAmount = true;
       render();
     }
 
@@ -1586,15 +1659,28 @@
     function saveQuickRecord() {
       const num = Math.max(0, Number(String(state.recordAmount).replace(/[^0-9.]/g, '')) || 0);
       if (!num) { toast('Enter an amount first'); return; }
-      const me = mePartner();
+      const actor = mePartner();
+      const beneficiary = (state.recordPayDueMode && state.recordForPartnerId)
+        ? (state.partners.find(x => x.id === state.recordForPartnerId) || actor)
+        : actor;
+      const isOnBehalf = beneficiary.id !== actor.id;
       const memoNo = `#CM-0${state.nextMemoNum++}`;
       const intentMeta = {
-        deposit:    { title: state.recordNote.trim() || `${state.recordRound} Share Deposit`, dir: 'in',   amt: num,  tag: 'Project Cash', src: 'Project Cash', meaning: `${me.short} added ${fmt(num)} to Project Cash.` },
-        expense:    { title: state.recordNote.trim() || 'Project Expense', dir: 'out', amt: -num, tag: state.recordSource === 'personal' ? 'Own pocket' : state.recordSource === 'held' ? `Cash with ${me.short}` : 'Project Cash', src: state.recordSource === 'personal' ? 'Own pocket' : state.recordSource === 'held' ? `Cash with ${me.short}` : 'Project Cash', meaning: state.recordSource === 'personal' ? `${me.short} paid from own pocket — counts as contribution.` : state.recordSource === 'held' ? `${me.short} paid using cash with ${me.short}.` : 'Paid directly from Project Cash.' },
-        income:     { title: state.recordNote.trim() || 'Sales Income', dir: 'in', amt: num, tag: state.recordSource === 'held' ? `Cash with ${me.short}` : 'Project Cash', src: state.recordSource === 'held' ? `Cash with ${me.short}` : 'Project Cash', meaning: state.recordSource === 'held' ? `Cash with ${me.short} until handed over to Project Cash.` : 'Added directly to Project Cash.' },
-        handover:   { title: state.recordNote.trim() || 'Cash Handover', dir: 'swap', amt: num, displayNeutral: true, tag: 'Handover', src: 'Project Cash', meaning: `${me.short} moved ${fmt(num)} into Project Cash.` },
-        repay:      { title: state.recordNote.trim() || 'Project Refund', dir: 'out', amt: -num, tag: 'Refund', src: 'Project Cash', meaning: `Project refunded ${me.short} ${fmt(num)} from Project Cash.` },
-        settlement: { title: state.recordNote.trim() || 'Partner Payment', dir: 'swap', amt: num, displayNeutral: true, tag: 'Settlement', src: 'Direct', meaning: `${me.short} settled ${fmt(num)} directly with a partner.` },
+        deposit:    {
+          title: state.recordNote.trim() || `${state.recordRound} Share Deposit`,
+          dir: 'in',
+          amt: num,
+          tag: isOnBehalf ? `For ${beneficiary.short}` : 'Project Cash',
+          src: 'Project Cash',
+          meaning: isOnBehalf
+            ? `${actor.short} recorded ${fmt(num)} for ${beneficiary.short} into Project Cash.`
+            : `${beneficiary.short} added ${fmt(num)} to Project Cash.`
+        },
+        expense:    { title: state.recordNote.trim() || 'Project Expense', dir: 'out', amt: -num, tag: state.recordSource === 'personal' ? 'Own pocket' : state.recordSource === 'held' ? `Cash with ${actor.short}` : 'Project Cash', src: state.recordSource === 'personal' ? 'Own pocket' : state.recordSource === 'held' ? `Cash with ${actor.short}` : 'Project Cash', meaning: state.recordSource === 'personal' ? `${actor.short} paid from own pocket — counts as contribution.` : state.recordSource === 'held' ? `${actor.short} paid using cash with ${actor.short}.` : 'Paid directly from Project Cash.' },
+        income:     { title: state.recordNote.trim() || 'Sales Income', dir: 'in', amt: num, tag: state.recordSource === 'held' ? `Cash with ${actor.short}` : 'Project Cash', src: state.recordSource === 'held' ? `Cash with ${actor.short}` : 'Project Cash', meaning: state.recordSource === 'held' ? `Cash with ${actor.short} until handed over to Project Cash.` : 'Added directly to Project Cash.' },
+        handover:   { title: state.recordNote.trim() || 'Cash Handover', dir: 'swap', amt: num, displayNeutral: true, tag: 'Handover', src: 'Project Cash', meaning: `${actor.short} moved ${fmt(num)} into Project Cash.` },
+        repay:      { title: state.recordNote.trim() || 'Project Refund', dir: 'out', amt: -num, tag: 'Refund', src: 'Project Cash', meaning: `Project refunded ${actor.short} ${fmt(num)} from Project Cash.` },
+        settlement: { title: state.recordNote.trim() || 'Partner Payment', dir: 'swap', amt: num, displayNeutral: true, tag: 'Settlement', src: 'Direct', meaning: `${actor.short} settled ${fmt(num)} directly with a partner.` },
         profit:     { title: state.recordNote.trim() || 'Profit Payout', dir: 'out', amt: -num, tag: 'Profit', src: 'Project Cash', meaning: `Shared ${fmt(num)} profit from Project Cash.` }
       }[state.recordIntent];
 
@@ -1604,33 +1690,60 @@
       }
 
       const newEntry = {
-        id: 'e-' + Date.now(), memoNo, date: 'Today', fullDate: '24 Dec 2026', time: 'Now', bucket: 'today',
-        title: intentMeta.title, who: me.short, fullName: me.name, type: state.recordIntent, dir: intentMeta.dir,
+        id: 'e-' + Date.now(), memoNo, date: 'Today', fullDate: '25 Dec 2026', time: 'Now', bucket: 'today',
+        title: intentMeta.title, who: beneficiary.short, fullName: beneficiary.name,
+        createdBy: actor.short, createdByFullName: actor.name, onBehalf: isOnBehalf,
+        type: state.recordIntent, dir: intentMeta.dir,
         source: intentMeta.src, tag: intentMeta.tag, round: state.recordRound, amt: intentMeta.amt,
         displayNeutral: !!intentMeta.displayNeutral, photo: state.recordPhoto,
         photoName: state.recordPhoto ? `receipt_${memoNo.slice(1).toLowerCase()}.jpg` : null,
         meaning: intentMeta.meaning, note: state.recordNote.trim() || intentMeta.title,
-        lines: [{ desc: intentMeta.title, qty: '1 item', amt: num }], voided: false
+        lines: [{ desc: intentMeta.title, qty: '1 share', amt: num }], voided: false
       };
       state.entries.unshift(newEntry);
-      logActivity('money', `${me.short} recorded ${memoNo} — ${intentMeta.title} (${fmt(num)}).`);
 
-      if (state.recordIntent === 'deposit' || (state.recordIntent === 'expense' && state.recordSource === 'personal')) {
-        me.capital += num;
-        if (state.recordRound === `Round #${state.activeRound.number}`) me.roundPaid += num;
-      } else if (state.recordIntent === 'income' && state.recordSource === 'held') {
-        me.held += num;
-      } else if (state.recordIntent === 'handover') {
-        me.held = Math.max(0, me.held - num);
+      if (state.recordIntent === 'deposit' && isOnBehalf) {
+        logActivity(
+          'money',
+          `${actor.short} recorded ${fmt(num)} for ${beneficiary.short} toward ${state.recordRound} (${memoNo}).`,
+          { createdBy: actor.short, forPartner: beneficiary.short, onBehalf: true }
+        );
+      } else if (state.recordIntent === 'deposit') {
+        logActivity(
+          'money',
+          `${beneficiary.short} paid ${fmt(num)} toward ${state.recordRound} (${memoNo}).`,
+          { createdBy: actor.short, forPartner: beneficiary.short, onBehalf: false }
+        );
+      } else {
+        logActivity(
+          'money',
+          `${actor.short} recorded ${memoNo} — ${intentMeta.title} (${fmt(num)}).`,
+          { createdBy: actor.short, forPartner: actor.short, onBehalf: false }
+        );
       }
 
+      if (state.recordIntent === 'deposit' || (state.recordIntent === 'expense' && state.recordSource === 'personal')) {
+        beneficiary.capital += num;
+        if (state.recordRound === `Round #${state.activeRound.number}`) {
+          beneficiary.roundPaid += num;
+          beneficiary.extra = Math.max(0, beneficiary.roundPaid - beneficiary.roundTarget);
+        }
+      } else if (state.recordIntent === 'income' && state.recordSource === 'held') {
+        actor.held += num;
+      } else if (state.recordIntent === 'handover') {
+        actor.held = Math.max(0, actor.held - num);
+      }
+
+      const wasPayDue = state.recordPayDueMode;
       state.recordOpen = false;
       state.recordReplacesId = null;
+      state.recordPayDueMode = false;
+      state.recordForPartnerId = null;
       if (state.feedRound !== 'all' && state.feedRound !== newEntry.round) {
         state.feedRound = newEntry.round;
       }
-      toast(`Saved ${memoNo} · ${fmt(num)}`);
-      if (state.screen === 'welcome' || state.screen === 'home') state.screen = 'receipts';
+      toast(isOnBehalf ? `Recorded ${fmt(num)} for ${beneficiary.short}` : `Saved ${memoNo} · ${fmt(num)}`);
+      if (!wasPayDue && (state.screen === 'welcome' || state.screen === 'home')) state.screen = 'receipts';
       render();
     }
 
@@ -2220,12 +2333,12 @@
             </div>
           ` : myDue > 0 ? `
             <div class="nudge accent">
-              <span class="nudge-icon">${ICO.spark(17)}</span>
+              <span class="nudge-icon">${ICO.calendar(17)}</span>
               <div style="flex:1;min-width:0;">
-                <div style="font-size:12.5px;font-weight:700;">Your Round #${state.activeRound.number} share</div>
-                <div style="font-size:11px;color:var(--text-muted);margin-top:1px;">${fmt(myDue)} left to pay</div>
+                <div style="font-size:12.5px;font-weight:700;">Your share due: ${fmt(myDue)}</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:1px;">${state.activeRound.title} · Round #${state.activeRound.number}</div>
               </div>
-              <button class="nudge-cta" onclick="openQuickRecord('deposit', ${myDue})">Pay</button>
+              <button class="nudge-cta" onclick="openPayDue('${mePartner().id}')">Pay Due</button>
             </div>
           ` : ''}
 
@@ -2534,75 +2647,178 @@
             const totalCollected = state.partners.reduce((s, p) => s + Math.min(p.roundPaid, p.roundTarget), 0);
             const totalLeft = Math.max(0, totalCollectable - totalCollected);
             const roundPct = totalCollectable > 0 ? Math.min(100, Math.round((totalCollected / totalCollectable) * 100)) : 0;
+            const me = mePartner();
+            const myDue = Math.max(0, me.roundTarget - me.roundPaid);
+            const paidCount = state.partners.filter(p => p.roundPaid >= p.roundTarget).length;
             return `
-            <div class="card" style="padding:15px 16px;">
+            ${myDue > 0 ? `
+              <div class="nudge accent">
+                <span class="nudge-icon">${ICO.calendar(17)}</span>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:12.5px;font-weight:700;">Your share due: ${fmt(myDue)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:1px;">${state.activeRound.title} · Round #${state.activeRound.number}</div>
+                </div>
+                <button class="nudge-cta" onclick="openPayDue('${me.id}')">Pay Due</button>
+              </div>
+            ` : ''}
+
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px;">
+              <span style="font-size:12px;font-weight:700;color:var(--text-muted);">Collections</span>
+              ${isOrg ? `<button class="link-btn" onclick="state.roundSheetOpen=true; render();">+ New Round</button>` : ''}
+            </div>
+
+            <div class="card" style="padding:15px 16px;cursor:pointer;" onclick="openRoundDetails()">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <div style="font-size:11px;font-weight:700;color:var(--accent-text);letter-spacing:0.05em;">COLLECTION ROUND #${state.activeRound.number}</div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-size:11px;font-weight:700;color:var(--accent-text);letter-spacing:0.05em;">ROUND #${state.activeRound.number}</span>
+                  <span style="padding:2px 7px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent-text);font-size:9.5px;font-weight:700;">Open</span>
+                </div>
                 <span style="padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font-size:11px;font-weight:800;" class="tabular">${roundPct}%</span>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;">
                 <div style="font-size:15.5px;font-weight:800;">${state.activeRound.title}</div>
                 <span style="padding:4px 9px;border-radius:999px;background:var(--surface-soft);border:1px solid var(--surface-border);color:var(--text-muted);font-size:10.5px;font-weight:700;flex-shrink:0;">${fmt(state.activeRound.perPartner)} each</span>
               </div>
 
-              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:12px;">
-                <div>
-                  <div style="font-size:10px;font-weight:700;color:var(--text-subtle);letter-spacing:0.05em;">TOTAL COLLECTABLE</div>
-                  <div class="tabular" style="font-size:22px;font-weight:800;letter-spacing:-0.025em;margin-top:1px;">${fmt(totalCollectable)}</div>
-                </div>
-                <div class="tabular" style="text-align:right;">
-                  <div style="font-size:12px;font-weight:800;color:var(--pos);">${fmt(totalCollected)} collected</div>
-                  <div style="font-size:11px;font-weight:600;color:var(--text-muted);margin-top:1px;">${totalLeft > 0 ? `${fmt(totalLeft)} left` : 'Fully collected ✓'}</div>
-                </div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:11px;">
+                <div class="tabular" style="font-size:15px;font-weight:800;">${fmt(totalCollected)} <span style="font-size:12px;font-weight:600;color:var(--text-muted);">/ ${fmt(totalCollectable)}</span></div>
+                <div class="tabular" style="font-size:11.5px;font-weight:600;color:${totalLeft > 0 ? 'var(--text-muted)' : 'var(--pos)'};">${totalLeft > 0 ? `${fmt(totalLeft)} left` : 'Fully collected ✓'}</div>
               </div>
 
-              <div style="height:8px;border-radius:999px;background:var(--surface-soft);margin-top:10px;overflow:hidden;">
+              <div style="height:8px;border-radius:999px;background:var(--surface-soft);margin-top:9px;overflow:hidden;">
                 <div style="width:${roundPct}%;height:100%;border-radius:999px;background:var(--btn-grad);transition:width 220ms ease;"></div>
               </div>
 
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid var(--divider);">
-                <div style="font-size:11.5px;color:var(--text-muted);">Due ${state.activeRound.due} · extra carries forward.</div>
-                ${isOrg ? `<button class="link-btn" onclick="state.roundSheetOpen=true; render();">+ New Round</button>` : ''}
+                <div style="font-size:11.5px;color:var(--text-muted);">${paidCount} of ${state.partners.length} paid · Due ${state.activeRound.due}</div>
+                <span style="font-size:11.5px;font-weight:700;color:var(--accent-text);flex-shrink:0;">Details &rsaquo;</span>
               </div>
             </div>
             `;
           })() + `
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              ${state.partners.map(p => {
-                const rem = Math.max(0, p.roundTarget - p.roundPaid);
-                const done = rem === 0;
-                const isMe = p.id === mePartner().id;
-                const pct = p.roundTarget > 0 ? Math.min(100, Math.round((p.roundPaid / p.roundTarget) * 100)) : 100;
-                return `
-                  <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:9px;">
-                    <div style="display:flex;align-items:center;gap:10px;">
-                      <div class="avatar" style="background:${p.color};">${p.init}</div>
-                      <div style="flex:1;min-width:0;">
-                        <div style="font-size:13.5px;font-weight:700;">${p.short}${isMe?' (You)':''}</div>
-                        <div style="font-size:11px;color:${done?'var(--pos)':'var(--text-muted)'};font-weight:600;">
-                          ${done ? (p.extra > 0 ? `Paid · +${fmt(p.extra)} extra` : 'Paid in full ✓') : `Paid ${fmt(p.roundPaid)} of ${fmt(p.roundTarget)}`}
-                        </div>
-                      </div>
-                      ${done
-                        ? `<span style="padding:5px 10px;border-radius:999px;background:var(--pos-soft);color:var(--pos);font-size:11px;font-weight:700;">Paid ✓</span>`
-                        : isMe
-                          ? `<button class="nudge-cta" onclick="openQuickRecord('deposit', ${rem})">Pay ${fmt(rem)}</button>`
-                          : `<button class="btn-soft" style="padding:6px 10px;border-radius:11px;font-size:11px;" onclick="toast('Reminder sent to ${p.short}')">${fmt(rem)} left</button>`
-                      }
-                    </div>
-                    <div style="display:flex;align-items:center;gap:8px;">
-                      <div style="flex:1;height:5px;border-radius:999px;background:var(--surface-soft);overflow:hidden;">
-                        <div style="width:${pct}%;height:100%;border-radius:999px;background:${done ? 'var(--pos)' : p.color};transition:width 220ms ease;"></div>
-                      </div>
-                      <span class="tabular" style="font-size:10.5px;font-weight:700;color:${done ? 'var(--pos)' : 'var(--text-muted)'};min-width:30px;text-align:right;">${pct}%</span>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+            <div style="text-align:center;font-size:11px;color:var(--text-subtle);line-height:1.4;padding:2px 8px;">
+              Open <strong>Details</strong> to see every partner&rsquo;s progress${canPayOnBehalf() ? ' and record due payments on behalf of others' : ''}.
             </div>
           ` : projectDetailsSectionsHtml()}
         </div>
         ${dock('people')}
+      `;
+    }
+
+    function renderRoundPartnerRows() {
+      const canBehalf = canPayOnBehalf();
+      const fmtNum = n => Number(n || 0).toLocaleString('en-US');
+      return state.partners.map((p, idx) => {
+        const rem = Math.max(0, p.roundTarget - p.roundPaid);
+        const done = rem === 0;
+        const isMe = p.id === mePartner().id;
+        const pct = p.roundTarget > 0 ? Math.min(100, Math.round((p.roundPaid / p.roundTarget) * 100)) : 100;
+        const canPay = !done && (isMe || canBehalf);
+        const sep = idx > 0 ? 'border-top:1px solid var(--divider);' : '';
+        return `
+          <div style="display:flex;align-items:center;gap:8px;padding:10px 0;${sep}">
+            <div class="avatar" style="width:28px;height:28px;font-size:10.5px;background:${p.color};flex-shrink:0;">${p.init}</div>
+            <div style="flex:1;min-width:0;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${p.short}${isMe ? ' <span style="font-weight:600;color:var(--text-muted);font-size:11px;">(You)</span>' : ''}
+            </div>
+            <span class="tabular" style="font-size:11px;font-weight:700;color:${done ? 'var(--pos)' : 'var(--text-muted)'};white-space:nowrap;flex-shrink:0;">
+              ${fmtNum(p.roundPaid)}/${fmtNum(p.roundTarget)} (${pct}%)
+            </span>
+            ${done
+              ? `<span style="padding:4px 8px;border-radius:999px;background:var(--pos-soft);color:var(--pos);font-size:10.5px;font-weight:700;white-space:nowrap;flex-shrink:0;">Paid ✓</span>`
+              : canPay
+                ? `<button class="nudge-cta" style="padding:5px 9px;font-size:10.5px;white-space:nowrap;flex-shrink:0;" onclick="openPayDue('${p.id}')">${isMe ? 'Pay Due' : 'Record due'}</button>`
+                : ''
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRoundDetails() {
+      const totalCollectable = state.partners.reduce((s, p) => s + p.roundTarget, 0);
+      const totalCollected = state.partners.reduce((s, p) => s + Math.min(p.roundPaid, p.roundTarget), 0);
+      const totalLeft = Math.max(0, totalCollectable - totalCollected);
+      const roundPct = totalCollectable > 0 ? Math.min(100, Math.round((totalCollected / totalCollectable) * 100)) : 0;
+      const paidCount = state.partners.filter(p => p.roundPaid >= p.roundTarget).length;
+      const roundEntries = state.entries.filter(e => !e.voided && e.round === `Round #${state.activeRound.number}`);
+      const r = 38, circ = 2 * Math.PI * r;
+      let offset = 0;
+      const segs = state.partners.map(p => {
+        const share = totalCollectable > 0 ? Math.min(p.roundPaid, p.roundTarget) / totalCollectable : 0;
+        const len = share * circ;
+        const el = len > 0 ? `<circle cx="48" cy="48" r="${r}" fill="none" stroke="${p.color}" stroke-width="11" stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 48 48)"/>` : '';
+        offset += len;
+        return el;
+      }).join('');
+      return `
+        ${statusBar()}
+        <div class="topbar">
+          <button class="icon-btn" onclick="closeRoundDetails()" aria-label="Back">${ICO.back(17)}</button>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${state.activeRound.title}</div>
+            <div style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:5px;">
+              <span>Round #${state.activeRound.number}</span>
+              <span>·</span>
+              <span style="color:var(--accent-text);font-weight:700;">Open</span>
+              <span>·</span>
+              <span>${fmt(state.activeRound.perPartner)} each</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="phone-scroll" style="padding-bottom:32px;">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;">
+              <span style="font-size:12px;font-weight:700;color:var(--text-muted);">Partner contributions</span>
+              ${canPayOnBehalf() ? `<span style="font-size:10px;font-weight:700;color:var(--accent-text);">Can record for others</span>` : ''}
+            </div>
+            <div class="card" style="padding:14px 13px 4px;">
+              <div style="display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--divider);">
+                <div style="position:relative;width:96px;height:96px;flex-shrink:0;">
+                  <svg width="96" height="96" viewBox="0 0 96 96">
+                    <circle cx="48" cy="48" r="${r}" fill="none" stroke="var(--surface-soft)" stroke-width="11"/>
+                    ${segs}
+                  </svg>
+                  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <span class="tabular" style="font-size:16px;font-weight:800;line-height:1.1;">${roundPct}%</span>
+                    <span style="font-size:9px;color:var(--text-muted);font-weight:600;">collected</span>
+                  </div>
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:10px;font-weight:700;color:var(--text-subtle);letter-spacing:0.05em;">TOTAL COLLECTED</div>
+                  <div class="tabular" style="font-size:21px;font-weight:800;margin-top:1px;">${fmt(totalCollected)}</div>
+                  <div class="tabular" style="font-size:11.5px;color:var(--text-muted);font-weight:600;">of ${fmt(totalCollectable)} total</div>
+                  <div class="tabular" style="font-size:11px;font-weight:700;color:${totalLeft > 0 ? 'var(--accent-text)' : 'var(--pos)'};margin-top:4px;">${totalLeft > 0 ? `${fmt(totalLeft)} left` : 'Fully collected ✓'}</div>
+                  <div style="font-size:10.5px;color:var(--text-subtle);margin-top:3px;">${paidCount} of ${state.partners.length} paid · Due ${state.activeRound.due}</div>
+                </div>
+              </div>
+              <div>
+                ${renderRoundPartnerRows()}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;">
+              <span style="font-size:12px;font-weight:700;color:var(--text-muted);">Receipts (${roundEntries.length})</span>
+              <button class="link-btn" onclick="go('activity');">Audit Log</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              ${roundEntries.slice(0, 6).map(e => `
+                <div class="entry-card" onclick="openMemo('${e.id}')">
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${e.title}</div>
+                    <div style="font-size:10.5px;color:var(--text-muted);margin-top:1px;">
+                      ${e.onBehalf ? `${e.who} · recorded by ${e.createdBy}` : `${e.who}`} · ${e.date}
+                    </div>
+                  </div>
+                  <span class="tabular" style="font-size:12.5px;font-weight:800;color:${entryAmtColor(e)};flex-shrink:0;">${entryAmtStr(e)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
       `;
     }
 
@@ -2717,6 +2933,15 @@
               <span style="padding:3px 9px;border-radius:999px;background:var(--surface-soft);color:var(--text-muted);font-size:10.5px;font-weight:700;">Everyday access</span>
             </div>
             <div style="font-size:12px;color:var(--text-muted);line-height:1.5;">View all balances &amp; receipts, record deposits/expenses, edit or cancel their own entries, attach photos, and chat.</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:9px;margin-top:2px;border-top:1px solid var(--divider);">
+              <div style="min-width:0;">
+                <div style="font-size:12.5px;font-weight:700;">Pay due on behalf of others</div>
+                <div style="font-size:11px;color:var(--text-muted);">Shows Pay Due button on other partners' rows; audit log names both</div>
+              </div>
+              <button class="toggle ${state.partnerCanPayOnBehalf?'on':''}" onclick="togglePartnerPayOnBehalf()" aria-label="Toggle pay due on behalf of others" style="flex-shrink:0;">
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
           </div>
 
           <div class="section-head"><span class="section-label">Team roles</span></div>
@@ -2767,7 +2992,18 @@
                 </div>
                 <div style="flex:1;min-width:0;">
                   <div style="font-size:12.5px;font-weight:600;line-height:1.42;">${a.text}</div>
-                  <div style="font-size:10.5px;color:var(--text-subtle);margin-top:3px;">${a.when}</div>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;">
+                    <span style="font-size:10.5px;color:var(--text-subtle);">${a.when}</span>
+                    ${a.createdBy ? `
+                      <span style="padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:700;background:${a.onBehalf?'var(--warn-soft)':'var(--surface-soft)'};border:1px solid ${a.onBehalf?'var(--warn-border)':'var(--surface-border)'};color:${a.onBehalf?'var(--warn)':'var(--text-muted)'};">
+                        ${a.onBehalf
+                          ? `Created by ${a.createdBy} · For ${a.forPartner}`
+                          : a.forPartner
+                            ? `Created by ${a.createdBy} · Self`
+                            : `By ${a.createdBy}`}
+                      </span>
+                    ` : ''}
+                  </div>
                 </div>
               </div>
             `).join('')}
@@ -2929,7 +3165,13 @@
                     <div style="margin-top:9px;padding:6px 10px;border-radius:8px;background:${impactBg};border:1px solid ${impactBd};color:${impactTx};font-size:10.5px;font-weight:700;line-height:1.35;">${e.meaning}</div>
                   </div>
                   <div class="pos-rule"></div>
-                  <div class="pos-kv"><span style="color:var(--paper-muted);">BY</span><strong>${e.fullName}</strong></div>
+                  ${e.onBehalf ? `
+                    <div class="pos-kv"><span style="color:var(--paper-muted);">FOR (PARTNER)</span><strong>${e.fullName}</strong></div>
+                    <div class="pos-kv"><span style="color:var(--paper-muted);">RECORDED BY</span><strong style="color:var(--warn);">${e.createdByFullName || e.createdBy} (on behalf)</strong></div>
+                  ` : `
+                    <div class="pos-kv"><span style="color:var(--paper-muted);">BY</span><strong>${e.fullName}</strong></div>
+                    ${e.createdBy ? `<div class="pos-kv"><span style="color:var(--paper-muted);">CREATED BY</span><strong>${e.createdByFullName || e.createdBy} (self)</strong></div>` : ''}
+                  `}
                   <div class="pos-kv"><span style="color:var(--paper-muted);">SOURCE</span><strong>${e.source}</strong></div>
                   <div class="pos-kv"><span style="color:var(--paper-muted);">DATE</span><strong>${e.fullDate} · ${e.time}</strong></div>
                   ${e.round !== 'General' ? `<div class="pos-kv"><span style="color:var(--paper-muted);">ROUND</span><strong style="color:var(--accent-text);">${e.round}</strong></div>` : ''}
@@ -2998,6 +3240,92 @@
     function renderQuickRecord() {
       const me = mePartner();
       const myDue = Math.max(0, me.roundTarget - me.roundPaid);
+      if (state.recordPayDueMode) {
+        const beneficiary = state.partners.find(p => p.id === state.recordForPartnerId) || me;
+        const isOnBehalf = beneficiary.id !== me.id;
+        const due = Math.max(0, beneficiary.roundTarget - beneficiary.roundPaid);
+        const halfDue = Math.max(0, Math.round(due / 2));
+        const amt = Math.max(0, Number(String(state.recordAmount).replace(/[^0-9.]/g, '')) || 0);
+        const remainingAfter = Math.max(0, due - amt);
+        return `
+          <div class="sheet-backdrop" onclick="state.recordOpen=false; state.recordPayDueMode=false; render();">
+            <div class="sheet" onclick="event.stopPropagation()">
+              <div class="sheet-handle"></div>
+              <div style="padding:0 16px 8px;display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-size:15px;font-weight:800;">${isOnBehalf ? 'Record due' : 'Pay Due'}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${state.recordRound}</div>
+                </div>
+                <button class="icon-btn" style="width:30px;height:30px;" onclick="state.recordOpen=false; state.recordPayDueMode=false; render();">${ICO.x(14)}</button>
+              </div>
+              <div class="sheet-scroll">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:11.5px;font-weight:700;color:var(--text-muted);min-width:34px;flex-shrink:0;">For</span>
+                  <div aria-disabled="true" title="Locked to the selected partner"
+                    style="flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:14px;background:var(--surface-soft);border:1px solid var(--surface-border);opacity:0.86;cursor:not-allowed;">
+                    <div class="avatar" style="width:26px;height:26px;font-size:10px;background:${beneficiary.color};flex-shrink:0;">${beneficiary.init}</div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isOnBehalf ? beneficiary.name : `${beneficiary.name} (You)`}</div>
+                    </div>
+                    <span style="color:var(--text-subtle);display:flex;flex-shrink:0;">${ICO.lock(14)}</span>
+                  </div>
+                </div>
+
+                <div class="card" style="padding:16px;text-align:center;">
+                  <div style="font-size:10.5px;font-weight:700;color:var(--text-subtle);letter-spacing:0.06em;">AMOUNT TO PAY (${state.project.currency})</div>
+                  <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px;">
+                    <span style="font-size:26px;font-weight:700;color:var(--text-muted);">${currencyMeta(state.project.currency).sym}</span>
+                    <input id="recordAmountInput" type="text" inputmode="decimal" placeholder="0" value="${state.recordAmount}"
+                      oninput="state.recordAmount=this.value; const ok=(Number(String(this.value).replace(/[^0-9.]/g,''))||0)>0; const sb=document.getElementById('payDueSubmitBtn'); if(sb){ sb.disabled=!ok; sb.style.opacity=ok?'1':'0.45'; }"
+                      class="tabular" style="width:160px;text-align:left;font-size:34px;font-weight:800;letter-spacing:-0.03em;border:none;background:transparent;outline:none;color:var(--text);" />
+                  </div>
+                  <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px;">
+                    ${due > 0 ? `
+                      <button onclick="state.recordAmount='${due}'; render();"
+                        style="padding:5px 10px;border-radius:999px;border:1px solid ${amt===due?'var(--accent)':'var(--accent-border)'};background:var(--accent-soft);color:var(--accent-text);font-size:11px;font-weight:700;">Full due: ${fmt(due)}</button>
+                    ` : ''}
+                    ${halfDue > 0 && halfDue < due ? `
+                      <button onclick="state.recordAmount='${halfDue}'; render();"
+                        style="padding:5px 10px;border-radius:999px;border:1px solid ${amt===halfDue?'var(--accent)':'var(--surface-border)'};background:${amt===halfDue?'var(--accent-soft)':'var(--surface-soft)'};color:${amt===halfDue?'var(--accent-text)':'var(--text)'};font-size:11px;font-weight:700;">Half: ${fmt(halfDue)}</button>
+                    ` : ''}
+                    ${[500, 1000].map(v => `
+                      <button onclick="state.recordAmount=String(${v}); render();"
+                        style="padding:5px 10px;border-radius:999px;border:1px solid var(--surface-border);background:var(--surface-soft);color:var(--text);font-size:11px;font-weight:700;">${fmt(v)}</button>
+                    `).join('')}
+                  </div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:10px;">
+                    ${due > 0
+                      ? (remainingAfter === 0 && amt === due
+                          ? `Clears ${isOnBehalf ? `${beneficiary.short}'s` : 'your'} full ${state.recordRound} due.`
+                          : amt > due
+                            ? `Includes ${fmt(amt - due)} extra carried forward.`
+                            : `${fmt(remainingAfter)} will remain due after this payment.`)
+                      : `Amount can be edited freely before saving.`}
+                  </div>
+                </div>
+
+                <div>
+                  <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">Short note (optional)</div>
+                  <input type="text" value="${state.recordNote}" oninput="state.recordNote=this.value" placeholder="e.g. Paid via bKash / cash"
+                    style="width:100%;padding:11px 13px;border-radius:14px;background:var(--card);border:1px solid var(--surface-border);color:var(--text);font-size:13px;outline:none;" />
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <button class="f-chip ${state.recordPhoto?'active':''}" style="padding:8px 12px;" onclick="state.recordPhoto=!state.recordPhoto; render();">
+                    ${ICO.camera(14)}<span>${state.recordPhoto ? 'Receipt attached ✓' : 'Add photo'}</span>
+                  </button>
+                  <button class="link-btn" style="font-size:11.5px;" onclick="state.recordPayDueMode=false; state.recordForPartnerId=null; render();">More options</button>
+                </div>
+
+                <button id="payDueSubmitBtn" class="btn-primary" style="width:100%;opacity:${amt>0?'1':'0.45'};" ${amt>0?'':'disabled'} onclick="saveQuickRecord()">
+                  ${isOnBehalf ? `Record due · ${fmt(amt)}` : `Pay Due · ${fmt(amt)}`}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       if (state.recordIntent === 'expense' && state.recordSource === 'held' && me.held <= 0) {
         state.recordSource = 'personal';
       }
@@ -3881,6 +4209,12 @@
     function renderStudio() {
       document.getElementById('studioLogo').innerHTML = ICO.logo(18);
       document.getElementById('btnRole').textContent = state.role === 'organizer' ? 'Role: Organizer' : 'Role: Partner';
+      const obBtn = document.getElementById('btnOnBehalf');
+      if (obBtn) {
+        obBtn.style.display = state.role === 'partner' ? 'inline-flex' : 'none';
+        obBtn.textContent = state.partnerCanPayOnBehalf ? 'On-behalf: Allowed' : 'On-behalf: Off';
+        obBtn.classList.toggle('active', !!state.partnerCanPayOnBehalf);
+      }
       document.getElementById('btnDark').innerHTML = `${state.dark ? ICO.moon(13) : ICO.sun(13)}<span>${state.dark ? 'Dark' : 'Light'}</span>`;
       document.getElementById('swatchBar').innerHTML = ACCENTS.map(a =>
         `<button class="swatch ${state.accentId===a.id?'active':''}" style="background:${a.hex};" onclick="setAccent('${a.id}')" title="${a.name}"></button>`
@@ -3928,6 +4262,7 @@
         overview: renderOverview,
         receipts: renderReceipts,
         people: renderPeople,
+        round_details: renderRoundDetails,
         chat: renderChat,
         create_project: renderCreateProject,
         invite_preview: renderInvitePreview,
@@ -3952,7 +4287,11 @@
         <div class="home-pill"></div>
       `;
 
-      if (restoreId) {
+      if (state._focusPayDueAmount) {
+        state._focusPayDueAmount = false;
+        const amtInp = document.getElementById('recordAmountInput');
+        if (amtInp) { amtInp.focus(); amtInp.select(); }
+      } else if (restoreId) {
         const inp = document.getElementById(restoreId);
         if (inp) {
           inp.focus();

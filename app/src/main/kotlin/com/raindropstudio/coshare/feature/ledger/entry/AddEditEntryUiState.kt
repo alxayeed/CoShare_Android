@@ -46,6 +46,7 @@ data class AddEditEntryUiState(
   val amountError: UiText? = null,
   val selectedAction: RecordMoneyAction = RecordMoneyAction.PAID_FOR_PROJECT,
   val payDueMode: Boolean = false,
+  val lockEntryTarget: Boolean = false,
   val canDistributeProfit: Boolean = false,
   val canRecordForOthers: Boolean = false,
   val selectedCustody: CustodyType = CustodyType.PERSONAL,
@@ -95,7 +96,7 @@ data class AddEditEntryUiState(
   }
 
   val showEntryTargetPicker: Boolean
-    get() = canRecordForOthers && entryTargetOptionsForCurrentAction().size > 1
+    get() = lockEntryTarget || (canRecordForOthers && entryTargetOptionsForCurrentAction().size > 1)
 }
 
 sealed interface AddEditEntryAction {

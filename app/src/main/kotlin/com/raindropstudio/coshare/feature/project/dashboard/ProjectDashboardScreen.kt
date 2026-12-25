@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,7 +107,10 @@ import com.raindropstudio.coshare.core.ui.component.CoShareFormSheet
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
+import com.raindropstudio.coshare.core.ui.component.CoShareSheetDragHandle
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
+import com.raindropstudio.coshare.core.ui.component.EmptyStateVariant
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.MoneyText
 import com.raindropstudio.coshare.core.ui.component.MoneyTone
@@ -311,7 +313,7 @@ fun ProjectDashboardScreen(
 
     uiState.roundDetailsId?.let { id ->
       uiState.capitalCalls.firstOrNull { it.call.id == id }?.let { display ->
-        RoundDetailsSheet(
+        RoundDetailsScreen(
           display = display,
           currency = uiState.currency,
           currentUserId = uiState.currentUserId,
@@ -320,17 +322,22 @@ fun ProjectDashboardScreen(
           canManage = uiState.canManageCapitalCalls,
           canCloseRound = uiState.canCloseRound,
           canDeleteRound = uiState.canDeleteRound,
+          canRecordForOthers = uiState.canRecordForOthers,
           isClosing = uiState.closingRoundId == id,
           onEntryClick = { entryId ->
             onAction(ProjectDashboardAction.OpenEntryDetail(entryId))
           },
-          onPayDue = {
-            onAction(ProjectDashboardAction.DismissRoundDetails)
+          onPayDueForMember = { member ->
             onAction(
               ProjectDashboardAction.OpenAddEntry(
                 initialType = if (display.isPreviousRound) "expense" else "deposit",
-                initialAmount = payDueAmountOrNull(display),
+                initialAmount = member.toPayNow
+                  .takeIf { it > BigDecimal.ZERO }
+                  ?.stripTrailingZeros()
+                  ?.toPlainString(),
                 initialRoundId = display.call.id,
+                initialTargetKey = member.userId.takeIf { it.isNotBlank() },
+                lockTarget = true,
                 payDueMode = true,
               ),
             )
@@ -347,7 +354,7 @@ fun ProjectDashboardScreen(
           },
           onEditRound = { onAction(ProjectDashboardAction.StartEditRound(id)) },
           onDeleteRound = { onAction(ProjectDashboardAction.RequestDeleteRound(id)) },
-          onDismiss = { onAction(ProjectDashboardAction.DismissRoundDetails) },
+          onBackClick = { onAction(ProjectDashboardAction.DismissRoundDetails) },
         )
       }
     }
@@ -617,6 +624,8 @@ VaultHeroCard(
                   initialType = if (callDisplay.isPreviousRound) "expense" else "deposit",
                   initialAmount = payDueAmountOrNull(callDisplay),
                   initialRoundId = callDisplay.call.id,
+                  initialTargetKey = uiState.currentUserId,
+                  lockTarget = true,
                   payDueMode = true,
                 ),
               )
@@ -712,6 +721,8 @@ VaultHeroCard(
                   initialType = if (callDisplay.isPreviousRound) "expense" else "deposit",
                   initialAmount = payDueAmountOrNull(callDisplay),
                   initialRoundId = callDisplay.call.id,
+                  initialTargetKey = uiState.currentUserId,
+                  lockTarget = true,
                   payDueMode = true,
                 ),
               )
@@ -1186,7 +1197,7 @@ private fun CollectionRoundCard(
                   horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                   Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Rounded.Lock,
+                    imageVector = Icons.Rounded.Lock,
                     contentDescription = null,
                     tint = colors.textMuted,
                     modifier = Modifier.size(13.dp),
@@ -1290,9 +1301,8 @@ private fun CollectionRoundCard(
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RoundDetailsSheet(
+private fun RoundDetailsScreen(
   display: CapitalCallDisplay,
   currency: String,
   currentUserId: String,
@@ -1301,129 +1311,221 @@ private fun RoundDetailsSheet(
   canManage: Boolean,
   canCloseRound: Boolean = canManage,
   canDeleteRound: Boolean = canManage,
+  canRecordForOthers: Boolean = false,
   isClosing: Boolean,
   onEntryClick: (String) -> Unit,
-  onPayDue: () -> Unit,
+  onPayDueForMember: (com.raindropstudio.coshare.domain.model.CapitalCallMemberDue) -> Unit,
   onSettleWithPartner: () -> Unit,
   onViewEntries: () -> Unit,
   onCloseRound: () -> Unit,
   onEditRound: () -> Unit,
   onDeleteRound: () -> Unit,
-  onDismiss: () -> Unit,
+  onBackClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
-  val sheetState = rememberBottomSheetState(
-    initialValue = SheetValue.Hidden,
-    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-  )
   val call = display.call
   val isClosed = call.status == CapitalCallStatus.CLOSED
   val me = call.members.firstOrNull { it.userId == currentUserId }
-  val pct = (display.progressFraction.coerceIn(0f, 1f) * 100f).toInt()
-  val leftAmount = (display.totalDue - display.totalCollected).coerceAtLeast(BigDecimal.ZERO)
+  val paidCount = call.members.count { it.toPayNow <= BigDecimal.ZERO }
+  val dueOnLabel = call.dueOn?.let { stringResource(R.string.round_details_due_on, it.format(ENTRY_DATE_FORMATTER)) }
+  val hasExtraToSettle = !isClosed && me != null && me.extra > BigDecimal.ZERO
+  val unpaidCount = call.members.count { it.remaining > BigDecimal.ZERO }
+  val showCloseAction = canCloseRound && !isClosed
+  val showEditAction = canManage && !isClosed
+  val showDeleteAction = canDeleteRound && !isClosed
+  val hasOverflowActions = showCloseAction || hasExtraToSettle || showEditAction || showDeleteAction
+  var moreMenuExpanded by remember { mutableStateOf(false) }
 
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
-    containerColor = colors.canvas,
+  Surface(
+    modifier = Modifier.fillMaxSize(),
+    color = colors.canvas,
     contentColor = colors.textPrimary,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    dragHandle = {
-      Box(
-        modifier = Modifier
-          .padding(top = 10.dp, bottom = 8.dp)
-          .width(38.dp)
-          .height(4.dp)
-          .clip(CircleShape)
-          .background(colors.textSubtle.copy(alpha = 0.35f)),
-      )
-    },
   ) {
-    CoShareInheritFontScale {
-      Column(
+    Column(modifier = Modifier.fillMaxSize()) {
+      // Standard full-screen top bar
+      Row(
         modifier = Modifier
           .fillMaxWidth()
-          .navigationBarsPadding()
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp)
-          .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+          .background(colors.header)
+          .statusBarsPadding()
+          .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        // Header row with title, status badges, and close button
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.Top,
+        CoShareCircleIconButton(
+          onClick = onBackClick,
+          contentDescription = stringResource(R.string.common_back),
+          iconRes = R.drawable.ic_v2_back,
+        )
+        Column(
+          modifier = Modifier.weight(1f),
+          verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
-          Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+          Text(
+            text = call.title,
+            style = MaterialTheme.typography.titleMedium.copy(
+              fontSize = 15.5.sp,
+              fontWeight = FontWeight.ExtraBold,
+            ),
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
           ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Text(
+              text = stringResource(R.string.dashboard_collection_round_label, display.roundIndex),
+              style = MaterialTheme.typography.labelSmall,
+              color = if (isClosed) colors.textMuted else colors.project.primaryText,
+              maxLines = 1,
+            )
+            Text(
+              text = "·",
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.textSubtle,
+            )
+            Surface(
+              shape = CircleShape,
+              color = if (isClosed) colors.surfaceSoft else colors.project.primarySoft,
+              border = BorderStroke(
+                1.dp,
+                if (isClosed) colors.surfaceBorder else colors.project.primaryBorder,
+              ),
             ) {
-              Text(
-                text = stringResource(R.string.dashboard_collection_round_label, display.roundIndex),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (isClosed) colors.textMuted else colors.project.primaryText,
-              )
-              Surface(
-                shape = CircleShape,
-                color = if (isClosed) colors.surfaceSoft else colors.project.primarySoft,
-                border = BorderStroke(
-                  1.dp,
-                  if (isClosed) colors.surfaceBorder else colors.project.primaryBorder,
-                ),
+              Row(
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
               ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                  if (isClosed) {
-                    Icon(
-                      imageVector = androidx.compose.material.icons.Icons.Rounded.Lock,
-                      contentDescription = null,
-                      tint = colors.textMuted,
-                      modifier = Modifier.size(11.dp),
-                    )
-                  }
-                  Text(
-                    text = stringResource(
-                      if (isClosed) R.string.summary_round_locked_badge else R.string.collections_open_badge,
-                    ),
-                    style = CoShareTextStyles.microBadge,
-                    color = if (isClosed) colors.textMuted else colors.project.primaryText,
+                if (isClosed) {
+                  Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(10.dp),
                   )
                 }
+                Text(
+                  text = stringResource(
+                    if (isClosed) R.string.summary_round_locked_badge else R.string.collections_open_badge,
+                  ),
+                  style = CoShareTextStyles.microBadge,
+                  color = if (isClosed) colors.textMuted else colors.project.primaryText,
+                )
               }
             }
             Text(
-              text = call.title,
-              style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold,
-              ),
-              color = colors.textPrimary,
-            )
-            Text(
-              text = stringResource(
-                R.string.round_details_each,
-                MoneyFormatter.format(call.amountPerMember, currency),
-              ) + (call.dueOn?.let { " · " + stringResource(R.string.round_details_due_on, it.format(ENTRY_DATE_FORMATTER)) } ?: ""),
-              style = MaterialTheme.typography.bodySmall,
+              text = "· ${MoneyFormatter.format(call.amountPerMember, currency)} each",
+              style = MaterialTheme.typography.labelSmall.tabular(),
               color = colors.textMuted,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
           }
-          Spacer(modifier = Modifier.width(8.dp))
-          CoShareCircleIconButton(
-            onClick = onDismiss,
-            contentDescription = stringResource(R.string.common_close),
-            iconRes = R.drawable.ic_v2_x,
-          )
         }
+        if (hasOverflowActions) {
+          Box {
+            Surface(
+              onClick = { moreMenuExpanded = true },
+              modifier = Modifier.size(34.dp),
+              shape = CircleShape,
+              color = colors.card,
+              contentColor = colors.textPrimary,
+              border = BorderStroke(1.dp, colors.cardBorder),
+              shadowElevation = if (colors.isDark) 4.dp else 1.5.dp,
+            ) {
+              Box(contentAlignment = Alignment.Center) {
+                Icon(
+                  imageVector = Icons.Rounded.MoreHoriz,
+                  contentDescription = stringResource(R.string.round_details_more_actions),
+                  tint = colors.textPrimary,
+                  modifier = Modifier.size(16.dp),
+                )
+              }
+            }
+            DropdownMenu(
+              expanded = moreMenuExpanded,
+              onDismissRequest = { moreMenuExpanded = false },
+              containerColor = colors.card,
+            ) {
+              if (showCloseAction) {
+                DropdownMenuItem(
+                  text = {
+                    Text(
+                      text = stringResource(R.string.round_details_see_all_receipts),
+                      style = MaterialTheme.typography.bodyMedium,
+                      color = colors.textPrimary,
+                    )
+                  },
+                  onClick = {
+                    moreMenuExpanded = false
+                    onViewEntries()
+                  },
+                )
+              }
+              if (hasExtraToSettle) {
+                DropdownMenuItem(
+                  text = {
+                    Text(
+                      text = stringResource(R.string.round_details_got_back),
+                      style = MaterialTheme.typography.bodyMedium,
+                      color = colors.textPrimary,
+                    )
+                  },
+                  onClick = {
+                    moreMenuExpanded = false
+                    onSettleWithPartner()
+                  },
+                )
+              }
+              if (showEditAction) {
+                DropdownMenuItem(
+                  text = {
+                    Text(
+                      text = stringResource(R.string.summary_round_edit),
+                      style = MaterialTheme.typography.bodyMedium,
+                      color = colors.textPrimary,
+                    )
+                  },
+                  onClick = {
+                    moreMenuExpanded = false
+                    onEditRound()
+                  },
+                )
+              }
+              if (showDeleteAction) {
+                CoShareDivider()
+                DropdownMenuItem(
+                  text = {
+                    Text(
+                      text = stringResource(R.string.summary_round_delete),
+                      style = MaterialTheme.typography.bodyMedium,
+                      color = colors.negative,
+                    )
+                  },
+                  onClick = {
+                    moreMenuExpanded = false
+                    onDeleteRound()
+                  },
+                )
+              }
+            }
+          }
+        }
+      }
+      CoShareDivider()
 
+      // Scrollable body (single unified Partner contributions card + Receipts)
+      Column(
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxWidth()
+          .verticalScroll(rememberScrollState())
+          .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+      ) {
         if (isClosed) {
           Text(
             text = stringResource(R.string.round_details_locked_banner),
@@ -1432,112 +1534,35 @@ private fun RoundDetailsSheet(
           )
         }
 
-        // Overall summary card
-        CoShareCard(modifier = Modifier.fillMaxWidth()) {
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.Bottom,
-            ) {
-              Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                  text = stringResource(R.string.dashboard_total_collectable),
-                  style = MaterialTheme.typography.labelSmall,
-                  color = colors.textSubtle,
-                )
-                Text(
-                  text = MoneyFormatter.format(display.totalDue, currency),
-                  style = CoShareTextStyles.displayMedium.copy(fontSize = 22.sp),
-                  color = colors.textPrimary,
-                )
-              }
-              Column(horizontalAlignment = Alignment.End) {
-                Text(
-                  text = stringResource(
-                    R.string.dashboard_collected_label,
-                    MoneyFormatter.format(display.totalCollected, currency),
-                  ),
-                  style = MaterialTheme.typography.labelMedium.tabular().copy(fontWeight = FontWeight.Bold),
-                  color = colors.positive,
-                )
-                Text(
-                  text = if (leftAmount > BigDecimal.ZERO) {
-                    stringResource(
-                      R.string.dashboard_left_label,
-                      MoneyFormatter.format(leftAmount, currency),
-                    )
-                  } else {
-                    stringResource(R.string.round_details_paid)
-                  },
-                  style = MaterialTheme.typography.labelSmall.tabular(),
-                  color = if (leftAmount > BigDecimal.ZERO) colors.warning else colors.textMuted,
-                )
-              }
-            }
-
-            V2ProgressTrack(
-              fraction = display.progressFraction,
-              fillBrush = if (isClosed && pct < 100) null else colors.project.buttonGradient,
-              fillColor = if (pct >= 100) colors.positive else colors.textSubtle,
-              height = 8.dp,
-            )
-
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Text(
-                text = stringResource(
-                  R.string.summary_partners_paid_format,
-                  call.members.count { it.toPayNow <= BigDecimal.ZERO },
-                  call.members.size,
-                ),
-                style = MaterialTheme.typography.bodySmall.tabular(),
-                color = colors.textMuted,
-              )
-              Text(
-                text = "$pct%",
-                style = CoShareTextStyles.monoCode.copy(fontWeight = FontWeight.Bold),
-                color = if (pct >= 100) colors.positive else colors.project.primaryText,
-              )
-            }
-
-            if (display.spentAgainstRound > BigDecimal.ZERO) {
-              CoShareDivider()
-              Text(
-                text = stringResource(
-                  R.string.summary_round_spent_format,
-                  MoneyFormatter.format(display.spentAgainstRound, currency),
-                ),
-                style = MaterialTheme.typography.labelMedium.tabular(),
-                color = colors.textPrimary,
-              )
-            }
-          }
-        }
-
-        // Section 1: Partner contributions (single unified chart + breakdown card — zero duplication)
+        // Section 1: Partner contributions (single unified chart + 1-row breakdown card)
         var selectedPartnerKey by remember(call.id) { mutableStateOf<String?>(null) }
         var chartVisible by remember(call.id) { mutableStateOf(false) }
         LaunchedEffect(call.id) { chartVisible = true }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          Text(
-            text = stringResource(R.string.round_details_contributions_title),
-            style = MaterialTheme.typography.titleSmall.copy(
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.Bold,
-            ),
-            color = colors.textMuted,
-            modifier = Modifier.padding(horizontal = 2.dp),
-          )
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = stringResource(R.string.round_details_contributions_title),
+              style = MaterialTheme.typography.titleSmall.copy(
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+              ),
+              color = colors.textMuted,
+            )
+            if (!isClosed && canRecordForOthers) {
+              Text(
+                text = stringResource(R.string.round_details_can_record_others),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.project.primaryText,
+              )
+            }
+          }
 
           if (call.members.isNotEmpty()) {
             PartnerContributionChartCard(
@@ -1546,9 +1571,15 @@ private fun RoundDetailsSheet(
               currency = currency,
               selectedPartnerKey = selectedPartnerKey,
               animateIn = chartVisible,
+              paidCount = paidCount,
+              dueOnLabel = dueOnLabel,
+              spentAgainstRound = display.spentAgainstRound,
+              isClosed = isClosed,
+              canRecordForOthers = canRecordForOthers,
               onSelectPartner = { key ->
                 selectedPartnerKey = if (selectedPartnerKey == key) null else key
               },
+              onPayDueForMember = onPayDueForMember,
             )
           }
         }
@@ -1597,20 +1628,14 @@ private fun RoundDetailsSheet(
               }
             }
             entries.isEmpty() -> {
-              CoShareCard(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-              ) {
-                Text(
-                  text = stringResource(R.string.round_details_receipts_empty),
-                  style = MaterialTheme.typography.bodySmall,
-                  color = colors.textMuted,
-                  textAlign = TextAlign.Center,
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 18.dp),
-                )
-              }
+              EmptyStateView(
+                title = stringResource(R.string.round_details_receipts_empty_title),
+                message = stringResource(R.string.round_details_receipts_empty),
+                variant = EmptyStateVariant.COMPACT,
+                illustration = CoShareIllustrationKind.RECEIPTS_FIRST,
+                currencyCode = currency,
+                useProjectAccent = true,
+              )
             }
             else -> {
               Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1625,18 +1650,18 @@ private fun RoundDetailsSheet(
             }
           }
         }
+      }
 
-        // Bottom actions (Pay due / Close Round + overflow menu)
-        val hasDueToPay = !isClosed && me != null && me.toPayNow > BigDecimal.ZERO
-        val hasExtraToSettle = !isClosed && me != null && me.extra > BigDecimal.ZERO
-        val unpaidCount = call.members.count { it.remaining > BigDecimal.ZERO }
-        val showCloseAction = canCloseRound && !isClosed
-        val showEditAction = canManage && !isClosed
-        val showDeleteAction = canDeleteRound && !isClosed
-        val showSeeAllInMenu = hasDueToPay || showCloseAction
-        val hasOverflowActions = showSeeAllInMenu || hasExtraToSettle || showEditAction || showDeleteAction
-        var moreMenuExpanded by remember { mutableStateOf(false) }
-
+      // Bottom action bar (Close Round / See all in Receipts)
+      CoShareDivider()
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(colors.canvas)
+          .navigationBarsPadding()
+          .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
         if (showCloseAction && unpaidCount > 0) {
           Text(
             text = stringResource(R.string.round_details_unpaid_close_hint, unpaidCount),
@@ -1647,144 +1672,22 @@ private fun RoundDetailsSheet(
               .padding(horizontal = 2.dp),
           )
         }
-
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          when {
-            hasDueToPay && showCloseAction -> {
-              CoSharePrimaryButton(
-                text = stringResource(R.string.summary_pay_due),
-                onClick = onPayDue,
-                useProjectAccent = true,
-                modifier = Modifier.weight(1f),
-              )
-              CoShareOutlinedButton(
-                onClick = onCloseRound,
-                enabled = !isClosing,
-                modifier = Modifier.weight(1f),
-              ) {
-                Text(
-                  text = stringResource(R.string.summary_close_round),
-                  style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                  color = colors.textPrimary,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-              }
-            }
-            hasDueToPay -> {
-              CoSharePrimaryButton(
-                text = stringResource(R.string.summary_pay_due),
-                onClick = onPayDue,
-                useProjectAccent = true,
-                modifier = Modifier.weight(1f),
-              )
-            }
-            showCloseAction -> {
-              CoSharePrimaryButton(
-                text = stringResource(R.string.summary_close_round),
-                onClick = onCloseRound,
-                enabled = !isClosing,
-                isLoading = isClosing,
-                useProjectAccent = true,
-                modifier = Modifier.weight(1f),
-              )
-            }
-            else -> {
-              CoSharePrimaryButton(
-                text = stringResource(R.string.round_details_see_all_receipts),
-                onClick = onViewEntries,
-                useProjectAccent = true,
-                modifier = Modifier.weight(1f),
-              )
-            }
-          }
-
-          if (hasOverflowActions) {
-            Box {
-              CoShareOutlinedButton(
-                onClick = { moreMenuExpanded = true },
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.size(48.dp),
-              ) {
-                Icon(
-                  imageVector = Icons.Rounded.MoreHoriz,
-                  contentDescription = stringResource(R.string.round_details_more_actions),
-                  tint = colors.textPrimary,
-                )
-              }
-              DropdownMenu(
-                expanded = moreMenuExpanded,
-                onDismissRequest = { moreMenuExpanded = false },
-                containerColor = colors.card,
-              ) {
-                if (showSeeAllInMenu) {
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = stringResource(R.string.round_details_see_all_receipts),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textPrimary,
-                      )
-                    },
-                    onClick = {
-                      moreMenuExpanded = false
-                      onViewEntries()
-                    },
-                  )
-                }
-                if (hasExtraToSettle) {
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = stringResource(R.string.round_details_got_back),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textPrimary,
-                      )
-                    },
-                    onClick = {
-                      moreMenuExpanded = false
-                      onSettleWithPartner()
-                    },
-                  )
-                }
-                if (showEditAction) {
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = stringResource(R.string.summary_round_edit),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textPrimary,
-                      )
-                    },
-                    onClick = {
-                      moreMenuExpanded = false
-                      onEditRound()
-                    },
-                  )
-                }
-                if (showDeleteAction) {
-                  CoShareDivider()
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = stringResource(R.string.summary_round_delete),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.negative,
-                      )
-                    },
-                    onClick = {
-                      moreMenuExpanded = false
-                      onDeleteRound()
-                    },
-                  )
-                }
-              }
-            }
-          }
+        if (showCloseAction) {
+          CoSharePrimaryButton(
+            text = stringResource(R.string.summary_close_round),
+            onClick = onCloseRound,
+            enabled = !isClosing,
+            isLoading = isClosing,
+            useProjectAccent = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+        } else {
+          CoSharePrimaryButton(
+            text = stringResource(R.string.round_details_see_all_receipts),
+            onClick = onViewEntries,
+            useProjectAccent = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
       }
     }
@@ -1798,7 +1701,13 @@ private fun PartnerContributionChartCard(
   currency: String,
   selectedPartnerKey: String?,
   animateIn: Boolean,
+  paidCount: Int,
+  dueOnLabel: String?,
+  spentAgainstRound: BigDecimal,
+  isClosed: Boolean,
+  canRecordForOthers: Boolean,
   onSelectPartner: (String) -> Unit,
+  onPayDueForMember: (com.raindropstudio.coshare.domain.model.CapitalCallMemberDue) -> Unit,
 ) {
   val colors = CoShareTheme.colors
   val totalDue = remember(members) {
@@ -1936,7 +1845,7 @@ private fun PartnerContributionChartCard(
                 .roundToInt()
                 .coerceIn(0, 999)
               Text(
-                text = selectedMember.fullName.substringBefore(" "),
+                text = if (selectedMember.isPlaceholder) selectedMember.fullName else selectedMember.fullName.substringBefore(" "),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                 color = colors.textMuted,
                 maxLines = 1,
@@ -1975,7 +1884,7 @@ private fun PartnerContributionChartCard(
         // Combined totals next to donut (shows selected partner when tapped)
         Column(
           modifier = Modifier.weight(1f),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
+          verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
           if (selectedMember != null) {
             val isMe = selectedMember.userId == currentUserId
@@ -2044,13 +1953,36 @@ private fun PartnerContributionChartCard(
               style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.Bold),
               color = if (remaining > BigDecimal.ZERO) colors.warning else colors.positive,
             )
+            Text(
+              text = stringResource(
+                R.string.summary_partners_paid_format,
+                paidCount,
+                members.size,
+              ) + (dueOnLabel?.let { " · $it" } ?: ""),
+              style = MaterialTheme.typography.labelSmall.tabular(),
+              color = colors.textSubtle,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            if (spentAgainstRound > BigDecimal.ZERO) {
+              Text(
+                text = stringResource(
+                  R.string.summary_round_spent_format,
+                  MoneyFormatter.format(spentAgainstRound, currency),
+                ),
+                style = MaterialTheme.typography.labelSmall.tabular(),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
           }
         }
       }
 
       CoShareDivider()
 
-      // Unified interactive partner breakdown rows inside the chart card (no duplicate cards below!)
+      // Compact 1-row-per-member breakdown (zero duplication: Name — paid/target (pct%) [Action])
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         members.forEachIndexed { index, member ->
           val key = member.userId.ifBlank { member.fullName }
@@ -2058,13 +1990,16 @@ private fun PartnerContributionChartCard(
           val isMe = member.userId == currentUserId
           val isWaivedOnly = member.waived > BigDecimal.ZERO && member.toPayNow <= BigDecimal.ZERO && member.paid <= BigDecimal.ZERO
           val settled = member.toPayNow <= BigDecimal.ZERO
-          val sharePct = if (totalPaid > BigDecimal.ZERO) {
+          val memberPct = if (member.due > BigDecimal.ZERO) {
             (member.paid.coerceAtLeast(BigDecimal.ZERO)
-              .divide(totalPaid, 4, java.math.RoundingMode.HALF_UP)
-              .toFloat() * 100f).roundToInt()
+              .divide(member.due, 4, java.math.RoundingMode.HALF_UP)
+              .toFloat() * 100f).roundToInt().coerceIn(0, 999)
+          } else if (member.paid > BigDecimal.ZERO) {
+            100
           } else {
             0
           }
+          val canPayThisMember = !isClosed && !settled && (isMe || canRecordForOthers)
           val legendAlpha by animateFloatAsState(
             targetValue = if (selectedPartnerKey == null || isSelected) 1f else 0.45f,
             animationSpec = tween(durationMillis = 200),
@@ -2092,28 +2027,32 @@ private fun PartnerContributionChartCard(
                 role = Role.Button,
                 onClick = { onSelectPartner(key) },
               )
-              .padding(horizontal = 8.dp, vertical = 6.dp),
+              .padding(horizontal = 6.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
           ) {
             Row(
               modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
               Box(
                 modifier = Modifier
-                  .size(9.dp)
+                  .size(8.dp)
                   .clip(CircleShape)
                   .background(arcColors[index]),
               )
               Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
               ) {
                 Text(
-                  text = if (isMe) "${member.fullName} ${stringResource(R.string.details_you_tag)}" else member.fullName,
-                  style = MaterialTheme.typography.labelLarge.copy(
+                  text = run {
+                    val shortName = if (member.isPlaceholder) member.fullName else member.fullName.substringBefore(" ")
+                    if (isMe) "$shortName ${stringResource(R.string.details_you_tag)}" else shortName
+                  },
+                  style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 12.5.sp,
                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                   ),
                   color = colors.textPrimary,
@@ -2128,62 +2067,83 @@ private fun PartnerContributionChartCard(
                   ) {
                     Text(
                       text = stringResource(R.string.close_round_unjoined_badge),
-                      style = CoShareTextStyles.microBadge,
+                      style = CoShareTextStyles.microBadge.copy(fontSize = 9.sp),
                       color = colors.project.primaryText,
                       maxLines = 1,
-                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp),
+                      modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
                     )
                   }
                 }
               }
               Text(
-                text = "$sharePct%",
-                style = CoShareTextStyles.monoCode.copy(
+                text = "${formatCompactContribution(member.paid)}/${formatCompactContribution(member.due)} ($memberPct%)",
+                style = MaterialTheme.typography.labelSmall.tabular().copy(
                   fontSize = 11.sp,
-                  fontWeight = FontWeight.Bold,
+                  fontWeight = FontWeight.SemiBold,
                 ),
-                color = colors.textMuted,
+                color = if (settled && !isWaivedOnly) colors.positive else colors.textMuted,
                 maxLines = 1,
+                softWrap = false,
               )
-              Surface(
-                shape = CircleShape,
-                color = when {
-                  isWaivedOnly -> colors.warningSoft
-                  settled -> colors.positiveSoft
-                  else -> colors.warningSoft
-                },
-                border = BorderStroke(
-                  1.dp,
-                  when {
-                    isWaivedOnly -> colors.warningBorder
-                    settled -> colors.positiveBorder
-                    else -> colors.warningBorder
-                  },
-                ),
-              ) {
-                Text(
-                  text = when {
-                    isWaivedOnly -> stringResource(R.string.round_details_waived_tag)
-                    settled -> stringResource(R.string.round_details_paid)
-                    else -> stringResource(R.string.round_details_to_pay, MoneyFormatter.format(member.toPayNow, currency))
-                  },
-                  style = CoShareTextStyles.microBadge.tabular(),
-                  color = when {
-                    isWaivedOnly -> colors.warning
-                    settled -> colors.positive
-                    else -> colors.warning
-                  },
-                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp),
-                )
+              when {
+                canPayThisMember -> {
+                  Surface(
+                    shape = CircleShape,
+                    color = colors.project.primary,
+                    modifier = Modifier
+                      .clip(CircleShape)
+                      .clickable(
+                        role = Role.Button,
+                        onClick = { onPayDueForMember(member) },
+                      ),
+                  ) {
+                    Text(
+                      text = stringResource(
+                        if (isMe) R.string.summary_pay_due else R.string.round_details_record_due,
+                      ),
+                      style = CoShareTextStyles.microBadge.copy(
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                      ),
+                      color = Color.White,
+                      maxLines = 1,
+                      softWrap = false,
+                      modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    )
+                  }
+                }
+                isWaivedOnly -> {
+                  Surface(
+                    shape = CircleShape,
+                    color = colors.warningSoft,
+                    border = BorderStroke(1.dp, colors.warningBorder),
+                  ) {
+                    Text(
+                      text = stringResource(R.string.round_details_waived_tag),
+                      style = CoShareTextStyles.microBadge,
+                      color = colors.warning,
+                      maxLines = 1,
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                  }
+                }
+                settled -> {
+                  Surface(
+                    shape = CircleShape,
+                    color = colors.positiveSoft,
+                    border = BorderStroke(1.dp, colors.positiveBorder),
+                  ) {
+                    Text(
+                      text = stringResource(R.string.round_details_paid),
+                      style = CoShareTextStyles.microBadge,
+                      color = colors.positive,
+                      maxLines = 1,
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                  }
+                }
               }
             }
-            Text(
-              text = "${MoneyFormatter.format(member.paid, currency)} / ${MoneyFormatter.format(member.due, currency)}",
-              style = MaterialTheme.typography.labelSmall.tabular(),
-              color = colors.textMuted,
-              maxLines = 1,
-              modifier = Modifier.padding(start = 17.dp),
-            )
             if (extraNotes.isNotEmpty()) {
               Text(
                 text = extraNotes.joinToString(" · "),
@@ -2191,7 +2151,7 @@ private fun PartnerContributionChartCard(
                 color = if (member.extra > BigDecimal.ZERO) colors.positive else colors.textSubtle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 17.dp),
+                modifier = Modifier.padding(start = 15.dp),
               )
             }
           }
@@ -2199,6 +2159,12 @@ private fun PartnerContributionChartCard(
       }
     }
   }
+}
+
+private fun formatCompactContribution(amount: BigDecimal): String {
+  val stripped = amount.coerceAtLeast(BigDecimal.ZERO).stripTrailingZeros()
+  val formatter = java.text.DecimalFormat(if (stripped.scale() <= 0) "#,##0" else "#,##0.##")
+  return formatter.format(stripped)
 }
 
 @Composable
@@ -2312,6 +2278,7 @@ private fun CloseRoundSettlementSheet(
     containerColor = colors.canvas,
     contentColor = colors.textPrimary,
     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    dragHandle = { CoShareSheetDragHandle() },
   ) {
     CoShareInheritFontScale {
       Column(
@@ -2320,7 +2287,7 @@ private fun CloseRoundSettlementSheet(
           .navigationBarsPadding()
           .verticalScroll(rememberScrollState())
           .padding(horizontal = 20.dp)
-          .padding(bottom = 24.dp),
+          .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2552,7 +2519,7 @@ private fun CloseRoundSettlementSheet(
           isLoading = isClosing,
           modifier = Modifier.fillMaxWidth(),
         )
-        TextButton(
+        CoShareOutlinedButton(
           onClick = { onAction(ProjectDashboardAction.DismissCloseRoundSheet) },
           enabled = !isClosing,
           modifier = Modifier.fillMaxWidth(),
@@ -2560,7 +2527,8 @@ private fun CloseRoundSettlementSheet(
           Text(
             text = stringResource(R.string.common_cancel),
             style = MaterialTheme.typography.labelLarge,
-            color = colors.textMuted,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textPrimary,
           )
         }
       }
@@ -2874,9 +2842,41 @@ FeedSubtotalRow(
 
           if (uiState.feedEntries.isEmpty()) {
             item(key = "feed_empty") {
+              val isFiltered = uiState.hasActiveFeedFilter
               EmptyStateView(
-                title = stringResource(R.string.feed_empty_title),
-                message = stringResource(R.string.feed_empty_desc),
+                title = stringResource(
+                  if (isFiltered) R.string.feed_empty_title else R.string.feed_empty_first_title,
+                ),
+                message = stringResource(
+                  if (isFiltered) R.string.feed_empty_desc else R.string.feed_empty_first_desc,
+                ),
+                actionLabel = if (!isFiltered && uiState.canRecordMoney) {
+                  stringResource(R.string.feed_empty_first_cta)
+                } else {
+                  null
+                },
+                onAction = if (!isFiltered && uiState.canRecordMoney) {
+                  { onAction(ProjectDashboardAction.OpenAddEntry()) }
+                } else {
+                  null
+                },
+                secondaryActionLabel = if (isFiltered) {
+                  stringResource(R.string.feed_empty_reset_filters)
+                } else {
+                  null
+                },
+                onSecondaryAction = if (isFiltered) {
+                  { onAction(ProjectDashboardAction.ResetFeedFilters) }
+                } else {
+                  null
+                },
+                illustration = if (isFiltered) {
+                  CoShareIllustrationKind.RECEIPTS_FILTER
+                } else {
+                  CoShareIllustrationKind.RECEIPTS_FIRST
+                },
+                currencyCode = uiState.currency,
+                useProjectAccent = true,
               )
             }
           } else if (uiState.feedViewMode == FeedViewMode.MEMO) {
@@ -3636,11 +3636,17 @@ private fun HeldSubmissionsSheet(
   onAction: (ProjectDashboardAction) -> Unit,
 ) {
   val colors = CoShareTheme.colors
+  val sheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+  )
   ModalBottomSheet(
     onDismissRequest = { onAction(ProjectDashboardAction.DismissHeldSubmissionsSheet) },
+    sheetState = sheetState,
     containerColor = colors.canvas,
     contentColor = colors.textPrimary,
     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    dragHandle = { CoShareSheetDragHandle() },
   ) {
     CoShareInheritFontScale {
       Column(
@@ -3649,7 +3655,7 @@ private fun HeldSubmissionsSheet(
           .verticalScroll(rememberScrollState())
           .navigationBarsPadding()
           .padding(horizontal = 20.dp)
-          .padding(bottom = 24.dp),
+          .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
       Text(

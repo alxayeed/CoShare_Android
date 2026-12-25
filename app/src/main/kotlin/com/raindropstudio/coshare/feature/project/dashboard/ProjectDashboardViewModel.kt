@@ -192,6 +192,8 @@ class ProjectDashboardViewModel @AssistedInject constructor(
             initialType = action.initialType,
             initialAmount = action.initialAmount,
             initialRoundId = action.initialRoundId,
+            initialTargetKey = action.initialTargetKey,
+            lockTarget = action.lockTarget,
             payDueMode = action.payDueMode,
           ),
         )
@@ -209,7 +211,6 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         if (call != null && call.status == CapitalCallStatus.OPEN) {
           _uiState.update {
             it.copy(
-              roundDetailsId = null,
               showCreateRoundSheet = true,
               editingRoundId = call.id,
               roundTitleInput = call.title,
@@ -226,7 +227,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       is ProjectDashboardAction.RequestDeleteRound -> {
         val call = _uiState.value.capitalCalls.firstOrNull { it.call.id == action.callId }?.call
         if (call != null && call.status == CapitalCallStatus.OPEN) {
-          _uiState.update { it.copy(roundDetailsId = null, deleteRoundConfirmId = action.callId) }
+          _uiState.update { it.copy(deleteRoundConfirmId = action.callId) }
         }
       }
       ProjectDashboardAction.DismissDeleteRound -> {
@@ -304,6 +305,20 @@ class ProjectDashboardViewModel @AssistedInject constructor(
             roundDetailsId = null,
             activeFeedMenu = null,
             feedFilter = nextFilter,
+          )
+        }
+        loadFeed(reset = true)
+      }
+      ProjectDashboardAction.ResetFeedFilters -> {
+        _uiState.update {
+          it.copy(
+            feedSearchQuery = "",
+            activeFeedMenu = null,
+            showCustomDatePicker = false,
+            feedFilter = LedgerFeedFilter(
+              timePeriod = FeedTimePeriod.ALL_TIME,
+              includeVoided = it.feedFilter.includeVoided,
+            ),
           )
         }
         loadFeed(reset = true)
@@ -533,6 +548,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     val canManageCalls = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_MANAGE)
     val canCloseRound = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_CLOSE) || canManageCalls
     val canDeleteRound = permissions.contains(ProjectPermissionKey.CAPITAL_CALL_DELETE) || canManageCalls
+    val canRecordForOthers = permissions.contains(ProjectPermissionKey.ENTRY_REVERSE_ANY)
     val canDistribute = permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
     val canApproveHeld = permissions.contains(ProjectPermissionKey.ENTRY_APPROVE_HELD)
     val canRecordMoney = details == null ||
@@ -636,6 +652,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         canManageCapitalCalls = canManageCalls,
         canCloseRound = canCloseRound,
         canDeleteRound = canDeleteRound,
+        canRecordForOthers = canRecordForOthers,
         canDistributeProfit = canDistribute,
         canApproveHeld = canApproveHeld,
         canViewChat = canViewChat,
@@ -944,7 +961,13 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       _uiState.update { it.copy(isDeletingRound = true) }
       when (val res = ledgerRepository.deleteCapitalCall(projectId, callId)) {
         is AppResult.Success -> {
-          _uiState.update { it.copy(isDeletingRound = false, deleteRoundConfirmId = null) }
+          _uiState.update {
+            it.copy(
+              isDeletingRound = false,
+              deleteRoundConfirmId = null,
+              roundDetailsId = if (it.roundDetailsId == callId) null else it.roundDetailsId,
+            )
+          }
           _events.tryEmit(
             ProjectDashboardEvent.ShowMessage(UiText.StringResource(R.string.summary_round_deleted_success)),
           )
@@ -975,7 +998,6 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       }
     _uiState.update {
       it.copy(
-        roundDetailsId = null,
         closeRoundSheet = CloseRoundSheetState(
           callId = call.id,
           roundIndex = display.roundIndex,

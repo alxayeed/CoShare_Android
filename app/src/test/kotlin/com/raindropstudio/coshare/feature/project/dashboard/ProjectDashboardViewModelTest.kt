@@ -515,4 +515,35 @@ class ProjectDashboardViewModelTest {
     viewModel.onAction(ProjectDashboardAction.RequestDeleteRound("cc-closed"))
     assertNull(viewModel.uiState.value.deleteRoundConfirmId)
   }
+
+  @Test
+  fun resetFeedFilters_clearsSearchAndFilterState() = runTest {
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "feed",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      chatRepository = FakeChatRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertFalse(viewModel.uiState.value.hasActiveFeedFilter)
+
+    viewModel.onAction(ProjectDashboardAction.UpdateFeedSearchQuery("diesel"))
+    viewModel.onAction(ProjectDashboardAction.SelectFeedTimePeriod(FeedTimePeriod.THIS_MONTH))
+    viewModel.onAction(ProjectDashboardAction.SelectFeedPartner("u-2"))
+    viewModel.onAction(ProjectDashboardAction.ShowCancelledEntries(true))
+
+    assertTrue(viewModel.uiState.value.hasActiveFeedFilter)
+
+    viewModel.onAction(ProjectDashboardAction.ResetFeedFilters)
+
+    val state = viewModel.uiState.value
+    assertFalse(state.hasActiveFeedFilter)
+    assertEquals("", state.feedSearchQuery)
+    assertEquals(FeedTimePeriod.ALL_TIME, state.feedFilter.timePeriod)
+    assertNull(state.feedFilter.memberUserId)
+    assertTrue(state.feedFilter.includeVoided)
+  }
 }

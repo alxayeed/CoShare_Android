@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,16 +37,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -92,6 +97,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareCircleIconButton
 import com.raindropstudio.coshare.core.ui.component.CoShareModalRouteSheet
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
+import com.raindropstudio.coshare.core.ui.component.CoShareSheetDragHandle
 import com.raindropstudio.coshare.core.ui.component.CoShareSoftButton
 import com.raindropstudio.coshare.core.ui.component.CoShareFieldLabel
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
@@ -147,7 +153,7 @@ fun AddEditEntryScreen(
   modifier: Modifier = Modifier,
   snackbarHostState: SnackbarHostState? = null,
 ) {
-  var isExpanded by rememberSaveable { mutableStateOf(false) }
+  var isExpanded by rememberSaveable { mutableStateOf(uiState.payDueMode) }
   var currentStep by rememberSaveable { mutableIntStateOf(1) }
   var moreActionsOpen by rememberSaveable { mutableStateOf(false) }
   var lastActiveFieldName by rememberSaveable { mutableStateOf(QuickRecordField.AMOUNT.name) }
@@ -241,7 +247,7 @@ fun AddEditEntryScreen(
     pendingRestoreFocus = false
   }
 
-  BackHandler(enabled = isExpanded || currentStep == 2) {
+  BackHandler(enabled = !uiState.payDueMode && (isExpanded || currentStep == 2)) {
     if (isExpanded) {
       collapseToShort()
     } else {
@@ -381,10 +387,12 @@ fun AddEditEntryScreen(
       snackbarHostState = snackbarHostState,
     ) {
       QuickRecordTopBar(
-        title = if (uiState.isEditMode) {
-          stringResource(R.string.add_entry_edit_title)
-        } else {
-          "Quick Record"
+        title = when {
+          uiState.isEditMode -> stringResource(R.string.add_entry_edit_title)
+          uiState.payDueMode && uiState.selectedEntryTarget?.isSelf == false ->
+            stringResource(R.string.round_details_record_due)
+          uiState.payDueMode -> stringResource(R.string.summary_pay_due)
+          else -> "Quick Record"
         },
         subtitle = if (isExpanded) {
           "Full form · $collapseHint"
@@ -1718,6 +1726,77 @@ private fun EntryTargetDropdownField(
     selected.isPlaceholder -> stringResource(R.string.add_entry_for_member_unjoined_hint)
     else -> selected.subtitle
   }
+  val locked = uiState.lockEntryTarget
+  val targetRowContent: @Composable () -> Unit = {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall.copy(
+              fontSize = if (compact) 13.sp else 14.sp,
+            ),
+            fontWeight = FontWeight.Bold,
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+          )
+          if (selected?.isPlaceholder == true) {
+            Surface(
+              shape = CircleShape,
+              color = colors.surfaceSoft,
+              border = BorderStroke(1.dp, colors.surfaceBorder),
+            ) {
+              Text(
+                text = stringResource(R.string.add_entry_for_member_unjoined_badge),
+                style = MaterialTheme.typography.labelSmall.copy(
+                  fontSize = 10.sp,
+                  fontWeight = FontWeight.SemiBold,
+                ),
+                color = colors.textMuted,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+              )
+            }
+          }
+        }
+        if (!compact && !subtitle.isNullOrBlank() && selected?.isPlaceholder != true) {
+          Text(
+            text = subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+      if (locked) {
+        Icon(
+          imageVector = Icons.Rounded.Lock,
+          contentDescription = null,
+          tint = colors.textSubtle,
+          modifier = Modifier.size(15.dp),
+        )
+      } else {
+        Icon(
+          painter = painterResource(R.drawable.ic_v2_chev_down),
+          contentDescription = null,
+          tint = colors.textMuted,
+          modifier = Modifier.size(16.dp),
+        )
+      }
+    }
+  }
   Row(
     modifier = Modifier.fillMaxWidth(),
     verticalAlignment = Alignment.CenterVertically,
@@ -1733,69 +1812,22 @@ private fun EntryTargetDropdownField(
       maxLines = 1,
       modifier = Modifier.widthIn(min = 48.dp),
     )
-    CoShareCard(
-      onClick = { onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.ENTRY_TARGET)) },
-      modifier = Modifier.weight(1f),
-      shape = RoundedCornerShape(14.dp),
-    ) {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    if (locked) {
+      Surface(
+        modifier = Modifier.weight(1f),
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surfaceSoft,
+        border = BorderStroke(1.dp, colors.surfaceBorder),
       ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-          ) {
-            Text(
-              text = title,
-              style = MaterialTheme.typography.titleSmall.copy(
-                fontSize = if (compact) 13.sp else 14.sp,
-              ),
-              fontWeight = FontWeight.Bold,
-              color = colors.textPrimary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-              modifier = Modifier.weight(1f, fill = false),
-            )
-            if (selected?.isPlaceholder == true) {
-              Surface(
-                shape = CircleShape,
-                color = colors.surfaceSoft,
-                border = BorderStroke(1.dp, colors.surfaceBorder),
-              ) {
-                Text(
-                  text = stringResource(R.string.add_entry_for_member_unjoined_badge),
-                  style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                  ),
-                  color = colors.textMuted,
-                  maxLines = 1,
-                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-              }
-            }
-          }
-          if (!compact && !subtitle.isNullOrBlank() && selected?.isPlaceholder != true) {
-            Text(
-              text = subtitle,
-              style = MaterialTheme.typography.labelSmall,
-              color = colors.textMuted,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }
-        }
-        Icon(
-          painter = painterResource(R.drawable.ic_v2_chev_down),
-          contentDescription = null,
-          tint = colors.textMuted,
-          modifier = Modifier.size(16.dp),
-        )
+        targetRowContent()
+      }
+    } else {
+      CoShareCard(
+        onClick = { onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.ENTRY_TARGET)) },
+        modifier = Modifier.weight(1f),
+        shape = RoundedCornerShape(14.dp),
+      ) {
+        targetRowContent()
       }
     }
   }
@@ -2013,18 +2045,25 @@ private fun AddEditEntrySheets(
     }
 
     AddEditEntrySheet.RECEIPT_SOURCE -> {
+      val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+      )
       ModalBottomSheet(
         onDismissRequest = { onAction(AddEditEntryAction.OpenSheet(null)) },
+        sheetState = sheetState,
         containerColor = colors.canvas,
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = { CoShareSheetDragHandle() },
       ) {
         CoShareInheritFontScale {
           Column(
             modifier = Modifier
               .fillMaxWidth()
+              .navigationBarsPadding()
               .padding(horizontal = 20.dp)
-              .padding(bottom = 28.dp),
+              .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             Text(

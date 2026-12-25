@@ -194,6 +194,8 @@ internal fun OverviewV2Content(
                 initialType = if (activeRound.isPreviousRound) "expense" else "deposit",
                 initialAmount = activeRound.myRemainingDue.stripTrailingZeros().toPlainString(),
                 initialRoundId = activeRound.call.id,
+                initialTargetKey = uiState.currentUserId,
+                lockTarget = true,
                 payDueMode = true,
               ),
             )
@@ -695,7 +697,7 @@ private fun HeroMetricCell(
 }
 
 @Composable
-private fun OverviewNudgeCard(
+internal fun OverviewNudgeCard(
   title: String,
   subtitle: String,
   ctaLabel: String,

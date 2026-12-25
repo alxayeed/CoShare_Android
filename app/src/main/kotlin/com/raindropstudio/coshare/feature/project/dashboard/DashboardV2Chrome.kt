@@ -46,9 +46,12 @@ import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareCircleIconButton
 import com.raindropstudio.coshare.core.ui.component.CoShareDangerButton
+import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
 import com.raindropstudio.coshare.core.ui.component.CoShareSoftButton
+import com.raindropstudio.coshare.core.ui.component.EmptyStateVariant
+import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ProfileAvatarButton
 import com.raindropstudio.coshare.core.ui.component.ProjectSwitcherTrigger
@@ -175,12 +178,46 @@ private fun CollectionsV2Content(
   }
   val totalCollections = uiState.summary?.totalCapital ?: roundCollectedTotal
   val outsideRoundsTotal = (totalCollections - roundCollectedTotal).coerceAtLeast(BigDecimal.ZERO)
+  val myOpenRoundWithDue = orderedRounds.firstOrNull {
+    it.call.status == CapitalCallStatus.OPEN && it.myRemainingDue > BigDecimal.ZERO
+  }
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 112.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
+    if (myOpenRoundWithDue != null) {
+      item(key = "collections_my_due_nudge") {
+        OverviewNudgeCard(
+          title = stringResource(
+            R.string.dashboard_overview_due_title,
+            MoneyFormatter.format(myOpenRoundWithDue.myRemainingDue, uiState.currency),
+          ),
+          subtitle = stringResource(
+            R.string.dashboard_overview_due_sub,
+            myOpenRoundWithDue.call.title,
+            myOpenRoundWithDue.roundIndex,
+          ),
+          ctaLabel = stringResource(R.string.summary_pay_due),
+          isAccent = true,
+          iconRes = R.drawable.ic_v2_calendar,
+          onClick = {
+            onAction(
+              ProjectDashboardAction.OpenAddEntry(
+                initialType = if (myOpenRoundWithDue.isPreviousRound) "expense" else "deposit",
+                initialAmount = myOpenRoundWithDue.myRemainingDue.stripTrailingZeros().toPlainString(),
+                initialRoundId = myOpenRoundWithDue.call.id,
+                initialTargetKey = uiState.currentUserId,
+                lockTarget = true,
+                payDueMode = true,
+              ),
+            )
+          },
+        )
+      }
+    }
+
     if (uiState.summary != null || chronologicalRounds.isNotEmpty()) {
       item(key = "collections_overview_summary") {
         CollectionsSummaryCard(
@@ -224,41 +261,30 @@ private fun CollectionsV2Content(
 
     if (orderedRounds.isEmpty()) {
       item(key = "no_rounds") {
-        CoShareCard(modifier = Modifier.fillMaxWidth()) {
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            Box(
-              modifier = Modifier
-                .size(44.dp)
-                .background(colors.project.primarySoft, RoundedCornerShape(14.dp)),
-              contentAlignment = Alignment.Center,
-            ) {
-              Icon(
-                painter = painterResource(R.drawable.ic_v2_calendar),
-                contentDescription = null,
-                tint = colors.project.primaryText,
-                modifier = Modifier.size(20.dp),
-              )
-            }
-            Text(
-              text = stringResource(R.string.summary_round_label),
-              style = MaterialTheme.typography.titleMedium,
-              color = colors.textPrimary,
-            )
+        EmptyStateView(
+          title = stringResource(R.string.collections_empty_title),
+          message = stringResource(
             if (uiState.canManageCapitalCalls) {
-              CoSharePrimaryButton(
-                text = stringResource(R.string.dashboard_new_round),
-                onClick = { onAction(ProjectDashboardAction.OpenCreateRoundSheet) },
-                useProjectAccent = true,
-              )
-            }
-          }
-        }
+              R.string.collections_empty_organizer_desc
+            } else {
+              R.string.collections_empty_partner_desc
+            },
+          ),
+          actionLabel = if (uiState.canManageCapitalCalls) {
+            stringResource(R.string.collections_empty_cta)
+          } else {
+            null
+          },
+          onAction = if (uiState.canManageCapitalCalls) {
+            { onAction(ProjectDashboardAction.OpenCreateRoundSheet) }
+          } else {
+            null
+          },
+          variant = EmptyStateVariant.HERO,
+          illustration = CoShareIllustrationKind.COLLECTIONS,
+          currencyCode = uiState.currency,
+          useProjectAccent = true,
+        )
       }
     } else {
       items(
@@ -623,6 +649,34 @@ private fun PartnersV2Content(
           onDecide = { id, approve -> onAction(ProjectDashboardAction.DecideHeldSubmission(id, approve)) },
         )
       }
+    }
+
+    // Solo-member empty state matching the V2 Partners empty mockup
+    if (activeMembers.size <= 1) {
+      item(key = "partners_solo_empty") {
+        val canInvite = uiState.isOrganizer || uiState.canEditProject
+        EmptyStateView(
+          title = stringResource(R.string.partners_empty_title),
+          message = stringResource(
+            if (canInvite) {
+              R.string.partners_empty_organizer_desc
+            } else {
+              R.string.partners_empty_partner_desc
+            },
+          ),
+          actionLabel = if (canInvite) stringResource(R.string.partners_empty_cta) else null,
+          onAction = if (canInvite) {
+            { onAction(ProjectDashboardAction.OpenProjectDetails) }
+          } else {
+            null
+          },
+          variant = EmptyStateVariant.HERO,
+          illustration = CoShareIllustrationKind.PARTNERS,
+          currencyCode = uiState.currency,
+          useProjectAccent = true,
+        )
+      }
+      return@LazyColumn
     }
 
     // Total Put In card

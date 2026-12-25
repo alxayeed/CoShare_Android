@@ -87,6 +87,8 @@ fun ProjectDashboardRoute(
               initialEntryType = event.initialType,
               initialAmount = event.initialAmount,
               initialRoundId = event.initialRoundId,
+              initialTargetKey = event.initialTargetKey,
+              lockTarget = event.lockTarget,
               payDueMode = event.payDueMode,
             ),
           )
@@ -104,15 +106,21 @@ fun ProjectDashboardRoute(
   }
 
   val handleBack: () -> Unit = {
-    if (uiState.activeTab != DashboardTab.SUMMARY) {
+    if (uiState.roundDetailsId != null) {
+      viewModel.onAction(ProjectDashboardAction.DismissRoundDetails)
+    } else if (uiState.activeTab != DashboardTab.SUMMARY) {
       viewModel.onAction(ProjectDashboardAction.SelectTab(DashboardTab.SUMMARY))
     } else {
       navigator.goBack()
     }
   }
 
-  BackHandler(enabled = uiState.activeTab != DashboardTab.SUMMARY) {
-    viewModel.onAction(ProjectDashboardAction.SelectTab(DashboardTab.SUMMARY))
+  BackHandler(enabled = uiState.roundDetailsId != null || uiState.activeTab != DashboardTab.SUMMARY) {
+    if (uiState.roundDetailsId != null) {
+      viewModel.onAction(ProjectDashboardAction.DismissRoundDetails)
+    } else {
+      viewModel.onAction(ProjectDashboardAction.SelectTab(DashboardTab.SUMMARY))
+    }
   }
 
   ProjectDashboardScreen(

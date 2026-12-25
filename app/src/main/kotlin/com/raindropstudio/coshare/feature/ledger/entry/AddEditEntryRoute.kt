@@ -40,9 +40,11 @@ fun AddEditEntryRoute(
   modifier: Modifier = Modifier,
   initialAmount: String? = null,
   initialRoundId: String? = null,
+  initialTargetKey: String? = null,
+  lockTarget: Boolean = false,
   payDueMode: Boolean = false,
   viewModel: AddEditEntryViewModel = hiltViewModel<AddEditEntryViewModel, AddEditEntryViewModel.Factory>(
-    key = "add_edit_entry:$projectId:${entryId.orEmpty()}:${initialEntryType.orEmpty()}:${initialAmount.orEmpty()}:${initialRoundId.orEmpty()}:$payDueMode",
+    key = "add_edit_entry:$projectId:${entryId.orEmpty()}:${initialEntryType.orEmpty()}:${initialAmount.orEmpty()}:${initialRoundId.orEmpty()}:${initialTargetKey.orEmpty()}:$lockTarget:$payDueMode",
   ) { factory ->
     factory.create(
       projectId = projectId,
@@ -50,6 +52,8 @@ fun AddEditEntryRoute(
       initialEntryType = initialEntryType,
       initialAmount = initialAmount,
       initialRoundId = initialRoundId,
+      initialTargetKey = initialTargetKey,
+      lockTarget = lockTarget,
       payDueMode = payDueMode,
     )
   },
