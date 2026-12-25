@@ -184,6 +184,7 @@ fun ProjectDashboardScreen(
             uiState = uiState,
             onBackClick = onBackClick,
             onOpenSwitcher = { onAction(ProjectDashboardAction.SetProjectSwitcherVisible(true)) },
+            onProfileClick = { onAction(ProjectDashboardAction.OpenUserProfile) },
           )
         },
       ) { innerPadding ->
@@ -3973,6 +3974,7 @@ private fun samplePreviewDashboardState(tab: DashboardTab): ProjectDashboardUiSt
     canDistributeProfit = true,
     canApproveHeld = true,
     currentUserId = "u-1",
+    currentUserName = "Tanvir Hossain",
     activeTab = tab,
     isSummaryLoading = false,
     summary = ProjectSummary(

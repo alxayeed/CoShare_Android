@@ -2,12 +2,15 @@ package com.raindropstudio.coshare.feature.project.dashboard
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,9 +50,11 @@ import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSegmentedControl
 import com.raindropstudio.coshare.core.ui.component.CoShareSoftButton
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
+import com.raindropstudio.coshare.core.ui.component.ProfileAvatarButton
 import com.raindropstudio.coshare.core.ui.component.ProjectSwitcherTrigger
 import com.raindropstudio.coshare.core.ui.component.SegmentItem
 import com.raindropstudio.coshare.core.ui.component.avatarColorForName
+import com.raindropstudio.coshare.core.ui.component.distinctAvatarColors
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
@@ -66,14 +71,14 @@ import kotlin.math.roundToInt
 private val RoundDueFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")
 
 /**
- * V2 top bar: Back arrow on left, centered Project Switcher trigger, symmetric spacer on right
- * (no duplicate info icon since Project Details lives in People -> Details and the switcher sheet).
+ * V2 top bar: Back arrow on left, Project Switcher trigger, and consistent Profile avatar button on right.
  */
 @Composable
 internal fun DashboardV2TopBar(
   uiState: ProjectDashboardUiState,
   onBackClick: () -> Unit,
   onOpenSwitcher: () -> Unit,
+  onProfileClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val colors = CoShareTheme.colors
@@ -89,7 +94,7 @@ internal fun DashboardV2TopBar(
       .fillMaxWidth()
       .background(colors.canvas)
       .statusBarsPadding()
-      .padding(horizontal = 16.dp, vertical = 8.dp),
+      .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
@@ -104,6 +109,12 @@ internal fun DashboardV2TopBar(
       subtitle = subtitle,
       onClick = onOpenSwitcher,
       modifier = Modifier.weight(1f),
+    )
+
+    ProfileAvatarButton(
+      name = uiState.currentUserName.ifBlank { stringResource(R.string.app_name) },
+      avatarUrl = uiState.currentUserAvatarUrl,
+      onClick = onProfileClick,
     )
   }
 }
@@ -158,12 +169,29 @@ private fun CollectionsV2Content(
     compareBy<CapitalCallDisplay> { it.call.status != CapitalCallStatus.OPEN }
       .thenByDescending { it.roundIndex },
   )
+  val chronologicalRounds = uiState.capitalCalls.sortedBy { it.roundIndex }
+  val roundCollectedTotal = chronologicalRounds.fold(BigDecimal.ZERO) { acc, round ->
+    acc + round.totalCollected
+  }
+  val totalCollections = uiState.summary?.totalCapital ?: roundCollectedTotal
+  val outsideRoundsTotal = (totalCollections - roundCollectedTotal).coerceAtLeast(BigDecimal.ZERO)
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 112.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
+    if (uiState.summary != null || chronologicalRounds.isNotEmpty()) {
+      item(key = "collections_overview_summary") {
+        CollectionsSummaryCard(
+          totalCollections = totalCollections,
+          chronologicalRounds = chronologicalRounds,
+          outsideRoundsTotal = outsideRoundsTotal,
+          currency = uiState.currency,
+        )
+      }
+    }
+
     item(key = "collections_header") {
       Row(
         modifier = Modifier
@@ -243,6 +271,105 @@ private fun CollectionsV2Content(
           onOpenDetails = { onAction(ProjectDashboardAction.OpenRoundDetails(round.call.id)) },
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun CollectionsSummaryCard(
+  totalCollections: BigDecimal,
+  chronologicalRounds: List<CapitalCallDisplay>,
+  outsideRoundsTotal: BigDecimal,
+  currency: String,
+) {
+  val colors = CoShareTheme.colors
+  CoShareCard(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(16.dp),
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 14.dp, vertical = 10.dp),
+      verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(R.string.collections_total_label),
+          style = MaterialTheme.typography.labelMedium,
+          color = colors.textMuted,
+          maxLines = 1,
+        )
+        Text(
+          text = MoneyFormatter.format(totalCollections, currency),
+          style = MaterialTheme.typography.titleMedium.tabular().copy(
+            fontWeight = FontWeight.ExtraBold,
+          ),
+          color = colors.textPrimary,
+          maxLines = 1,
+        )
+      }
+
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        chronologicalRounds.forEach { round ->
+          CollectionBreakdownChip(
+            label = stringResource(R.string.collections_round_short_label, round.roundIndex),
+            amountText = MoneyFormatter.format(round.totalCollected, currency),
+            highlighted = round.call.status == CapitalCallStatus.OPEN,
+          )
+        }
+        CollectionBreakdownChip(
+          label = stringResource(R.string.collections_outside_rounds_label),
+          amountText = MoneyFormatter.format(outsideRoundsTotal, currency),
+          highlighted = false,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun CollectionBreakdownChip(
+  label: String,
+  amountText: String,
+  highlighted: Boolean,
+) {
+  val colors = CoShareTheme.colors
+  Surface(
+    shape = RoundedCornerShape(9.dp),
+    color = if (highlighted) colors.project.primarySoft else colors.surfaceSoft,
+    border = BorderStroke(
+      1.dp,
+      if (highlighted) colors.project.primaryBorder else colors.surfaceBorder,
+    ),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+        color = if (highlighted) colors.project.primaryText else colors.textMuted,
+        maxLines = 1,
+      )
+      Text(
+        text = amountText,
+        style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.SemiBold),
+        color = colors.textPrimary,
+        maxLines = 1,
+      )
     }
   }
 }
@@ -402,8 +529,9 @@ private fun CollectionSummaryCard(
         ) {
           if (display.call.members.isNotEmpty()) {
             val previewMembers = display.call.members.take(4)
-            val ringSize = 28.dp
-            val step = 20.dp
+            val avatarColors = distinctAvatarColors(previewMembers.map { it.fullName })
+            val ringSize = 35.dp
+            val step = 25.dp
             Box(
               modifier = Modifier.width(ringSize + step * (previewMembers.size - 1)),
               contentAlignment = Alignment.CenterStart,
@@ -414,17 +542,17 @@ private fun CollectionSummaryCard(
                   modifier = Modifier
                     .offset(x = step * idx)
                     .size(ringSize)
-                    .clip(CircleShape)
-                    .background(colors.card)
-                    .padding(2.dp),
+                    .alpha(if (isDone) 0.88f else 0.50f)
+                    .border(width = 1.5.dp, color = colors.card, shape = CircleShape)
+                    .padding(1.5.dp),
                   contentAlignment = Alignment.Center,
                 ) {
                   PartnerAvatar(
                     name = m.fullName,
                     avatarUrl = m.avatarUrl,
-                    size = 24.dp,
+                    size = 32.dp,
+                    backgroundColor = avatarColors[idx],
                     singleInitial = true,
-                    modifier = Modifier.alpha(if (isDone) 1f else 0.45f),
                   )
                 }
               }

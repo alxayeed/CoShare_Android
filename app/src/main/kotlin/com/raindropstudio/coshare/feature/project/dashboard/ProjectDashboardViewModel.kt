@@ -96,10 +96,27 @@ class ProjectDashboardViewModel @AssistedInject constructor(
   private val discardedOutboxKeys = mutableSetOf<String>()
 
   init {
+    observeCurrentUser()
     observeCachedStreams()
     refreshAll()
     acknowledgeChatDelivery()
     observeUnreadChat()
+  }
+
+  private fun observeCurrentUser() {
+    viewModelScope.launch {
+      authRepository.authState.collect { authState ->
+        val user = (authState as? AuthState.Authenticated)?.user
+        if (user != null) {
+          _uiState.update {
+            it.copy(
+              currentUserName = user.fullName,
+              currentUserAvatarUrl = user.avatarUrl,
+            )
+          }
+        }
+      }
+    }
   }
 
   private fun observeUnreadChat() {
@@ -158,6 +175,9 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       }
       ProjectDashboardAction.OpenProjectDetails -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToSettings(projectId))
+      }
+      ProjectDashboardAction.OpenUserProfile -> {
+        _events.tryEmit(ProjectDashboardEvent.NavigateToUserSettings)
       }
       ProjectDashboardAction.OpenEditProject -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToEditProject(projectId))

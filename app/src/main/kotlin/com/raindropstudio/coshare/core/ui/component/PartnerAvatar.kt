@@ -92,10 +92,38 @@ fun initialsForName(name: String): String {
   }
 }
 
+private val VibrantAvatarColors: List<Color> = PresetProjectColors
+  .filter { it.id != "slate" }
+  .map { it.color }
+
 fun avatarColorForName(name: String): Color {
-  val palette = PresetProjectColors
+  val palette = VibrantAvatarColors
   val index = (name.hashCode() and 0x7FFFFFFF) % palette.size
-  return palette[index].color
+  return palette[index]
+}
+
+/**
+ * Picks vibrant avatar colors for a sequence of members while ensuring adjacent members
+ * never share the same color (and avoiding duplicates while unused hues remain).
+ */
+fun distinctAvatarColors(names: List<String>): List<Color> {
+  if (names.isEmpty()) return emptyList()
+  val palette = VibrantAvatarColors
+  val result = ArrayList<Color>(names.size)
+  for (name in names) {
+    val startIdx = (name.hashCode() and 0x7FFFFFFF) % palette.size
+    val prev = result.lastOrNull()
+    val chosen = (0 until palette.size)
+      .asSequence()
+      .map { offset -> palette[(startIdx + offset) % palette.size] }
+      .firstOrNull { candidate -> candidate != prev && candidate !in result }
+      ?: (0 until palette.size)
+        .asSequence()
+        .map { offset -> palette[(startIdx + offset) % palette.size] }
+        .first { it != prev }
+    result += chosen
+  }
+  return result
 }
 
 @PreviewLightDark

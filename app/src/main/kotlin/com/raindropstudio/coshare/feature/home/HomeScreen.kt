@@ -98,6 +98,7 @@ import com.raindropstudio.coshare.core.ui.component.EmptyStateView
 import com.raindropstudio.coshare.core.ui.component.MoneyText
 import com.raindropstudio.coshare.core.ui.component.MoneyTone
 import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
+import com.raindropstudio.coshare.core.ui.component.ProfileAvatarButton
 import com.raindropstudio.coshare.core.ui.component.ProjectCoverArtwork
 import com.raindropstudio.coshare.core.ui.component.ProjectSwitcherItem
 import com.raindropstudio.coshare.core.ui.component.ProjectSwitcherSheet
@@ -363,18 +364,11 @@ private fun HomeTopHeader(
       modifier = Modifier.weight(1f),
     )
 
-    Box(
-      modifier = Modifier
-        .clip(CircleShape)
-        .clickable(role = Role.Button, onClick = onAvatarClick),
-    ) {
-      PartnerAvatar(
-        name = avatarName,
-        avatarUrl = avatarUrl,
-        size = 36.dp,
-        backgroundBrush = CoShareTheme.colors.brandGradient,
-      )
-    }
+    ProfileAvatarButton(
+      name = avatarName,
+      avatarUrl = avatarUrl,
+      onClick = onAvatarClick,
+    )
   }
 }
 

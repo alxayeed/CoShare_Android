@@ -398,6 +398,9 @@
     <string name="collections_section_title">Collections</string>
     <string name="collections_open_badge">Open</string>
     <string name="collections_view_details">Details</string>
+    <string name="collections_total_label">Total collections</string>
+    <string name="collections_round_short_label">R%1$d</string>
+    <string name="collections_outside_rounds_label">Outside</string>
     <string name="round_details_contributions_title">Partner contributions</string>
     <string name="round_details_receipts_title">Receipts against this collection</string>
     <string name="round_details_receipts_empty">No receipts recorded against this collection yet.</string>

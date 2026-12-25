@@ -110,8 +110,6 @@ internal fun OverviewV2Content(
         coverPhotoUrl = uiState.coverPhotoUrl,
         isArchived = uiState.isArchived,
         goalDisplay = uiState.goalDisplay,
-        canEditProject = uiState.canEditProject,
-        onEditClick = { onAction(ProjectDashboardAction.OpenEditProject) },
         onDetailsClick = { onAction(ProjectDashboardAction.OpenProjectDetails) },
       )
     }
@@ -254,8 +252,6 @@ private fun OverviewProjectCoverCard(
   coverPhotoUrl: String?,
   isArchived: Boolean,
   goalDisplay: SummaryGoalDisplay?,
-  canEditProject: Boolean,
-  onEditClick: () -> Unit,
   onDetailsClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -296,63 +292,32 @@ private fun OverviewProjectCoverCard(
             ),
         )
 
-        // Direct 1-tap Edit & Project Details actions
-        Row(
+        // Direct 1-tap Project Details action (Edit lives inside Details)
+        Surface(
+          onClick = onDetailsClick,
+          shape = CircleShape,
+          color = Color.Black.copy(alpha = 0.44f),
+          border = BorderStroke(1.dp, Color.White.copy(alpha = 0.34f)),
           modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(10.dp),
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-          verticalAlignment = Alignment.CenterVertically,
         ) {
-          if (canEditProject) {
-            Surface(
-              onClick = onEditClick,
-              shape = CircleShape,
-              color = Color.Black.copy(alpha = 0.44f),
-              border = BorderStroke(1.dp, Color.White.copy(alpha = 0.34f)),
-            ) {
-              Row(
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-              ) {
-                Icon(
-                  painter = painterResource(R.drawable.ic_v2_edit),
-                  contentDescription = null,
-                  tint = Color.White,
-                  modifier = Modifier.size(11.dp),
-                )
-                Text(
-                  text = stringResource(R.string.common_edit),
-                  style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                  color = Color.White,
-                )
-              }
-            }
-          }
-          Surface(
-            onClick = onDetailsClick,
-            shape = CircleShape,
-            color = Color.Black.copy(alpha = 0.44f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.34f)),
+          Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
           ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-              Text(
-                text = stringResource(R.string.dashboard_people_tab_details),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
-              )
-              Icon(
-                painter = painterResource(R.drawable.ic_v2_chev_right),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(11.dp),
-              )
-            }
+            Text(
+              text = stringResource(R.string.dashboard_people_tab_details),
+              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+              color = Color.White,
+            )
+            Icon(
+              painter = painterResource(R.drawable.ic_v2_chev_right),
+              contentDescription = null,
+              tint = Color.White,
+              modifier = Modifier.size(11.dp),
+            )
           }
         }
 
@@ -443,7 +408,7 @@ private fun OverviewHeroCard(
   onHandOverClick: (BigDecimal) -> Unit,
 ) {
   val colors = CoShareTheme.colors
-  val heroShape = RoundedCornerShape(26.dp)
+  val heroShape = RoundedCornerShape(22.dp)
   val totalFlow = (summary.totalRevenue.abs() + summary.totalExpenses.abs())
   val earnedFraction = if (totalFlow > BigDecimal.ZERO) {
     summary.totalRevenue.abs().toFloat() / totalFlow.toFloat()
@@ -455,7 +420,7 @@ private fun OverviewHeroCard(
     modifier = Modifier
       .fillMaxWidth()
       .shadow(
-        elevation = 14.dp,
+        elevation = 12.dp,
         shape = heroShape,
         ambientColor = colors.project.primary.copy(alpha = 0.28f),
         spotColor = colors.project.primary.copy(alpha = 0.34f),
@@ -469,7 +434,7 @@ private fun OverviewHeroCard(
       modifier = Modifier
         .align(Alignment.TopEnd)
         .offset(x = 42.dp, y = (-48).dp)
-        .size(156.dp)
+        .size(144.dp)
         .background(
           brush = Brush.radialGradient(
             colors = listOf(Color.White.copy(alpha = 0.28f), Color.Transparent),
@@ -480,8 +445,8 @@ private fun OverviewHeroCard(
     Box(
       modifier = Modifier
         .align(Alignment.BottomStart)
-        .offset(x = (-36).dp, y = 56.dp)
-        .size(140.dp)
+        .offset(x = (-36).dp, y = 52.dp)
+        .size(128.dp)
         .background(
           brush = Brush.radialGradient(
             colors = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
@@ -493,7 +458,7 @@ private fun OverviewHeroCard(
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 18.dp),
+        .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -515,33 +480,32 @@ private fun OverviewHeroCard(
             } else {
               roleName
             },
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
           )
         }
       }
 
-      Spacer(modifier = Modifier.height(8.dp))
+      Spacer(modifier = Modifier.height(4.dp))
 
       MoneyText(
         amount = summary.vaultBalance,
         currencyCode = summary.currency,
         tone = MoneyTone.ON_HERO,
-        style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.ExtraBold),
+        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
         modifier = Modifier.fillMaxWidth(),
       )
 
       Text(
         text = stringResource(R.string.dashboard_hero_subtitle),
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodySmall,
         color = Color.White.copy(alpha = 0.78f),
-        modifier = Modifier.padding(top = 2.dp),
       )
 
       // Inline Cash with <Name> / Cash with me + sibling Hand over glass pill matching V2 mockup
       if (holders.isNotEmpty()) {
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(
           horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -625,11 +589,11 @@ private fun OverviewHeroCard(
       }
 
       // Earned vs Spent Pulse Track
-      Spacer(modifier = Modifier.height(15.dp))
+      Spacer(modifier = Modifier.height(10.dp))
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .height(5.dp)
+          .height(4.dp)
           .clip(CircleShape)
           .background(HeroOverlayTrack),
       ) {
@@ -637,7 +601,7 @@ private fun OverviewHeroCard(
           Box(
             modifier = Modifier
               .weight(earnedFraction.coerceAtLeast(0.02f))
-              .height(5.dp)
+              .height(4.dp)
               .clip(CircleShape)
               .background(Color.White.copy(alpha = 0.94f)),
           )
@@ -647,19 +611,39 @@ private fun OverviewHeroCard(
           Box(
             modifier = Modifier
               .weight(spentFraction.coerceAtLeast(0.02f))
-              .height(5.dp)
+              .height(4.dp)
               .background(HeroPulseOut),
           )
         }
       }
 
-      Spacer(modifier = Modifier.height(10.dp))
+      Spacer(modifier = Modifier.height(8.dp))
 
-      Text(
-        text = stringResource(R.string.dashboard_hero_project_result),
-        style = CoShareTextStyles.microBadge,
-        color = Color.White.copy(alpha = 0.68f),
-      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = stringResource(R.string.dashboard_hero_project_result),
+          style = CoShareTextStyles.microBadge,
+          color = Color.White.copy(alpha = 0.68f),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text(
+            text = "Collections & Partners",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = Color.White.copy(alpha = 0.9f),
+          )
+          Spacer(modifier = Modifier.width(2.dp))
+          Icon(
+            painter = painterResource(R.drawable.ic_v2_chev_right),
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.9f),
+            modifier = Modifier.size(11.dp),
+          )
+        }
+      }
 
       Spacer(modifier = Modifier.height(4.dp))
 
@@ -683,26 +667,6 @@ private fun OverviewHeroCard(
           modifier = Modifier.weight(1f),
         )
       }
-
-      Spacer(modifier = Modifier.height(10.dp))
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Text(
-          text = "Collections & Partners",
-          style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-          color = Color.White.copy(alpha = 0.9f),
-        )
-        Spacer(modifier = Modifier.width(3.dp))
-        Icon(
-          painter = painterResource(R.drawable.ic_v2_chev_right),
-          contentDescription = null,
-          tint = Color.White.copy(alpha = 0.9f),
-          modifier = Modifier.size(12.dp),
-        )
-      }
     }
   }
 }
@@ -716,7 +680,7 @@ private fun HeroMetricCell(
   Column(modifier = modifier) {
     Text(
       text = label,
-      style = MaterialTheme.typography.bodyMedium,
+      style = MaterialTheme.typography.labelSmall,
       color = Color.White.copy(alpha = 0.72f),
       maxLines = 1,
     )

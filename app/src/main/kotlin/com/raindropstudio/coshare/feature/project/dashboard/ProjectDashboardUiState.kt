@@ -104,6 +104,8 @@ data class ProjectDashboardUiState(
   val canApproveHeld: Boolean = false,
   val canViewChat: Boolean = true,
   val currentUserId: String = "",
+  val currentUserName: String = "",
+  val currentUserAvatarUrl: String? = null,
   val activeTab: DashboardTab = DashboardTab.SUMMARY,
   val peopleTab: PeopleTab = PeopleTab.COLLECTIONS,
   val showProjectSwitcherSheet: Boolean = false,
@@ -167,6 +169,7 @@ sealed interface ProjectDashboardAction {
   data object Refresh : ProjectDashboardAction
   data object ScreenResumed : ProjectDashboardAction
   data object OpenProjectDetails : ProjectDashboardAction
+  data object OpenUserProfile : ProjectDashboardAction
   data object OpenEditProject : ProjectDashboardAction
   data object OpenChat : ProjectDashboardAction
   data class OpenAddEntry(
@@ -230,6 +233,7 @@ sealed interface ProjectDashboardAction {
 sealed interface ProjectDashboardEvent {
   data class ShowMessage(val message: UiText) : ProjectDashboardEvent
   data class NavigateToSettings(val projectId: String) : ProjectDashboardEvent
+  data object NavigateToUserSettings : ProjectDashboardEvent
   data class NavigateToEditProject(val projectId: String) : ProjectDashboardEvent
   data class NavigateToProject(val projectId: String) : ProjectDashboardEvent
   data object NavigateToAllProjects : ProjectDashboardEvent

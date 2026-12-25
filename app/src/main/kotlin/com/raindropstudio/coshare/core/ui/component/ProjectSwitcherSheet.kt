@@ -31,6 +31,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -373,6 +375,29 @@ fun ProjectSwitcherTrigger(
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
       modifier = Modifier.padding(start = 21.dp),
+    )
+  }
+}
+
+@Composable
+fun ProfileAvatarButton(
+  name: String,
+  avatarUrl: String?,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val label = stringResource(R.string.settings_title)
+  Box(
+    modifier = modifier
+      .clip(CircleShape)
+      .clickable(role = Role.Button, onClick = onClick)
+      .semantics { contentDescription = label },
+  ) {
+    PartnerAvatar(
+      name = name,
+      avatarUrl = avatarUrl,
+      size = 36.dp,
+      backgroundBrush = CoShareTheme.colors.brandGradient,
     )
   }
 }

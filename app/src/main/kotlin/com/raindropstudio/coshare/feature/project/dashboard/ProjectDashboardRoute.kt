@@ -23,6 +23,7 @@ import com.raindropstudio.coshare.core.navigation.Navigator
 import com.raindropstudio.coshare.core.navigation.ProjectChatKey
 import com.raindropstudio.coshare.core.navigation.ProjectDashboardKey
 import com.raindropstudio.coshare.core.navigation.ProjectDetailsKey
+import com.raindropstudio.coshare.core.navigation.SettingsKey
 
 @Composable
 fun ProjectDashboardRoute(
@@ -60,6 +61,9 @@ fun ProjectDashboardRoute(
         }
         is ProjectDashboardEvent.NavigateToSettings -> {
           navigator.navigate(ProjectDetailsKey(projectId = event.projectId))
+        }
+        ProjectDashboardEvent.NavigateToUserSettings -> {
+          navigator.navigate(SettingsKey)
         }
         is ProjectDashboardEvent.NavigateToEditProject -> {
           navigator.navigate(CreateEditProjectKey(projectId = event.projectId))
