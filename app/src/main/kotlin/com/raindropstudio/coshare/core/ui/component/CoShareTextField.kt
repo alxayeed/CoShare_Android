@@ -15,9 +15,39 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
+
+@Composable
+fun CoShareFieldLabel(
+  label: String,
+  modifier: Modifier = Modifier,
+  isRequired: Boolean = false,
+  style: TextStyle = MaterialTheme.typography.labelMedium,
+  color: Color = CoShareTheme.colors.textMuted,
+) {
+  val negativeColor = CoShareTheme.colors.negative
+  Text(
+    text = buildAnnotatedString {
+      append(label)
+      if (isRequired) {
+        append(" ")
+        withStyle(SpanStyle(color = negativeColor)) {
+          append("*")
+        }
+      }
+    },
+    style = style,
+    color = color,
+    modifier = modifier,
+  )
+}
 
 @Composable
 fun CoShareTextField(
@@ -25,8 +55,10 @@ fun CoShareTextField(
   value: String,
   onValueChange: (String) -> Unit,
   modifier: Modifier = Modifier,
+  fieldModifier: Modifier = Modifier,
   placeholder: String? = null,
   errorText: String? = null,
+  isRequired: Boolean = false,
   readOnly: Boolean = false,
   singleLine: Boolean = true,
   minLines: Int = 1,
@@ -41,8 +73,9 @@ fun CoShareTextField(
   val colors = CoShareTheme.colors
   Column(modifier = modifier) {
     if (label.isNotEmpty()) {
-      Text(
-        text = label,
+      CoShareFieldLabel(
+        label = label,
+        isRequired = isRequired,
         style = MaterialTheme.typography.labelMedium,
         color = colors.textMuted,
       )
@@ -52,7 +85,7 @@ fun CoShareTextField(
     OutlinedTextField(
       value = value,
       onValueChange = onValueChange,
-      modifier = Modifier.fillMaxWidth(),
+      modifier = fieldModifier.fillMaxWidth(),
       readOnly = readOnly,
       singleLine = singleLine,
       minLines = minLines,
@@ -106,6 +139,7 @@ private fun CoShareTextFieldPreview() {
         label = "Short note",
         value = "Bought 4 bags of urea fertilizer",
         onValueChange = {},
+        isRequired = true,
         modifier = Modifier
           .fillMaxWidth()
           .padding(16.dp),

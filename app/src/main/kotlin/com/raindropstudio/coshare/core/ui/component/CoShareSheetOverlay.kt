@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +43,7 @@ fun CoShareModalRouteSheet(
   onDismiss: () -> Unit,
   modifier: Modifier = Modifier,
   maxHeightFraction: Float = 0.92f,
+  handleModifier: Modifier = Modifier,
   snackbarHostState: SnackbarHostState? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -49,7 +51,7 @@ fun CoShareModalRouteSheet(
   val dismissInteraction = remember { MutableInteractionSource() }
   val sheetInteraction = remember { MutableInteractionSource() }
 
-  BoxWithConstraints(
+  Box(
     modifier = modifier
       .fillMaxSize()
       .background(Color.Black.copy(alpha = if (colors.isDark) 0.56f else 0.42f))
@@ -60,51 +62,66 @@ fun CoShareModalRouteSheet(
       ),
     contentAlignment = Alignment.BottomCenter,
   ) {
-    val maxSheetHeight = maxHeight * maxHeightFraction
-
-    Surface(
-      shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-      color = colors.canvas,
-      contentColor = colors.textPrimary,
-      shadowElevation = 24.dp,
+    BoxWithConstraints(
       modifier = Modifier
-        .widthIn(max = 640.dp)
-        .fillMaxWidth()
-        .heightIn(max = maxSheetHeight)
-        .imePadding()
-        .clickable(
-          interactionSource = sheetInteraction,
-          indication = null,
-          onClick = {},
-        ),
+        .fillMaxSize()
+        .statusBarsPadding()
+        .imePadding(),
+      contentAlignment = Alignment.BottomCenter,
     ) {
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-      ) {
-        Box(
-          modifier = Modifier
-            .padding(top = 10.dp, bottom = 8.dp)
-            .width(38.dp)
-            .height(4.dp)
-            .clip(CircleShape)
-            .background(colors.textSubtle.copy(alpha = 0.35f)),
-        )
-        content()
-      }
-    }
+      val maxSheetHeight = maxHeight * maxHeightFraction
 
-    if (snackbarHostState != null) {
-      SnackbarHost(
-        hostState = snackbarHostState,
+      Surface(
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        color = colors.canvas,
+        contentColor = colors.textPrimary,
+        shadowElevation = 24.dp,
         modifier = Modifier
-          .align(Alignment.BottomCenter)
-          .navigationBarsPadding()
-          .imePadding()
-          .padding(horizontal = 16.dp, vertical = 12.dp),
-      )
+          .widthIn(max = 640.dp)
+          .fillMaxWidth()
+          .heightIn(max = maxSheetHeight)
+          .clickable(
+            interactionSource = sheetInteraction,
+            indication = null,
+            onClick = {},
+          ),
+      ) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding(),
+          horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+              .then(handleModifier)
+              .heightIn(min = 32.dp)
+              .padding(top = 12.dp, bottom = 10.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Box(
+              modifier = Modifier
+                .width(38.dp)
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(colors.textSubtle.copy(alpha = 0.35f)),
+            )
+          }
+          content()
+        }
+      }
+
+      if (snackbarHostState != null) {
+        SnackbarHost(
+          hostState = snackbarHostState,
+          modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+      }
     }
   }
 }

@@ -264,6 +264,7 @@ fun RolesPermissionsScreen(
             onValueChange = { onAction(RolesPermissionsAction.UpdateNewRoleName(it)) },
             placeholder = stringResource(R.string.roles_new_name_placeholder),
             errorText = uiState.newRoleError?.asString(),
+            isRequired = true,
           )
         },
         confirmButton = {

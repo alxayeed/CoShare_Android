@@ -365,12 +365,14 @@ private fun EmailAuthDialog(
             label = stringResource(R.string.auth_email_name_label),
             value = uiState.emailName,
             onValueChange = { onAction(AuthAction.UpdateEmailName(it)) },
+            isRequired = true,
           )
         }
         CoShareTextField(
           label = stringResource(R.string.auth_email_address_label),
           value = uiState.emailAddress,
           onValueChange = { onAction(AuthAction.UpdateEmailAddress(it)) },
+          isRequired = true,
           keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
           ),
@@ -380,6 +382,7 @@ private fun EmailAuthDialog(
             label = stringResource(R.string.auth_email_password_label),
             value = uiState.emailPassword,
             onValueChange = { onAction(AuthAction.UpdateEmailPassword(it)) },
+            isRequired = true,
             visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
               keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
@@ -505,12 +508,14 @@ private fun DevSignInDialog(
           label = stringResource(R.string.auth_dev_name_label),
           value = uiState.devFullName,
           onValueChange = { onAction(AuthAction.UpdateDevFullName(it)) },
+          isRequired = true,
         )
 
         CoShareTextField(
           label = stringResource(R.string.auth_dev_email_label),
           value = uiState.devEmail,
           onValueChange = { onAction(AuthAction.UpdateDevEmail(it)) },
+          isRequired = true,
         )
       }
     },

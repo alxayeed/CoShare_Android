@@ -408,6 +408,7 @@ private fun CreateEditFormBody(
           onValueChange = { onAction(CreateEditProjectAction.UpdateName(it)) },
           placeholder = stringResource(R.string.create_project_name_placeholder),
           errorText = uiState.nameError?.asString(),
+          isRequired = true,
           keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
         )
 
@@ -560,6 +561,7 @@ private fun CreateEditFormBody(
           onValueChange = { onAction(CreateEditProjectAction.UpdatePartnerCount(it)) },
           placeholder = stringResource(R.string.create_project_partner_count_placeholder),
           errorText = uiState.partnerCountError?.asString(),
+          isRequired = true,
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
           modifier = Modifier.fillMaxWidth(),
         )
@@ -860,6 +862,7 @@ private fun CustomColorHexDialog(
           onValueChange = onHexChange,
           placeholder = "#0891B2",
           errorText = errorText,
+          isRequired = true,
           keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
         )
       }

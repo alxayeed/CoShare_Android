@@ -581,6 +581,7 @@ private fun EditProfileSection(
     onValueChange = { onAction(SettingsAction.UpdateFullName(it)) },
     placeholder = stringResource(R.string.settings_full_name_placeholder),
     errorText = uiState.fullNameError?.asString(),
+    isRequired = true,
     keyboardOptions = KeyboardOptions(
       capitalization = KeyboardCapitalization.Words,
       imeAction = ImeAction.Next,
@@ -1110,6 +1111,7 @@ private fun DeleteAccountDialog(
           onValueChange = onConfirmInputChange,
           placeholder = stringResource(R.string.settings_delete_confirm_word),
           errorText = errorText,
+          isRequired = true,
           keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Characters,
             imeAction = ImeAction.Done,

@@ -853,6 +853,7 @@ private fun JoinViaCodeSheet(
       onValueChange = onCodeChange,
       placeholder = stringResource(R.string.home_join_code_placeholder),
       errorText = errorMessage?.asString(),
+      isRequired = true,
       keyboardOptions = KeyboardOptions(
         capitalization = KeyboardCapitalization.Characters,
         imeAction = ImeAction.Done,

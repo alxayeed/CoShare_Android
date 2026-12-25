@@ -107,6 +107,7 @@ class OutboxSyncWorker @AssistedInject constructor(
             photoKey = resolvedPhotoKey,
             capitalCallId = entry.capitalCallId,
             targetMemberId = entry.targetMemberId,
+            placeholderSeatId = entry.placeholderSeatId,
           ),
         )
         ledgerDao.deleteOutboxEntry(entry.idempotencyKey)

@@ -139,6 +139,7 @@ data class LedgerEntryDto(
   @SerialName("created_by") val createdBy: String,
   @SerialName("created_by_name") val createdByName: String = "Partner",
   @SerialName("attributed_member_id") val attributedMemberId: String? = null,
+  @SerialName("attributed_placeholder_seat_id") val attributedPlaceholderSeatId: String? = null,
   @SerialName("attributed_member_name") val attributedMemberName: String? = null,
   @SerialName("client_recorded_at") val clientRecordedAt: String,
   @SerialName("created_at") val createdAt: String,
@@ -167,6 +168,7 @@ data class JournalEntryLineDto(
   @SerialName("account_code") val accountCode: String,
   @SerialName("account_name") val accountName: String,
   @SerialName("member_id") val memberId: String? = null,
+  @SerialName("placeholder_seat_id") val placeholderSeatId: String? = null,
   @SerialName("member_name") val memberName: String? = null,
   @Serializable(with = DecimalStringSerializer::class)
   val debit: String = "0",
@@ -210,6 +212,7 @@ data class PostLedgerEntryRequest(
   @SerialName("photo_key") val photoKey: String? = null,
   @SerialName("capital_call_id") val capitalCallId: String? = null,
   @SerialName("target_member_id") val targetMemberId: String? = null,
+  @SerialName("placeholder_seat_id") val placeholderSeatId: String? = null,
 )
 
 @Serializable
@@ -231,6 +234,7 @@ data class EditLedgerEntryRequest(
   @SerialName("photo_key") val photoKey: String? = null,
   @SerialName("capital_call_id") val capitalCallId: String? = null,
   @SerialName("target_member_id") val targetMemberId: String? = null,
+  @SerialName("placeholder_seat_id") val placeholderSeatId: String? = null,
 )
 
 @Serializable
@@ -261,6 +265,7 @@ data class EntrySubmissionPayloadDto(
   @SerialName("photo_key") val photoKey: String? = null,
   @SerialName("capital_call_id") val capitalCallId: String? = null,
   @SerialName("target_member_id") val targetMemberId: String? = null,
+  @SerialName("placeholder_seat_id") val placeholderSeatId: String? = null,
 )
 
 @Serializable

@@ -16,6 +16,8 @@ data class ProjectDetailsEntity(
   val currency: String,
   @ColumnInfo(name = "color_hex")
   val colorHex: String,
+  @ColumnInfo(name = "partner_count")
+  val partnerCount: Int? = null,
   @ColumnInfo(name = "cover_photo_key")
   val coverPhotoKey: String?,
   @ColumnInfo(name = "target_capital")

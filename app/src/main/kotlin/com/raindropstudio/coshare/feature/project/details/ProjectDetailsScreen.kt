@@ -77,6 +77,7 @@ import com.raindropstudio.coshare.core.ui.component.CoShareDivider
 import com.raindropstudio.coshare.core.ui.component.CoShareOutlinedButton
 import com.raindropstudio.coshare.core.ui.component.CoSharePrimaryButton
 import com.raindropstudio.coshare.core.ui.component.CoShareSoftButton
+import com.raindropstudio.coshare.core.ui.component.CoShareFieldLabel
 import com.raindropstudio.coshare.core.ui.component.CoShareTextField
 import com.raindropstudio.coshare.core.ui.component.CoShareTopAppBar
 import com.raindropstudio.coshare.core.ui.theme.tabular
@@ -759,8 +760,9 @@ private fun InvitePartnersSheet(
       }
 
       Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-          text = stringResource(R.string.details_invite_email_label),
+        CoShareFieldLabel(
+          label = stringResource(R.string.details_invite_email_label),
+          isRequired = true,
           style = MaterialTheme.typography.labelMedium,
           color = colors.textMuted,
         )

@@ -287,4 +287,304 @@ class AddEditEntryViewModelTest {
 
     assertEquals(RecordMoneyAction.PAID_FOR_PROJECT, viewModel.uiState.value.selectedAction)
   }
+
+  @Test
+  fun onBehalf_depositForActiveMember_setsTargetMemberIdAndUpdatesRoundDue() = runTest {
+    val ledgerRepo = FakeLedgerRepo()
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "deposit",
+      ledgerRepository = ledgerRepo,
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertTrue(viewModel.uiState.value.canRecordForOthers)
+    assertTrue(viewModel.uiState.value.showEntryTargetPicker)
+    // Default is self (u-1) whose due in sampleOpenCapitalCall is 3500.
+    assertEquals(null, viewModel.uiState.value.selectedEntryTargetKey)
+    assertEquals(BigDecimal("3500"), viewModel.uiState.value.openRoundMyRemainingDue)
+
+    viewModel.onAction(AddEditEntryAction.SelectEntryTarget("u-2"))
+    assertEquals("u-2", viewModel.uiState.value.selectedEntryTargetKey)
+    assertEquals(BigDecimal("4000"), viewModel.uiState.value.openRoundMyRemainingDue)
+
+    viewModel.onAction(AddEditEntryAction.UpdateAmount("2000"))
+    viewModel.onAction(AddEditEntryAction.UpdateDescription("Rahim deposit collected"))
+    viewModel.onAction(AddEditEntryAction.Submit)
+
+    assertEquals(LedgerEntryType.CAPITAL_DEPOSIT, ledgerRepo.lastCreateInput?.entryType)
+    assertEquals("u-2", ledgerRepo.lastCreateInput?.targetMemberId)
+    assertEquals(null, ledgerRepo.lastCreateInput?.placeholderSeatId)
+  }
+
+  @Test
+  fun onBehalf_splitPersonalExpenseForActiveMemberAndPlaceholderSeat_setsProperTargetFields() = runTest {
+    val seat = com.raindropstudio.coshare.domain.model.UnclaimedPlaceholderSeat(
+      id = "seat-uuid-3",
+      seatNumber = 3,
+      label = "Partner #3",
+      capital = BigDecimal("1000"),
+      waivedAmount = BigDecimal.ZERO,
+    )
+    val projectRepo = FakeLedgerProjectRepo(
+      details = com.raindropstudio.coshare.feature.ledger.sampleProjectDetails().copy(
+        partnerCount = 3,
+        unclaimedSeats = listOf(seat),
+      ),
+    )
+    val ledgerRepo = FakeLedgerRepo()
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "expense",
+      ledgerRepository = ledgerRepo,
+      projectRepository = projectRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    // Split expense 1: for active partner u-2
+    viewModel.onAction(AddEditEntryAction.SelectEntryTarget("u-2"))
+    viewModel.onAction(AddEditEntryAction.UpdateAmount("500"))
+    viewModel.onAction(AddEditEntryAction.UpdateDescription("Transport"))
+    viewModel.onAction(AddEditEntryAction.Submit)
+
+    assertEquals(LedgerEntryType.EXPENSE, ledgerRepo.lastCreateInput?.entryType)
+    assertEquals(CustodyType.PERSONAL, ledgerRepo.lastCreateInput?.custody)
+    assertEquals("u-2", ledgerRepo.lastCreateInput?.targetMemberId)
+    assertEquals(null, ledgerRepo.lastCreateInput?.placeholderSeatId)
+
+    // Split expense 2: for unjoined placeholder seat
+    viewModel.onAction(AddEditEntryAction.SelectEntryTarget("seat-uuid-3"))
+    viewModel.onAction(AddEditEntryAction.UpdateAmount("1000"))
+    viewModel.onAction(AddEditEntryAction.UpdateDescription("Seeds"))
+    viewModel.onAction(AddEditEntryAction.Submit)
+
+    assertEquals(LedgerEntryType.EXPENSE, ledgerRepo.lastCreateInput?.entryType)
+    assertEquals(CustodyType.PERSONAL, ledgerRepo.lastCreateInput?.custody)
+    assertEquals(null, ledgerRepo.lastCreateInput?.targetMemberId)
+    assertEquals("seat-uuid-3", ledgerRepo.lastCreateInput?.placeholderSeatId)
+  }
+
+  @Test
+  fun onBehalf_switchingCustodyToHeldCashResetsPlaceholder_andVaultHidesPickerAndClearsTarget() = runTest {
+    val seat = com.raindropstudio.coshare.domain.model.UnclaimedPlaceholderSeat(
+      id = "seat-uuid-3",
+      seatNumber = 3,
+      label = "Partner #3",
+      capital = BigDecimal.ZERO,
+      waivedAmount = BigDecimal.ZERO,
+    )
+    val projectRepo = FakeLedgerProjectRepo(
+      details = com.raindropstudio.coshare.feature.ledger.sampleProjectDetails().copy(
+        partnerCount = 3,
+        unclaimedSeats = listOf(seat),
+      ),
+    )
+    val ledgerRepo = FakeLedgerRepo()
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "expense",
+      ledgerRepository = ledgerRepo,
+      projectRepository = projectRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    viewModel.onAction(AddEditEntryAction.SelectEntryTarget("seat-uuid-3"))
+    assertEquals("seat-uuid-3", viewModel.uiState.value.selectedEntryTargetKey)
+
+    // Switching to HELD_CASH hides placeholder seats and resets placeholder selection back to self.
+    viewModel.onAction(AddEditEntryAction.SelectCustody(CustodyType.HELD_CASH))
+    assertEquals(null, viewModel.uiState.value.selectedEntryTargetKey)
+    assertTrue(viewModel.uiState.value.entryTargetOptionsForCurrentAction().none { it.isPlaceholder })
+    assertTrue(viewModel.uiState.value.showEntryTargetPicker)
+
+    // Active partner is still selectable for HELD_CASH.
+    viewModel.onAction(AddEditEntryAction.SelectEntryTarget("u-2"))
+    viewModel.onAction(AddEditEntryAction.UpdateAmount("300"))
+    viewModel.onAction(AddEditEntryAction.UpdateDescription("Paid from sales cash"))
+    viewModel.onAction(AddEditEntryAction.Submit)
+    assertEquals("u-2", ledgerRepo.lastCreateInput?.targetMemberId)
+    assertEquals(null, ledgerRepo.lastCreateInput?.placeholderSeatId)
+
+    // Switching to VAULT hides picker and submits with no target or placeholder seat.
+    viewModel.onAction(AddEditEntryAction.SelectCustody(CustodyType.VAULT))
+    assertTrue(!viewModel.uiState.value.showEntryTargetPicker)
+    assertTrue(viewModel.uiState.value.entryTargetOptionsForCurrentAction().isEmpty())
+    viewModel.onAction(AddEditEntryAction.Submit)
+    assertEquals(null, ledgerRepo.lastCreateInput?.targetMemberId)
+    assertEquals(null, ledgerRepo.lastCreateInput?.placeholderSeatId)
+  }
+
+  @Test
+  fun withoutEntryReverseAny_disablesOnBehalfPickerAndIgnoresSelectedTarget() = runTest {
+    val projectRepo = FakeLedgerProjectRepo(
+      details = com.raindropstudio.coshare.feature.ledger.sampleProjectDetails(
+        isOrganizer = false,
+        permissions = setOf(
+          com.raindropstudio.coshare.domain.model.ProjectPermissionKey.ENTRY_CREATE_PERSONAL,
+          com.raindropstudio.coshare.domain.model.ProjectPermissionKey.ENTRY_REVERSE_OWN,
+          com.raindropstudio.coshare.domain.model.ProjectPermissionKey.SUMMARY_VIEW,
+          com.raindropstudio.coshare.domain.model.ProjectPermissionKey.LEDGER_VIEW,
+        ),
+      ),
+    )
+    val ledgerRepo = FakeLedgerRepo()
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "deposit",
+      ledgerRepository = ledgerRepo,
+      projectRepository = projectRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertTrue(!viewModel.uiState.value.canRecordForOthers)
+    assertTrue(!viewModel.uiState.value.showEntryTargetPicker)
+
+    viewModel.onAction(AddEditEntryAction.SelectEntryTarget("u-2"))
+    viewModel.onAction(AddEditEntryAction.UpdateAmount("500"))
+    viewModel.onAction(AddEditEntryAction.UpdateDescription("Own deposit"))
+    viewModel.onAction(AddEditEntryAction.Submit)
+
+    assertEquals(null, ledgerRepo.lastCreateInput?.targetMemberId)
+    assertEquals(null, ledgerRepo.lastCreateInput?.placeholderSeatId)
+  }
+
+  @Test
+  fun onBehalf_deduplicatesPlaceholderSeatsAcrossDetailsRoundsAndPartnerCount() = runTest {
+    val materializedSeat3 = com.raindropstudio.coshare.domain.model.UnclaimedPlaceholderSeat(
+      id = "seat-uuid-3",
+      seatNumber = 3,
+      label = "Partner #3",
+      capital = BigDecimal("500"),
+      waivedAmount = BigDecimal.ZERO,
+    )
+    val callWithVirtualSeats = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      members = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().members + listOf(
+        // Duplicate of seat 3 (virtual key) -> should be ignored in favor of seat-uuid-3
+        com.raindropstudio.coshare.domain.model.CapitalCallMemberDue(
+          userId = "seat-3",
+          fullName = "Partner #3",
+          avatarUrl = null,
+          capitalBefore = BigDecimal.ZERO,
+          due = BigDecimal("5000"),
+          paid = BigDecimal.ZERO,
+          remaining = BigDecimal("5000"),
+          isPlaceholder = true,
+        ),
+        // Virtual seat 4 from round -> should be included
+        com.raindropstudio.coshare.domain.model.CapitalCallMemberDue(
+          userId = "seat-4",
+          fullName = "Partner #4",
+          avatarUrl = null,
+          capitalBefore = BigDecimal.ZERO,
+          due = BigDecimal("5000"),
+          paid = BigDecimal.ZERO,
+          remaining = BigDecimal("5000"),
+          isPlaceholder = true,
+        ),
+      ),
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      callsFlow.value = listOf(callWithVirtualSeats)
+    }
+    val projectRepo = FakeLedgerProjectRepo(
+      details = com.raindropstudio.coshare.feature.ledger.sampleProjectDetails().copy(
+        partnerCount = 5, // Adds virtual seat-5 fallback
+        unclaimedSeats = listOf(materializedSeat3),
+      ),
+    )
+
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "deposit",
+      ledgerRepository = ledgerRepo,
+      projectRepository = projectRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    val keys = viewModel.uiState.value.entryTargetOptions.map { it.key }
+    assertEquals(listOf("u-1", "u-2", "seat-uuid-3", "seat-4", "seat-5"), keys)
+  }
+
+  @Test
+  fun editMode_restoresPlaceholderSeatOnDepositAndPersonalExpense() = runTest {
+    val seatEntry = com.raindropstudio.coshare.feature.ledger.sampleLedgerEntry(
+      id = "e-seat",
+      createdBy = "u-1",
+    ).copy(
+      entryType = LedgerEntryType.EXPENSE,
+      custody = CustodyType.PERSONAL,
+      attributedMemberId = null,
+      attributedMemberName = "Partner #3",
+      attributedPlaceholderSeatId = "seat-uuid-3",
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      entryDetailResult = AppResult.Success(
+        com.raindropstudio.coshare.domain.model.LedgerEntryDetail(
+          entry = seatEntry,
+          lines = emptyList(),
+        ),
+      )
+    }
+    val seat = com.raindropstudio.coshare.domain.model.UnclaimedPlaceholderSeat(
+      id = "seat-uuid-3",
+      seatNumber = 3,
+      label = "Partner #3",
+      capital = BigDecimal("1200"),
+      waivedAmount = BigDecimal.ZERO,
+    )
+    val projectRepo = FakeLedgerProjectRepo(
+      details = com.raindropstudio.coshare.feature.ledger.sampleProjectDetails().copy(
+        partnerCount = 3,
+        unclaimedSeats = listOf(seat),
+      ),
+    )
+
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = "e-seat",
+      initialEntryType = null,
+      ledgerRepository = ledgerRepo,
+      projectRepository = projectRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertEquals("seat-uuid-3", viewModel.uiState.value.selectedEntryTargetKey)
+    assertEquals("Partner #3", viewModel.uiState.value.selectedEntryTarget?.label)
+
+    viewModel.onAction(AddEditEntryAction.UpdateAmount("1500"))
+    viewModel.onAction(AddEditEntryAction.Submit)
+
+    assertEquals(null, ledgerRepo.lastEditInput?.targetMemberId)
+    assertEquals("seat-uuid-3", ledgerRepo.lastEditInput?.placeholderSeatId)
+  }
 }

@@ -1625,34 +1625,81 @@ private fun RoundDetailsSheet(
           }
         }
 
-        // Bottom actions (Pay due / See all in Receipts + overflow menu)
+        // Bottom actions (Pay due / Close Round + overflow menu)
         val hasDueToPay = !isClosed && me != null && me.toPayNow > BigDecimal.ZERO
         val hasExtraToSettle = !isClosed && me != null && me.extra > BigDecimal.ZERO
+        val unpaidCount = call.members.count { it.remaining > BigDecimal.ZERO }
         val showCloseAction = canCloseRound && !isClosed
         val showEditAction = canManage && !isClosed
         val showDeleteAction = canDeleteRound && !isClosed
-        val hasOverflowActions = hasDueToPay || hasExtraToSettle || showCloseAction || showEditAction || showDeleteAction
+        val showSeeAllInMenu = hasDueToPay || showCloseAction
+        val hasOverflowActions = showSeeAllInMenu || hasExtraToSettle || showEditAction || showDeleteAction
         var moreMenuExpanded by remember { mutableStateOf(false) }
+
+        if (showCloseAction && unpaidCount > 0) {
+          Text(
+            text = stringResource(R.string.round_details_unpaid_close_hint, unpaidCount),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textMuted,
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 2.dp),
+          )
+        }
 
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(10.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          if (hasDueToPay) {
-            CoSharePrimaryButton(
-              text = stringResource(R.string.summary_pay_due),
-              onClick = onPayDue,
-              useProjectAccent = true,
-              modifier = Modifier.weight(1f),
-            )
-          } else {
-            CoSharePrimaryButton(
-              text = stringResource(R.string.round_details_see_all_receipts),
-              onClick = onViewEntries,
-              useProjectAccent = true,
-              modifier = Modifier.weight(1f),
-            )
+          when {
+            hasDueToPay && showCloseAction -> {
+              CoSharePrimaryButton(
+                text = stringResource(R.string.summary_pay_due),
+                onClick = onPayDue,
+                useProjectAccent = true,
+                modifier = Modifier.weight(1f),
+              )
+              CoShareOutlinedButton(
+                onClick = onCloseRound,
+                enabled = !isClosing,
+                modifier = Modifier.weight(1f),
+              ) {
+                Text(
+                  text = stringResource(R.string.summary_close_round),
+                  style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                  color = colors.textPrimary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+            }
+            hasDueToPay -> {
+              CoSharePrimaryButton(
+                text = stringResource(R.string.summary_pay_due),
+                onClick = onPayDue,
+                useProjectAccent = true,
+                modifier = Modifier.weight(1f),
+              )
+            }
+            showCloseAction -> {
+              CoSharePrimaryButton(
+                text = stringResource(R.string.summary_close_round),
+                onClick = onCloseRound,
+                enabled = !isClosing,
+                isLoading = isClosing,
+                useProjectAccent = true,
+                modifier = Modifier.weight(1f),
+              )
+            }
+            else -> {
+              CoSharePrimaryButton(
+                text = stringResource(R.string.round_details_see_all_receipts),
+                onClick = onViewEntries,
+                useProjectAccent = true,
+                modifier = Modifier.weight(1f),
+              )
+            }
           }
 
           if (hasOverflowActions) {
@@ -1673,7 +1720,7 @@ private fun RoundDetailsSheet(
                 onDismissRequest = { moreMenuExpanded = false },
                 containerColor = colors.card,
               ) {
-                if (hasDueToPay) {
+                if (showSeeAllInMenu) {
                   DropdownMenuItem(
                     text = {
                       Text(
@@ -1700,22 +1747,6 @@ private fun RoundDetailsSheet(
                     onClick = {
                       moreMenuExpanded = false
                       onSettleWithPartner()
-                    },
-                  )
-                }
-                if (showCloseAction) {
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = stringResource(R.string.summary_close_round),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textPrimary,
-                      )
-                    },
-                    enabled = !isClosing,
-                    onClick = {
-                      moreMenuExpanded = false
-                      onCloseRound()
                     },
                   )
                 }
@@ -2074,16 +2105,36 @@ private fun PartnerContributionChartCard(
                   .clip(CircleShape)
                   .background(arcColors[index]),
               )
-              Text(
-                text = if (isMe) "${member.fullName} ${stringResource(R.string.details_you_tag)}" else member.fullName,
-                style = MaterialTheme.typography.labelLarge.copy(
-                  fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                ),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+              Row(
                 modifier = Modifier.weight(1f),
-              )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Text(
+                  text = if (isMe) "${member.fullName} ${stringResource(R.string.details_you_tag)}" else member.fullName,
+                  style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                  ),
+                  color = colors.textPrimary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f, fill = false),
+                )
+                if (member.isPlaceholder) {
+                  Surface(
+                    shape = CircleShape,
+                    color = colors.project.primarySoft,
+                  ) {
+                    Text(
+                      text = stringResource(R.string.close_round_unjoined_badge),
+                      style = CoShareTextStyles.microBadge,
+                      color = colors.project.primaryText,
+                      maxLines = 1,
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp),
+                    )
+                  }
+                }
+              }
               Text(
                 text = "$sharePct%",
                 style = CoShareTextStyles.monoCode.copy(
@@ -3460,6 +3511,7 @@ private fun CreateCollectionRoundSheet(
       onValueChange = { onAction(ProjectDashboardAction.UpdateRoundTitle(it)) },
       placeholder = stringResource(R.string.summary_round_title_placeholder),
       errorText = uiState.roundTitleError?.asString(),
+      isRequired = true,
     )
 
     CoShareTextField(
@@ -3468,6 +3520,7 @@ private fun CreateCollectionRoundSheet(
       onValueChange = { onAction(ProjectDashboardAction.UpdateRoundAmount(it)) },
       placeholder = "5000",
       errorText = uiState.roundAmountError?.asString(),
+      isRequired = true,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
 

@@ -913,6 +913,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           photo_key?: string;
           capital_call_id?: string;
           target_member_id?: string;
+          placeholder_seat_id?: string;
         }>(req);
         if (!body.idempotency_key || !body.entry_type || body.amount === undefined || !body.description) {
           throw new ApiError(400, "validation_error", "idempotency_key, entry_type, amount, and description are required");
@@ -929,6 +930,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           p_photo_key: body.photo_key ?? null,
           p_capital_call_id: body.capital_call_id ?? null,
           p_target_member_id: body.target_member_id ?? null,
+          p_placeholder_seat_id: body.placeholder_seat_id ?? null,
         });
         return json(res, res.status === "held" ? 202 : 201);
       }
@@ -958,6 +960,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         photo_key?: string;
         capital_call_id?: string;
         target_member_id?: string;
+        placeholder_seat_id?: string;
       }>(req);
       if (!body.new_idempotency_key || !body.entry_type || body.amount === undefined || !body.description || !body.occurred_on) {
         throw new ApiError(400, "validation_error", "new_idempotency_key, entry_type, amount, description, occurred_on are required");
@@ -975,6 +978,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           p_photo_key: body.photo_key ?? null,
           p_capital_call_id: body.capital_call_id ?? null,
           p_target_member_id: body.target_member_id ?? null,
+          p_placeholder_seat_id: body.placeholder_seat_id ?? null,
         }),
       );
     }

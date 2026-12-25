@@ -583,11 +583,12 @@ private fun EntryDetailContent(
             color = colors.textMuted,
           )
           CoShareTextField(
-            label = "",
+            label = stringResource(R.string.entry_detail_void_reason_label),
             value = uiState.reverseReason,
             onValueChange = { onAction(EntryDetailAction.UpdateReverseReason(it)) },
             placeholder = stringResource(R.string.entry_detail_void_reason_placeholder),
             errorText = uiState.reverseReasonError?.asString(),
+            isRequired = true,
           )
           Row(
             modifier = Modifier.fillMaxWidth(),

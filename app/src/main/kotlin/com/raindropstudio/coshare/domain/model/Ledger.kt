@@ -172,6 +172,7 @@ data class LedgerEntry(
   val createdBy: String,
   val createdByName: String,
   val attributedMemberId: String?,
+  val attributedPlaceholderSeatId: String? = null,
   val attributedMemberName: String?,
   val clientRecordedAt: Instant,
   val createdAt: Instant,
@@ -194,6 +195,7 @@ data class JournalEntryLine(
   val memberName: String?,
   val debit: BigDecimal,
   val credit: BigDecimal,
+  val placeholderSeatId: String? = null,
 )
 
 data class LedgerEntryDetail(
@@ -246,6 +248,7 @@ data class CreateLedgerEntryInput(
   val existingPhotoKey: String? = null,
   val capitalCallId: String? = null,
   val targetMemberId: String? = null,
+  val placeholderSeatId: String? = null,
 )
 
 data class CreateCapitalCallInput(

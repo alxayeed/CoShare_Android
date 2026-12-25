@@ -239,6 +239,7 @@ class LedgerRepositoryImpl @Inject constructor(
       uploadedPhotoKey = input.existingPhotoKey,
       capitalCallId = input.capitalCallId,
       targetMemberId = input.targetMemberId,
+      placeholderSeatId = input.placeholderSeatId,
       syncStatus = when {
         !isOnlineNow -> SyncStatus.QUEUED.name
         input.localPhotoPath != null -> SyncStatus.UPLOADING_PHOTO.name
@@ -294,6 +295,7 @@ class LedgerRepositoryImpl @Inject constructor(
             photoKey = resolvedPhotoKey,
             capitalCallId = outboxEntity.capitalCallId,
             targetMemberId = outboxEntity.targetMemberId,
+            placeholderSeatId = outboxEntity.placeholderSeatId,
           ),
         )
       }
@@ -365,6 +367,7 @@ class LedgerRepositoryImpl @Inject constructor(
           photoKey = resolvedPhotoKey,
           capitalCallId = input.capitalCallId,
           targetMemberId = input.targetMemberId,
+          placeholderSeatId = input.placeholderSeatId,
         ),
       )
       EditLedgerEntryResult(

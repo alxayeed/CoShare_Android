@@ -167,6 +167,7 @@ fun LedgerEntryDto.toDomain(projectId: String): LedgerEntry = LedgerEntry(
   createdBy = createdBy,
   createdByName = createdByName,
   attributedMemberId = attributedMemberId,
+  attributedPlaceholderSeatId = attributedPlaceholderSeatId,
   attributedMemberName = attributedMemberName,
   clientRecordedAt = parseInstantOrNull(clientRecordedAt) ?: Instant.EPOCH,
   createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,
@@ -191,6 +192,7 @@ fun LedgerEntryDto.toEntity(projectId: String, sortOrder: Int): LedgerEntryEntit
   createdBy = createdBy,
   createdByName = createdByName,
   attributedMemberId = attributedMemberId,
+  attributedPlaceholderSeatId = attributedPlaceholderSeatId,
   attributedMemberName = attributedMemberName,
   clientRecordedAtIso = clientRecordedAt,
   createdAtIso = createdAt,
@@ -215,6 +217,7 @@ fun LedgerEntryEntity.toDomain(): LedgerEntry = LedgerEntry(
   createdBy = createdBy,
   createdByName = createdByName,
   attributedMemberId = attributedMemberId,
+  attributedPlaceholderSeatId = attributedPlaceholderSeatId,
   attributedMemberName = attributedMemberName,
   clientRecordedAt = parseInstantOrNull(clientRecordedAtIso) ?: Instant.EPOCH,
   createdAt = parseInstantOrNull(createdAtIso) ?: Instant.EPOCH,
@@ -242,7 +245,8 @@ fun OutboxEntryEntity.toDomain(): LedgerEntry {
     capitalCallId = capitalCallId,
     createdBy = actorUserId,
     createdByName = actorName,
-    attributedMemberId = targetMemberId ?: actorUserId,
+    attributedMemberId = targetMemberId ?: if (placeholderSeatId == null) actorUserId else null,
+    attributedPlaceholderSeatId = placeholderSeatId,
     attributedMemberName = null,
     clientRecordedAt = clientInstant,
     createdAt = clientInstant,
@@ -266,11 +270,12 @@ fun JournalEntryLineDto.toDomain(): JournalEntryLine = JournalEntryLine(
   memberName = memberName,
   debit = MoneyFormatter.parseOrZero(debit),
   credit = MoneyFormatter.parseOrZero(credit),
+  placeholderSeatId = placeholderSeatId,
 )
 
 fun LedgerEntryDetailDto.toDomain(): LedgerEntryDetail {
   val attributedLine = lines
-    .filter { !it.memberId.isNullOrBlank() }
+    .filter { !it.memberId.isNullOrBlank() || !it.placeholderSeatId.isNullOrBlank() }
     .sortedWith(
       compareByDescending<JournalEntryLineDto> { MoneyFormatter.parseOrZero(it.credit) }
         .thenByDescending { MoneyFormatter.parseOrZero(it.debit) },
@@ -289,6 +294,7 @@ fun LedgerEntryDetailDto.toDomain(): LedgerEntryDetail {
       createdBy = createdBy,
       createdByName = createdByName,
       attributedMemberId = attributedLine?.memberId,
+      attributedPlaceholderSeatId = attributedLine?.placeholderSeatId,
       attributedMemberName = attributedLine?.memberName,
       clientRecordedAt = parseInstantOrNull(clientRecordedAt) ?: Instant.EPOCH,
       createdAt = parseInstantOrNull(createdAt) ?: Instant.EPOCH,

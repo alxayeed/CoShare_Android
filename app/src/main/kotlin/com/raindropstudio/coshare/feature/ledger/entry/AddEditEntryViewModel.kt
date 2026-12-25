@@ -156,9 +156,12 @@ class AddEditEntryViewModel @AssistedInject constructor(
           CustodyType.VAULT
         }
         _uiState.update { state ->
+          val keepTarget = action.action == RecordMoneyAction.PUT_MONEY_IN ||
+            action.action == RecordMoneyAction.PAID_FOR_PROJECT
           val updated = state.copy(
             selectedAction = action.action,
             selectedCustody = defaultCustody,
+            selectedEntryTargetKey = if (keepTarget) state.selectedEntryTargetKey else null,
             partnerError = null,
             activeSheet = null,
           )
@@ -169,7 +172,13 @@ class AddEditEntryViewModel @AssistedInject constructor(
       }
       is AddEditEntryAction.SelectCustody -> {
         _uiState.update { state ->
-          val updated = state.copy(selectedCustody = action.custody, activeSheet = null)
+          val currentTarget = state.selectedEntryTarget
+          val shouldResetTarget = action.custody == CustodyType.HELD_CASH && currentTarget?.isPlaceholder == true
+          val updated = state.copy(
+            selectedCustody = action.custody,
+            selectedEntryTargetKey = if (shouldResetTarget) null else state.selectedEntryTargetKey,
+            activeSheet = null,
+          )
           applyResolvedRound(updated)
         }
       }
@@ -183,6 +192,16 @@ class AddEditEntryViewModel @AssistedInject constructor(
         manualRoundId = action.callId
         _uiState.update { state ->
           val updated = state.copy(linkOpenCapitalCall = true, activeSheet = null)
+          applyResolvedRound(updated)
+        }
+      }
+      is AddEditEntryAction.SelectEntryTarget -> {
+        _uiState.update { state ->
+          val normalizedKey = action.key.takeIf { it.isNotBlank() && it != state.currentUserId }
+          val updated = state.copy(
+            selectedEntryTargetKey = normalizedKey,
+            activeSheet = null,
+          )
           applyResolvedRound(updated)
         }
       }
@@ -259,6 +278,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
         val userId = details?.myUserId?.takeIf { it.isNotBlank() } ?: fallbackUserId
         val permissions = details?.myPermissions.orEmpty()
         val canDistribute = permissions.contains(ProjectPermissionKey.ENTRY_DISTRIBUTE)
+        val canRecordForOthers = permissions.contains(ProjectPermissionKey.ENTRY_REVERSE_ANY)
 
         val orderedCalls = calls.sortedWith(compareBy({ it.createdAt }, { it.id }))
         val allOptions = orderedCalls.mapIndexed { idx, call ->
@@ -293,6 +313,13 @@ class AddEditEntryViewModel @AssistedInject constructor(
               )
             }.orEmpty()
 
+        val entryTargetOptions = buildEntryTargetOptions(
+          currentUserId = userId,
+          activeMembers = activeMembers,
+          details = details,
+          calls = orderedCalls,
+        )
+
         val projectCurrency = details?.currency?.takeIf { it.isNotBlank() }
           ?: summary?.currency?.takeIf { it.isNotBlank() }
           ?: preferredCurrency
@@ -301,9 +328,11 @@ class AddEditEntryViewModel @AssistedInject constructor(
             colorHex = details?.colorHex ?: state.colorHex,
             currency = projectCurrency,
             canDistributeProfit = canDistribute,
+            canRecordForOthers = canRecordForOthers,
             currentUserId = userId,
             availableOpenRounds = openRoundOptions,
             partnerOptions = activeMembers,
+            entryTargetOptions = entryTargetOptions,
           )
           applyResolvedRound(nextState).let { resolved ->
             resolved.copy(settlementPreview = computeSettlementPreview(resolved))
@@ -364,6 +393,14 @@ class AddEditEntryViewModel @AssistedInject constructor(
       manualRoundId = entry.capitalCallId
     }
     _uiState.update { state ->
+      val supportsOnBehalf = entry.entryType == LedgerEntryType.CAPITAL_DEPOSIT ||
+        (entry.entryType == LedgerEntryType.EXPENSE && entry.custody != CustodyType.VAULT)
+      val restoredTargetKey = if (supportsOnBehalf) {
+        entry.attributedPlaceholderSeatId?.takeIf { it.isNotBlank() }
+          ?: entry.attributedMemberId?.takeIf { it.isNotBlank() && it != state.currentUserId }
+      } else {
+        null
+      }
       val updated = state.copy(
         isLoadingInitial = false,
         amountInput = entry.amount.stripTrailingZeros().toPlainString(),
@@ -375,6 +412,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
           LedgerEntryType.ADVANCE_REPAYMENT
         },
         linkOpenCapitalCall = entry.capitalCallId != null,
+        selectedEntryTargetKey = restoredTargetKey,
         selectedTargetPartnerId = entry.attributedMemberId,
         occurredOn = entry.occurredOn,
         descriptionInput = entry.description,
@@ -392,13 +430,28 @@ class AddEditEntryViewModel @AssistedInject constructor(
     val amount = MoneyFormatter.parseOrNull(state.amountInput)
     val resolvedType = resolveLedgerEntryType(state)
     val resolvedCustody = resolveCustody(state)
-    val resolvedTargetPartner = if (
-      state.selectedAction == RecordMoneyAction.PARTNER_PAID_ME ||
-      state.selectedAction == RecordMoneyAction.SHARE_PROFIT
-    ) {
-      state.selectedTargetPartnerId
+    val supportsOnBehalf = state.selectedAction == RecordMoneyAction.PUT_MONEY_IN ||
+      (state.selectedAction == RecordMoneyAction.PAID_FOR_PROJECT && resolvedCustody != CustodyType.VAULT)
+    val supportsPlaceholderSeat = state.selectedAction == RecordMoneyAction.PUT_MONEY_IN ||
+      (state.selectedAction == RecordMoneyAction.PAID_FOR_PROJECT && resolvedCustody == CustodyType.PERSONAL)
+    val selectedTarget = if (supportsOnBehalf && state.canRecordForOthers) {
+      state.selectedEntryTarget
     } else {
       null
+    }
+    val resolvedPlaceholderSeatId = if (
+      supportsPlaceholderSeat && selectedTarget?.isPlaceholder == true
+    ) {
+      selectedTarget.key
+    } else {
+      null
+    }
+    val resolvedTargetPartner = when {
+      state.selectedAction == RecordMoneyAction.PARTNER_PAID_ME ||
+        state.selectedAction == RecordMoneyAction.SHARE_PROFIT -> state.selectedTargetPartnerId
+      supportsOnBehalf && selectedTarget != null && !selectedTarget.isSelf && !selectedTarget.isPlaceholder ->
+        selectedTarget.key
+      else -> null
     }
 
     val errors = validateEntryInputUseCase(
@@ -456,6 +509,7 @@ class AddEditEntryViewModel @AssistedInject constructor(
       existingPhotoKey = state.existingPhotoKey,
       capitalCallId = capitalCallId,
       targetMemberId = resolvedTargetPartner,
+      placeholderSeatId = resolvedPlaceholderSeatId,
     )
 
     viewModelScope.launch {
@@ -549,6 +603,17 @@ class AddEditEntryViewModel @AssistedInject constructor(
 
   private fun applyResolvedRound(state: AddEditEntryUiState): AddEditEntryUiState {
     val openOptions = state.availableOpenRounds
+    val supportsTargetDue = state.selectedAction == RecordMoneyAction.PUT_MONEY_IN ||
+      (state.selectedAction == RecordMoneyAction.PAID_FOR_PROJECT && state.selectedCustody == CustodyType.PERSONAL)
+    val targetKey = if (supportsTargetDue && state.canRecordForOthers) {
+      state.selectedEntryTargetKey?.takeIf { it.isNotBlank() } ?: state.currentUserId
+    } else {
+      state.currentUserId
+    }
+    val remainingForTarget: (OpenRoundOption) -> BigDecimal? = { opt ->
+      opt.call.members.firstOrNull { it.userId == targetKey }?.remaining
+        ?: if (targetKey == state.currentUserId) opt.myRemainingDue else null
+    }
     val targetOption = manualRoundId?.let { id ->
       allOrderedRoundOptions.firstOrNull { it.call.id == id }
     } ?: initialRoundId?.let { id ->
@@ -561,15 +626,112 @@ class AddEditEntryViewModel @AssistedInject constructor(
         openOptions.lastOrNull()
       } else {
         // Contributions & pocket spending settle the oldest open round this person still owes on.
-        openOptions.firstOrNull { (it.myRemainingDue ?: BigDecimal.ZERO) > BigDecimal.ZERO }
+        openOptions.firstOrNull { (remainingForTarget(it) ?: BigDecimal.ZERO) > BigDecimal.ZERO }
           ?: openOptions.lastOrNull()
       }
     }
     return state.copy(
       openCapitalCall = targetOption?.call,
       openRoundIndex = targetOption?.roundIndex ?: 1,
-      openRoundMyRemainingDue = targetOption?.myRemainingDue,
+      openRoundMyRemainingDue = targetOption?.let(remainingForTarget),
     )
+  }
+
+  private fun buildEntryTargetOptions(
+    currentUserId: String,
+    activeMembers: List<MemberSummary>,
+    details: com.raindropstudio.coshare.domain.model.ProjectDetails?,
+    calls: List<CapitalCall>,
+  ): List<EntryTargetOption> {
+    val result = mutableListOf<EntryTargetOption>()
+    val selfMember = activeMembers.firstOrNull { it.userId == currentUserId }
+    if (currentUserId.isNotBlank()) {
+      result += EntryTargetOption(
+        key = currentUserId,
+        label = selfMember?.fullName?.takeIf { it.isNotBlank() } ?: "Myself",
+        subtitle = selfMember?.roleName,
+        isPlaceholder = false,
+        isSelf = true,
+        capital = selfMember?.capital ?: BigDecimal.ZERO,
+      )
+    }
+    activeMembers
+      .filter { it.userId != currentUserId }
+      .forEach { member ->
+        result += EntryTargetOption(
+          key = member.userId,
+          label = member.fullName,
+          subtitle = member.roleName,
+          isPlaceholder = false,
+          isSelf = false,
+          capital = member.capital,
+        )
+      }
+
+    val placeholderList = mutableListOf<EntryTargetOption>()
+    val usedKeys = mutableSetOf<String>()
+    val usedSeatNumbers = mutableSetOf<Int>()
+
+    details?.unclaimedSeats
+      .orEmpty()
+      .sortedBy { it.seatNumber }
+      .forEach { seat ->
+        if (usedKeys.add(seat.id)) {
+          usedSeatNumbers += seat.seatNumber
+          placeholderList += EntryTargetOption(
+            key = seat.id,
+            label = seat.label,
+            isPlaceholder = true,
+            capital = seat.capital,
+          )
+        }
+      }
+
+    calls.flatMap { it.members }
+      .filter { it.isPlaceholder }
+      .forEach { due ->
+        val seatNumber = parseSeatNumber(due.userId, due.fullName)
+        if (due.userId !in usedKeys && (seatNumber == null || seatNumber !in usedSeatNumbers)) {
+          usedKeys += due.userId
+          if (seatNumber != null) usedSeatNumbers += seatNumber
+          placeholderList += EntryTargetOption(
+            key = due.userId,
+            label = due.fullName,
+            isPlaceholder = true,
+            capital = due.capitalBefore,
+          )
+        }
+      }
+
+    val targetPartnerCount = details?.partnerCount ?: 0
+    val currentTotalSeats = activeMembers.size + placeholderList.size
+    if (targetPartnerCount > currentTotalSeats) {
+      var candidate = activeMembers.size + 1
+      while (activeMembers.size + placeholderList.size < targetPartnerCount) {
+        val virtualKey = "seat-$candidate"
+        if (candidate !in usedSeatNumbers && virtualKey !in usedKeys) {
+          usedSeatNumbers += candidate
+          usedKeys += virtualKey
+          placeholderList += EntryTargetOption(
+            key = virtualKey,
+            label = "Partner #$candidate",
+            isPlaceholder = true,
+            capital = BigDecimal.ZERO,
+          )
+        }
+        candidate++
+      }
+    }
+
+    result += placeholderList
+    return result
+  }
+
+  private fun parseSeatNumber(key: String, label: String): Int? {
+    if (key.startsWith("seat-")) {
+      key.removePrefix("seat-").toIntOrNull()?.let { return it }
+    }
+    return SEAT_LABEL_REGEX.find(label)?.groupValues?.getOrNull(1)?.toIntOrNull()
   }
 
   private fun sanitizeDecimal(raw: String, maxDecimals: Int = 2): String {
@@ -606,3 +768,4 @@ class AddEditEntryViewModel @AssistedInject constructor(
 
 private const val KEY_DRAFT_AMOUNT = "draft_amount"
 private const val KEY_DRAFT_DESCRIPTION = "draft_description"
+private val SEAT_LABEL_REGEX = Regex("""#(\d+)$""")

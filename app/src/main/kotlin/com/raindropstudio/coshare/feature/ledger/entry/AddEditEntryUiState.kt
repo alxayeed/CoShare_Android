@@ -16,9 +16,19 @@ enum class AddEditEntrySheet {
   REPAY_MODE,
   ROUND,
   PARTNER,
+  ENTRY_TARGET,
   RECEIPT_SOURCE,
   DATE_PICKER,
 }
+
+data class EntryTargetOption(
+  val key: String,
+  val label: String,
+  val subtitle: String? = null,
+  val isPlaceholder: Boolean = false,
+  val isSelf: Boolean = false,
+  val capital: BigDecimal = BigDecimal.ZERO,
+)
 
 data class OpenRoundOption(
   val call: CapitalCall,
@@ -37,6 +47,7 @@ data class AddEditEntryUiState(
   val selectedAction: RecordMoneyAction = RecordMoneyAction.PAID_FOR_PROJECT,
   val payDueMode: Boolean = false,
   val canDistributeProfit: Boolean = false,
+  val canRecordForOthers: Boolean = false,
   val selectedCustody: CustodyType = CustodyType.PERSONAL,
   val selectedRepayMode: LedgerEntryType = LedgerEntryType.ADVANCE_REPAYMENT,
   val openCapitalCall: CapitalCall? = null,
@@ -46,6 +57,9 @@ data class AddEditEntryUiState(
   val linkOpenCapitalCall: Boolean = true,
   val currentUserId: String = "",
   val partnerOptions: List<MemberSummary> = emptyList(),
+  val entryTargetOptions: List<EntryTargetOption> = emptyList(),
+  /** Null means recording for self (current user). Otherwise an active partner userId or placeholder seat id / `seat-N`. */
+  val selectedEntryTargetKey: String? = null,
   val selectedTargetPartnerId: String? = null,
   val partnerError: UiText? = null,
   val settlementPreview: CapitalSettlementPreview? = null,
@@ -62,6 +76,26 @@ data class AddEditEntryUiState(
 ) {
   val isEditMode: Boolean get() = entryId != null
   val hasAnyPhoto: Boolean get() = !localPhotoPath.isNullOrBlank() || !existingPhotoKey.isNullOrBlank()
+
+  val selectedEntryTarget: EntryTargetOption?
+    get() {
+      val resolvedKey = selectedEntryTargetKey?.takeIf { it.isNotBlank() } ?: currentUserId
+      return entryTargetOptions.firstOrNull { it.key == resolvedKey }
+        ?: entryTargetOptions.firstOrNull { it.isSelf }
+    }
+
+  fun entryTargetOptionsForCurrentAction(): List<EntryTargetOption> = when (selectedAction) {
+    RecordMoneyAction.PUT_MONEY_IN -> entryTargetOptions
+    RecordMoneyAction.PAID_FOR_PROJECT -> when (selectedCustody) {
+      CustodyType.PERSONAL -> entryTargetOptions
+      CustodyType.HELD_CASH -> entryTargetOptions.filter { !it.isPlaceholder }
+      CustodyType.VAULT -> emptyList()
+    }
+    else -> emptyList()
+  }
+
+  val showEntryTargetPicker: Boolean
+    get() = canRecordForOthers && entryTargetOptionsForCurrentAction().size > 1
 }
 
 sealed interface AddEditEntryAction {
@@ -73,6 +107,7 @@ sealed interface AddEditEntryAction {
   data class SelectRepayMode(val entryType: LedgerEntryType) : AddEditEntryAction
   data class ToggleLinkCapitalCall(val link: Boolean) : AddEditEntryAction
   data class SelectRound(val callId: String) : AddEditEntryAction
+  data class SelectEntryTarget(val key: String) : AddEditEntryAction
   data class SelectTargetPartner(val userId: String) : AddEditEntryAction
   data class SelectDate(val date: LocalDate) : AddEditEntryAction
   data class UpdateDescription(val value: String) : AddEditEntryAction

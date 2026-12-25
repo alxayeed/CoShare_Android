@@ -85,6 +85,8 @@ data class LedgerEntryEntity(
   val createdByName: String,
   @ColumnInfo(name = "attributed_member_id")
   val attributedMemberId: String?,
+  @ColumnInfo(name = "attributed_placeholder_seat_id")
+  val attributedPlaceholderSeatId: String? = null,
   @ColumnInfo(name = "attributed_member_name")
   val attributedMemberName: String?,
   @ColumnInfo(name = "client_recorded_at_iso")
@@ -137,6 +139,8 @@ data class OutboxEntryEntity(
   val capitalCallId: String?,
   @ColumnInfo(name = "target_member_id")
   val targetMemberId: String?,
+  @ColumnInfo(name = "placeholder_seat_id")
+  val placeholderSeatId: String? = null,
   @ColumnInfo(name = "sync_status")
   val syncStatus: String,
   @ColumnInfo(name = "error_message")

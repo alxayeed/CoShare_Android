@@ -85,6 +85,7 @@ data class ProjectDetails(
   val projectType: String,
   val currency: String,
   val colorHex: String,
+  val partnerCount: Int? = null,
   val coverPhotoKey: String?,
   val targetCapital: BigDecimal?,
   val targetEndDate: LocalDate?,
