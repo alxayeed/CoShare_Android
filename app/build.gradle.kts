@@ -53,7 +53,7 @@ android {
     applicationId = "com.raindropstudio.coshare"
     minSdk = 24
     targetSdk = 37
-    versionCode = 13
+    versionCode = 14
     versionName = "0.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
