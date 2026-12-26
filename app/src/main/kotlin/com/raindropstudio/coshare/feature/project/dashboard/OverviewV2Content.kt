@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,6 +91,11 @@ internal fun OverviewV2Content(
   }
 
   val summary = uiState.summary
+  val avatarUrlsByUserId = remember(summary?.members) {
+    summary?.members
+      ?.associate { it.userId to it.avatarUrl }
+      .orEmpty()
+  }
   val activeRound = uiState.capitalCalls.firstOrNull { it.call.status == CapitalCallStatus.OPEN }
     ?: uiState.capitalCalls.firstOrNull()
   val holders = summary?.members
@@ -243,6 +249,7 @@ internal fun OverviewV2Content(
           entry = entry,
           currency = uiState.currency,
           roundNumber = entry.capitalCallId?.let { uiState.roundNumbersById[it] },
+          avatarUrlsByUserId = avatarUrlsByUserId,
           onClick = { onAction(ProjectDashboardAction.OpenEntryDetail(entry.id)) },
         )
       }

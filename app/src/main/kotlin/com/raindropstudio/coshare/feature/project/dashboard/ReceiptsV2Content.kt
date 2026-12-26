@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,6 +40,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +51,7 @@ import com.raindropstudio.coshare.R
 import com.raindropstudio.coshare.core.ui.component.CoShareCard
 import com.raindropstudio.coshare.core.ui.component.CoShareIllustrationKind
 import com.raindropstudio.coshare.core.ui.component.EmptyStateView
+import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.PosDashedRule
 import com.raindropstudio.coshare.core.ui.component.PosDottedDivider
 import com.raindropstudio.coshare.core.ui.component.PosReceiptSurface
@@ -73,6 +77,11 @@ internal fun ReceiptsV2Content(
 ) {
   val colors = CoShareTheme.colors
   val query = uiState.feedSearchQuery.trim()
+  val avatarUrlsByUserId = remember(uiState.summary?.members) {
+    uiState.summary?.members
+      ?.associate { it.userId to it.avatarUrl }
+      .orEmpty()
+  }
 
   val filteredEntries = if (query.isEmpty()) {
     uiState.feedEntries
@@ -384,6 +393,7 @@ internal fun ReceiptsV2Content(
               entry = entry,
               currency = uiState.currency,
               roundNumber = entry.capitalCallId?.let { uiState.roundNumbersById[it] },
+              avatarUrlsByUserId = avatarUrlsByUserId,
               onClick = { onAction(ProjectDashboardAction.OpenEntryDetail(entry.id)) },
             )
             if (index < visibleEntries.lastIndex) {
@@ -413,6 +423,7 @@ internal fun ReceiptsV2Content(
           entry = entry,
           currency = uiState.currency,
           roundNumber = entry.capitalCallId?.let { uiState.roundNumbersById[it] },
+          avatarUrlsByUserId = avatarUrlsByUserId,
           onClick = { onAction(ProjectDashboardAction.OpenEntryDetail(entry.id)) },
         )
       }
@@ -475,6 +486,7 @@ private fun PosTapeRow(
   entry: LedgerEntry,
   currency: String,
   roundNumber: Int?,
+  avatarUrlsByUserId: Map<String, String?>,
   onClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -488,10 +500,11 @@ private fun PosTapeRow(
   }
   val strike = if (entry.isVoided) TextDecoration.LineThrough else TextDecoration.None
   val tag = v2CustodyTag(entry)
-  val person = (entry.attributedMemberName ?: entry.createdByName).substringBefore(' ')
+  val actorName = entry.attributedMemberName ?: entry.createdByName
+  val actorUserId = entry.attributedMemberId ?: entry.createdBy.takeIf { entry.attributedPlaceholderSeatId == null }
+  val actorAvatarUrl = actorUserId?.let { avatarUrlsByUserId[it] }
   val metaParts = buildList {
     add(entry.occurredOn.format(ReceiptDateFormatter))
-    add(person)
     tag?.let { add(it) }
     roundNumber?.let { add("R#$it") }
   }
@@ -503,12 +516,20 @@ private fun PosTapeRow(
       .clip(RoundedCornerShape(6.dp))
       .clickable(onClick = onClick)
       .padding(vertical = 6.dp, horizontal = 2.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.Top,
+    verticalAlignment = Alignment.CenterVertically,
   ) {
+    PartnerAvatar(
+      name = actorName,
+      avatarUrl = actorAvatarUrl,
+      size = 26.dp,
+      modifier = Modifier.clearAndSetSemantics {
+        contentDescription = actorName
+      },
+    )
+    Spacer(modifier = Modifier.width(8.dp))
     Column(modifier = Modifier.weight(1f)) {
       Text(
-        text = entry.description.ifBlank { person },
+        text = entry.description.ifBlank { actorName.substringBefore(' ') },
         style = CoShareTextStyles.monoCode.copy(
           fontFamily = JetBrainsMono,
           fontSize = 11.sp,
@@ -531,7 +552,7 @@ private fun PosTapeRow(
         overflow = TextOverflow.Ellipsis,
       )
     }
-    Spacer(modifier = Modifier.size(10.dp))
+    Spacer(modifier = Modifier.width(10.dp))
     Text(
       text = MoneyFormatter.format(
         amount = if (isIn || isNeutral) entry.amount else entry.amount.negate(),
@@ -554,34 +575,25 @@ internal fun CompactReceiptCard(
   entry: LedgerEntry,
   currency: String,
   roundNumber: Int?,
+  avatarUrlsByUserId: Map<String, String?> = emptyMap(),
   onClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
   val isIn = isReceiptMoneyIn(entry.entryType)
   val isNeutral = entry.entryType == LedgerEntryType.HANDOVER || entry.entryType == LedgerEntryType.CAPITAL_SETTLEMENT
-  val iconRes = when {
-    isNeutral -> R.drawable.ic_v2_swap
-    isIn -> R.drawable.ic_v2_down
-    else -> R.drawable.ic_v2_up
-  }
-  val badgeBg = when {
-    entry.isVoided -> colors.surfaceSoft
-    isNeutral -> colors.infoSoft
-    isIn -> colors.positiveSoft
-    else -> colors.negativeSoft
-  }
-  val badgeTint = when {
+  val amountColor = when {
     entry.isVoided -> colors.textSubtle
     isNeutral -> colors.info
     isIn -> colors.positive
     else -> colors.negative
   }
   val strike = if (entry.isVoided) TextDecoration.LineThrough else TextDecoration.None
-  val person = (entry.attributedMemberName ?: entry.createdByName).substringBefore(' ')
+  val actorName = entry.attributedMemberName ?: entry.createdByName
+  val actorUserId = entry.attributedMemberId ?: entry.createdBy.takeIf { entry.attributedPlaceholderSeatId == null }
+  val actorAvatarUrl = actorUserId?.let { avatarUrlsByUserId[it] }
   val tag = v2CustodyTag(entry)
   val meta = buildList {
     add(entry.occurredOn.format(ReceiptDateFormatter))
-    add(person)
     tag?.let { add(it) }
     roundNumber?.let { add("R#$it") }
   }.joinToString(" · ")
@@ -600,23 +612,18 @@ internal fun CompactReceiptCard(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-      Box(
-        modifier = Modifier
-          .size(30.dp)
-          .background(badgeBg, RoundedCornerShape(10.dp)),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-          painter = painterResource(iconRes),
-          contentDescription = null,
-          tint = badgeTint,
-          modifier = Modifier.size(15.dp),
-        )
-      }
+      PartnerAvatar(
+        name = actorName,
+        avatarUrl = actorAvatarUrl,
+        size = 30.dp,
+        modifier = Modifier.clearAndSetSemantics {
+          contentDescription = actorName
+        },
+      )
 
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = entry.description.ifBlank { person },
+          text = entry.description.ifBlank { actorName.substringBefore(' ') },
           style = MaterialTheme.typography.titleSmall.copy(textDecoration = strike),
           color = colors.textPrimary,
           maxLines = 1,
@@ -638,7 +645,7 @@ internal fun CompactReceiptCard(
           includeSign = !isNeutral,
         ),
         style = CoShareTextStyles.monoAmount.copy(textDecoration = strike),
-        color = badgeTint,
+        color = amountColor,
         maxLines = 1,
       )
     }

@@ -84,6 +84,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -1644,6 +1646,7 @@ private fun RoundDetailsScreen(
                   RoundReceiptRow(
                     entry = entry,
                     currency = currency,
+                    avatarUrlsByUserId = avatarUrlsByUserId,
                     onClick = { onEntryClick(entry.id) },
                   )
                 }
@@ -2371,6 +2374,7 @@ private fun shortPartnerName(member: CapitalCallMemberDue): String =
 private fun RoundReceiptRow(
   entry: LedgerEntry,
   currency: String,
+  avatarUrlsByUserId: Map<String, String?>,
   onClick: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
@@ -2394,13 +2398,9 @@ private fun RoundReceiptRow(
     CustodyType.HELD_CASH -> stringResource(R.string.add_entry_source_custody_title)
     CustodyType.VAULT, null -> stringResource(R.string.add_entry_source_vault_title)
   }
-  val actor = (entry.attributedMemberName ?: entry.createdByName).substringBefore(" ")
-  val iconRes = when (entry.entryType) {
-    LedgerEntryType.CAPITAL_DEPOSIT -> R.drawable.ic_v2_down
-    LedgerEntryType.EXPENSE -> R.drawable.ic_v2_up
-    LedgerEntryType.INCOME -> R.drawable.ic_v2_spark
-    else -> R.drawable.ic_v2_receipt
-  }
+  val actorName = entry.attributedMemberName ?: entry.createdByName
+  val actorUserId = entry.attributedMemberId ?: entry.createdBy.takeIf { entry.attributedPlaceholderSeatId == null }
+  val actorAvatarUrl = actorUserId?.let { avatarUrlsByUserId[it] }
 
   CoShareCard(
     onClick = onClick,
@@ -2414,26 +2414,14 @@ private fun RoundReceiptRow(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-      Box(
-        modifier = Modifier
-          .size(34.dp)
-          .clip(RoundedCornerShape(10.dp))
-          .background(
-            when {
-              isOutflow -> colors.negativeSoft
-              isInflow -> colors.positiveSoft
-              else -> colors.infoSoft
-            },
-          ),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(
-          painter = painterResource(iconRes),
-          contentDescription = null,
-          tint = amountColor,
-          modifier = Modifier.size(16.dp),
-        )
-      }
+      PartnerAvatar(
+        name = actorName,
+        avatarUrl = actorAvatarUrl,
+        size = 34.dp,
+        modifier = Modifier.clearAndSetSemantics {
+          contentDescription = actorName
+        },
+      )
       Column(modifier = Modifier.weight(1f)) {
         Text(
           text = entry.description,
@@ -2443,7 +2431,7 @@ private fun RoundReceiptRow(
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          text = "${entry.occurredOn.format(ENTRY_DATE_FORMATTER)} · $actor · $sourceText",
+          text = "${entry.occurredOn.format(ENTRY_DATE_FORMATTER)} · $sourceText",
           style = MaterialTheme.typography.bodySmall,
           color = colors.textMuted,
           maxLines = 1,
