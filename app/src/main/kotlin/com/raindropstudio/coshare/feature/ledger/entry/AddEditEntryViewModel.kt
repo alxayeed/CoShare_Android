@@ -154,7 +154,9 @@ class AddEditEntryViewModel @AssistedInject constructor(
       }
       is AddEditEntryAction.OpenSheet -> {
         _uiState.update { state ->
-          if (action.sheet == AddEditEntrySheet.ENTRY_TARGET && state.lockEntryTarget) {
+          val blockedByLock = (action.sheet == AddEditEntrySheet.ENTRY_TARGET && state.lockEntryTarget) ||
+            (action.sheet == AddEditEntrySheet.ROUND && state.payDueMode)
+          if (blockedByLock) {
             state
           } else {
             state.copy(activeSheet = action.sheet)
@@ -185,7 +187,9 @@ class AddEditEntryViewModel @AssistedInject constructor(
       is AddEditEntryAction.SelectCustody -> {
         _uiState.update { state ->
           val currentTarget = state.selectedEntryTarget
-          val shouldResetTarget = action.custody == CustodyType.HELD_CASH && currentTarget?.isPlaceholder == true
+          val shouldResetTarget = !state.lockEntryTarget &&
+            action.custody == CustodyType.HELD_CASH &&
+            currentTarget?.isPlaceholder == true
           val updated = state.copy(
             selectedCustody = action.custody,
             selectedEntryTargetKey = if (shouldResetTarget) null else state.selectedEntryTargetKey,
@@ -198,9 +202,12 @@ class AddEditEntryViewModel @AssistedInject constructor(
         _uiState.update { it.copy(selectedRepayMode = action.entryType, activeSheet = null) }
       }
       is AddEditEntryAction.ToggleLinkCapitalCall -> {
-        _uiState.update { it.copy(linkOpenCapitalCall = action.link) }
+        _uiState.update { state ->
+          if (state.payDueMode) state else state.copy(linkOpenCapitalCall = action.link)
+        }
       }
       is AddEditEntryAction.SelectRound -> {
+        if (_uiState.value.payDueMode) return
         manualRoundId = action.callId
         _uiState.update { state ->
           val updated = state.copy(linkOpenCapitalCall = true, activeSheet = null)

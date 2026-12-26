@@ -289,6 +289,54 @@ class AddEditEntryViewModelTest {
   }
 
   @Test
+  fun payDueMode_locksRoundSelectionAndLockedTargetAgainstMutation() = runTest {
+    val olderCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-1",
+      title = "Round 1",
+      createdAt = java.time.Instant.parse("2026-12-01T00:00:00Z"),
+    )
+    val newerCall = com.raindropstudio.coshare.feature.ledger.sampleOpenCapitalCall().copy(
+      id = "cc-2",
+      title = "Round 2",
+      createdAt = java.time.Instant.parse("2026-12-10T00:00:00Z"),
+    )
+    val ledgerRepo = FakeLedgerRepo().apply {
+      callsFlow.value = listOf(olderCall, newerCall)
+    }
+
+    val viewModel = AddEditEntryViewModel(
+      projectId = "p-1",
+      entryId = null,
+      initialEntryType = "deposit",
+      initialAmount = "3500",
+      initialRoundId = "cc-1",
+      initialTargetKey = "u-other",
+      lockTarget = true,
+      payDueMode = true,
+      ledgerRepository = ledgerRepo,
+      projectRepository = FakeLedgerProjectRepo(),
+      authRepository = FakeLedgerAuthRepo(),
+      validateEntryInputUseCase = validateUseCase,
+      previewCapitalSettlementUseCase = previewSettlementUseCase,
+      receiptFileStorage = FakeTestReceiptStorage(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    viewModel.onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.ROUND))
+    assertEquals(null, viewModel.uiState.value.activeSheet)
+
+    viewModel.onAction(AddEditEntryAction.ToggleLinkCapitalCall(false))
+    assertTrue(viewModel.uiState.value.linkOpenCapitalCall)
+
+    viewModel.onAction(AddEditEntryAction.SelectRound("cc-2"))
+    assertEquals("cc-1", viewModel.uiState.value.openCapitalCall?.id)
+
+    viewModel.onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.ENTRY_TARGET))
+    assertEquals(null, viewModel.uiState.value.activeSheet)
+    assertEquals("u-other", viewModel.uiState.value.selectedEntryTargetKey)
+  }
+
+  @Test
   fun onBehalf_depositForActiveMember_setsTargetMemberIdAndUpdatesRoundDue() = runTest {
     val ledgerRepo = FakeLedgerRepo()
     val viewModel = AddEditEntryViewModel(

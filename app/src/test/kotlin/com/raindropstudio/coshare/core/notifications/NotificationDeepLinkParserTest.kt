@@ -53,6 +53,17 @@ class NotificationDeepLinkParserTest {
   }
 
   @Test
+  fun parse_heldSubmissionPayload_routesToPeopleTab() {
+    val stack = NotificationDeepLinkParser.parse(
+      mapOf("type" to "held_submission", "project_id" to "p-4"),
+    )
+    assertEquals(
+      listOf(HomeKey, ProjectDashboardKey(projectId = "p-4", initialTab = "people")),
+      stack,
+    )
+  }
+
+  @Test
   fun parse_invitePayload_routesToInvitePreviewByCodeOrProject() {
     assertEquals(
       listOf(HomeKey, InvitePreviewKey(code = "CSH-1234")),

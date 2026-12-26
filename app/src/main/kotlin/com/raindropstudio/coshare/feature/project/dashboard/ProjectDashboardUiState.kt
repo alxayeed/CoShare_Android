@@ -19,14 +19,25 @@ enum class DashboardTab(val wireKey: String) {
   PEOPLE("people");
 
   companion object {
-    fun fromKey(key: String?): DashboardTab =
-      entries.firstOrNull { it.wireKey.equals(key, ignoreCase = true) } ?: SUMMARY
+    fun fromKey(key: String?): DashboardTab = when (key?.lowercase()) {
+      FEED.wireKey -> FEED
+      PEOPLE.wireKey, "collections", "partners" -> PEOPLE
+      else -> SUMMARY
+    }
   }
 }
 
 enum class PeopleTab {
   COLLECTIONS,
-  PARTNERS,
+  PARTNERS;
+
+  companion object {
+    fun fromDashboardKey(key: String?): PeopleTab = when (key?.lowercase()) {
+      "collections" -> COLLECTIONS
+      "people", "partners" -> PARTNERS
+      else -> COLLECTIONS
+    }
+  }
 }
 
 enum class FeedViewMode {
@@ -113,6 +124,7 @@ data class ProjectDashboardUiState(
   val projectSwitcherItems: List<ProjectSwitcherItem> = emptyList(),
   val isRefreshing: Boolean = false,
   val isSummaryLoading: Boolean = true,
+  val isCapitalCallsLoading: Boolean = true,
   val summary: ProjectSummary? = null,
   val mySummary: MemberSummary? = null,
   val myProfitSharePercentLabel: String = "0.0",
@@ -180,6 +192,7 @@ sealed interface ProjectDashboardAction {
   data object Refresh : ProjectDashboardAction
   data object ScreenResumed : ProjectDashboardAction
   data object OpenProjectDetails : ProjectDashboardAction
+  data object OpenInvitePartners : ProjectDashboardAction
   data object OpenUserProfile : ProjectDashboardAction
   data object OpenEditProject : ProjectDashboardAction
   data object OpenChat : ProjectDashboardAction
@@ -247,9 +260,13 @@ sealed interface ProjectDashboardAction {
 sealed interface ProjectDashboardEvent {
   data class ShowMessage(val message: UiText) : ProjectDashboardEvent
   data class NavigateToSettings(val projectId: String) : ProjectDashboardEvent
+  data class NavigateToInvitePartners(val projectId: String) : ProjectDashboardEvent
   data object NavigateToUserSettings : ProjectDashboardEvent
   data class NavigateToEditProject(val projectId: String) : ProjectDashboardEvent
-  data class NavigateToProject(val projectId: String) : ProjectDashboardEvent
+  data class NavigateToProject(
+    val projectId: String,
+    val initialTab: String = "summary",
+  ) : ProjectDashboardEvent
   data object NavigateToAllProjects : ProjectDashboardEvent
   data object NavigateToCreateProject : ProjectDashboardEvent
   data class NavigateToChat(val projectId: String) : ProjectDashboardEvent

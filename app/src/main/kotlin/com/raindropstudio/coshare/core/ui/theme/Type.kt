@@ -75,7 +75,9 @@ object CoShareTextStyles {
     fontWeight = FontWeight.ExtraBold,
     fontSize = 33.sp,
     lineHeight = 36.sp,
-    letterSpacing = (-0.04).em,
+    // Keep 0.em tracking: negative letterSpacing with tnum + fallback currency glyphs (e.g. ৳)
+    // causes Compose Text to underestimate wrap width and truncate with ellipsis.
+    letterSpacing = 0.em,
     fontFeatureSettings = "tnum",
   )
 
@@ -84,7 +86,7 @@ object CoShareTextStyles {
     fontWeight = FontWeight.ExtraBold,
     fontSize = 30.sp,
     lineHeight = 34.sp,
-    letterSpacing = (-0.035).em,
+    letterSpacing = 0.em,
     fontFeatureSettings = "tnum",
   )
 
@@ -93,7 +95,7 @@ object CoShareTextStyles {
     fontWeight = FontWeight.ExtraBold,
     fontSize = 24.sp,
     lineHeight = 28.sp,
-    letterSpacing = (-0.03).em,
+    letterSpacing = 0.em,
     fontFeatureSettings = "tnum",
   )
 

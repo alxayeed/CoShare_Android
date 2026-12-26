@@ -1324,6 +1324,48 @@ private fun QuickRecordDetailsSection(
 
       if (supportsRound) {
         val linked = uiState.linkOpenCapitalCall
+        val roundLocked = uiState.payDueMode
+        val roundRowContent: @Composable () -> Unit = {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 12.dp, vertical = fieldVertPad),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = if (linked) "Round #${uiState.openRoundIndex}" else "No round",
+              style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+              ),
+              color = when {
+                roundLocked -> colors.textPrimary
+                linked -> colors.project.primaryText
+                else -> colors.textMuted
+              },
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            if (roundLocked) {
+              Icon(
+                imageVector = Icons.Rounded.Lock,
+                contentDescription = null,
+                tint = colors.textSubtle,
+                modifier = Modifier.size(14.dp),
+              )
+            } else {
+              Icon(
+                painter = painterResource(R.drawable.ic_v2_chev_down),
+                contentDescription = null,
+                tint = if (linked) colors.project.primaryText else colors.textSubtle,
+                modifier = Modifier.size(14.dp),
+              )
+            }
+          }
+        }
         Column(
           modifier = Modifier.weight(1f),
           verticalArrangement = Arrangement.spacedBy(labelGap),
@@ -1336,47 +1378,27 @@ private fun QuickRecordDetailsSection(
             ),
             color = colors.textMuted,
           )
-          Surface(
-            onClick = {
-              if (uiState.availableOpenRounds.size > 1) {
-                onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.ROUND))
-              } else {
-                onAction(AddEditEntryAction.ToggleLinkCapitalCall(!linked))
-              }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = if (linked) colors.project.primarySoft else colors.card,
-            border = BorderStroke(
-              1.dp,
-              if (linked) colors.project.primaryBorder else colors.surfaceBorder,
-            ),
-          ) {
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = fieldVertPad),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
+          if (roundLocked) {
+            Surface(
+              modifier = Modifier.fillMaxWidth(),
+              shape = RoundedCornerShape(14.dp),
+              color = colors.surfaceSoft,
+              border = BorderStroke(1.dp, colors.surfaceBorder),
             ) {
-              Text(
-                text = if (linked) "Round #${uiState.openRoundIndex}" else "No round",
-                style = MaterialTheme.typography.labelLarge.copy(
-                  fontSize = 13.sp,
-                  fontWeight = FontWeight.Bold,
-                ),
-                color = if (linked) colors.project.primaryText else colors.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-              )
-              Spacer(modifier = Modifier.width(4.dp))
-              Icon(
-                painter = painterResource(R.drawable.ic_v2_chev_down),
-                contentDescription = null,
-                tint = if (linked) colors.project.primaryText else colors.textSubtle,
-                modifier = Modifier.size(14.dp),
-              )
+              roundRowContent()
+            }
+          } else {
+            Surface(
+              onClick = { onAction(AddEditEntryAction.OpenSheet(AddEditEntrySheet.ROUND)) },
+              modifier = Modifier.fillMaxWidth(),
+              shape = RoundedCornerShape(14.dp),
+              color = if (linked) colors.project.primarySoft else colors.card,
+              border = BorderStroke(
+                1.dp,
+                if (linked) colors.project.primaryBorder else colors.surfaceBorder,
+              ),
+            ) {
+              roundRowContent()
             }
           }
         }

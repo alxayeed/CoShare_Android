@@ -24,6 +24,7 @@ import com.raindropstudio.coshare.core.navigation.ProjectChatKey
 import com.raindropstudio.coshare.core.navigation.ProjectDashboardKey
 import com.raindropstudio.coshare.core.navigation.ProjectDetailsKey
 import com.raindropstudio.coshare.core.navigation.SettingsKey
+import com.raindropstudio.coshare.feature.project.details.InvitePartnersSheetHost
 
 @Composable
 fun ProjectDashboardRoute(
@@ -41,11 +42,16 @@ fun ProjectDashboardRoute(
   val snackbarHostState = remember { SnackbarHostState() }
   val context = LocalContext.current
   var appliedInitialTab by rememberSaveable(projectId) { mutableStateOf(initialTab) }
+  var showInvitePartnersSheet by rememberSaveable(projectId) { mutableStateOf(false) }
 
   LaunchedEffect(initialTab) {
     if (initialTab != appliedInitialTab) {
       appliedInitialTab = initialTab
-      viewModel.onAction(ProjectDashboardAction.SelectTab(DashboardTab.fromKey(initialTab)))
+      val targetTab = DashboardTab.fromKey(initialTab)
+      if (targetTab == DashboardTab.PEOPLE) {
+        viewModel.onAction(ProjectDashboardAction.SelectPeopleTab(PeopleTab.fromDashboardKey(initialTab)))
+      }
+      viewModel.onAction(ProjectDashboardAction.SelectTab(targetTab))
     }
   }
 
@@ -62,6 +68,9 @@ fun ProjectDashboardRoute(
         is ProjectDashboardEvent.NavigateToSettings -> {
           navigator.navigate(ProjectDetailsKey(projectId = event.projectId))
         }
+        is ProjectDashboardEvent.NavigateToInvitePartners -> {
+          showInvitePartnersSheet = true
+        }
         ProjectDashboardEvent.NavigateToUserSettings -> {
           navigator.navigate(SettingsKey)
         }
@@ -69,7 +78,12 @@ fun ProjectDashboardRoute(
           navigator.navigate(CreateEditProjectKey(projectId = event.projectId))
         }
         is ProjectDashboardEvent.NavigateToProject -> {
-          navigator.replaceTop(ProjectDashboardKey(projectId = event.projectId))
+          navigator.replaceTop(
+            ProjectDashboardKey(
+              projectId = event.projectId,
+              initialTab = event.initialTab,
+            ),
+          )
         }
         ProjectDashboardEvent.NavigateToAllProjects -> {
           navigator.replaceAll(HomeKey)
@@ -130,4 +144,12 @@ fun ProjectDashboardRoute(
     snackbarHostState = snackbarHostState,
     modifier = modifier,
   )
+
+  if (showInvitePartnersSheet) {
+    InvitePartnersSheetHost(
+      projectId = projectId,
+      snackbarHostState = snackbarHostState,
+      onDismiss = { showInvitePartnersSheet = false },
+    )
+  }
 }

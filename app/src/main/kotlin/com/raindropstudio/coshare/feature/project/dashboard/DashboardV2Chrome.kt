@@ -56,6 +56,7 @@ import com.raindropstudio.coshare.core.ui.component.PartnerAvatar
 import com.raindropstudio.coshare.core.ui.component.ProfileAvatarButton
 import com.raindropstudio.coshare.core.ui.component.ProjectSwitcherTrigger
 import com.raindropstudio.coshare.core.ui.component.SegmentItem
+import com.raindropstudio.coshare.core.ui.component.ShimmerFillRows
 import com.raindropstudio.coshare.core.ui.component.avatarColorForName
 import com.raindropstudio.coshare.core.ui.component.distinctAvatarColors
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
@@ -259,7 +260,11 @@ private fun CollectionsV2Content(
       }
     }
 
-    if (orderedRounds.isEmpty()) {
+    if ((uiState.isCapitalCallsLoading || uiState.isSummaryLoading) && orderedRounds.isEmpty()) {
+      item(key = "rounds_loading") {
+        ShimmerFillRows(modifier = Modifier.height(260.dp))
+      }
+    } else if (orderedRounds.isEmpty()) {
       item(key = "no_rounds") {
         EmptyStateView(
           title = stringResource(R.string.collections_empty_title),
@@ -651,6 +656,13 @@ private fun PartnersV2Content(
       }
     }
 
+    if (uiState.isSummaryLoading && activeMembers.size <= 1) {
+      item(key = "partners_loading") {
+        ShimmerFillRows(modifier = Modifier.height(260.dp))
+      }
+      return@LazyColumn
+    }
+
     // Solo-member empty state matching the V2 Partners empty mockup
     if (activeMembers.size <= 1) {
       item(key = "partners_solo_empty") {
@@ -666,7 +678,7 @@ private fun PartnersV2Content(
           ),
           actionLabel = if (canInvite) stringResource(R.string.partners_empty_cta) else null,
           onAction = if (canInvite) {
-            { onAction(ProjectDashboardAction.OpenProjectDetails) }
+            { onAction(ProjectDashboardAction.OpenInvitePartners) }
           } else {
             null
           },
@@ -744,7 +756,7 @@ private fun PartnersV2Content(
     item(key = "invite_partner_cta") {
       CoShareSoftButton(
         text = stringResource(R.string.details_invite_partners_header),
-        onClick = { onAction(ProjectDashboardAction.OpenProjectDetails) },
+        onClick = { onAction(ProjectDashboardAction.OpenInvitePartners) },
         leadingIcon = {
           Icon(
             painter = painterResource(R.drawable.ic_v2_user_plus),

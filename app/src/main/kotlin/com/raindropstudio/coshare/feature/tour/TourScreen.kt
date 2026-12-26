@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -89,19 +90,41 @@ fun TourScreen(
   registries.getValue(screenToShow).active = step?.target
 
   Box(modifier = modifier.fillMaxSize()) {
-    Box(modifier = Modifier.fillMaxSize().clearAndSetSemantics {}) {
-      CompositionLocalProvider(LocalTourRegistry provides registries.getValue(screenToShow)) {
-        when (screenToShow) {
-          TourScreen.HOME -> HomeScreen(TourSampleData.home(firstName, fullName, currency), onAction = {})
-          TourScreen.FEED -> ProjectDashboardScreen(
-            TourSampleData.dashboard(DashboardTab.FEED, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
-          )
-          TourScreen.SUMMARY -> ProjectDashboardScreen(
-            TourSampleData.dashboard(DashboardTab.SUMMARY, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
-          )
-          TourScreen.CHAT -> ProjectChatScreen(TourSampleData.chat(currency), onAction = {}, onBackClick = {})
-          TourScreen.DETAILS -> ProjectDetailsScreen(TourSampleData.details(currency), onAction = {})
+    if (step != null) {
+      Box(modifier = Modifier.fillMaxSize().clearAndSetSemantics {}) {
+        CompositionLocalProvider(LocalTourRegistry provides registries.getValue(screenToShow)) {
+          when (screenToShow) {
+            TourScreen.HOME -> HomeScreen(TourSampleData.home(firstName, fullName, currency), onAction = {})
+            TourScreen.FEED -> ProjectDashboardScreen(
+              TourSampleData.dashboard(DashboardTab.FEED, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
+            )
+            TourScreen.SUMMARY -> ProjectDashboardScreen(
+              TourSampleData.dashboard(DashboardTab.SUMMARY, currency), onAction = {}, onBackClick = {}, snackbarHostState = snackbar,
+            )
+            TourScreen.CHAT -> ProjectChatScreen(TourSampleData.chat(currency), onAction = {}, onBackClick = {})
+            TourScreen.DETAILS -> ProjectDetailsScreen(TourSampleData.details(currency), onAction = {})
+          }
         }
+      }
+    } else {
+      val colors = CoShareTheme.colors
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .background(colors.canvas),
+      ) {
+        Box(
+          modifier = Modifier
+            .align(Alignment.TopEnd)
+            .offset(x = 60.dp, y = (-60).dp)
+            .size(260.dp)
+            .background(
+              brush = Brush.radialGradient(
+                colors = listOf(colors.brandPrimary.copy(alpha = 0.22f), Color.Transparent),
+              ),
+              shape = CircleShape,
+            ),
+        )
       }
     }
 
@@ -133,7 +156,6 @@ private fun TourOverlay(
   onBack: () -> Unit,
   onSkip: () -> Unit,
 ) {
-  val colors = CoShareTheme.colors
   val density = LocalDensity.current
   var origin by remember { mutableStateOf(Offset.Zero) }
   var size by remember { mutableStateOf(Size.Zero) }
@@ -162,38 +184,40 @@ private fun TourOverlay(
           }
         },
     )
-    Canvas(
-      modifier = Modifier
-        .fillMaxSize()
-        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
-    ) {
-      drawRect(Color(0xD9080810))
-      if (hole != null) {
-        val corner = CornerRadius(
-          if (step?.target == TourTarget.HOME_FAB || step?.target == TourTarget.RECORD_MONEY) {
-            hole.height / 2f
-          } else {
-            (cornerDpFor(step?.target) + 6).dp.toPx()
-          },
-        )
-        drawRoundRect(Color.Black, hole.topLeft, hole.size, corner, blendMode = BlendMode.Clear)
-        drawRoundRect(Color.White, hole.topLeft, hole.size, corner, style = Stroke(width = 2.dp.toPx()))
+    if (step != null) {
+      Canvas(
+        modifier = Modifier
+          .fillMaxSize()
+          .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+      ) {
+        drawRect(Color(0xD9080810))
+        if (hole != null) {
+          val corner = CornerRadius(
+            if (step.target == TourTarget.HOME_FAB || step.target == TourTarget.RECORD_MONEY) {
+              hole.height / 2f
+            } else {
+              (cornerDpFor(step.target) + 6).dp.toPx()
+            },
+          )
+          drawRoundRect(Color.Black, hole.topLeft, hole.size, corner, blendMode = BlendMode.Clear)
+          drawRoundRect(Color.White, hole.topLeft, hole.size, corner, style = Stroke(width = 2.dp.toPx()))
+        }
       }
-    }
 
-    Text(
-      text = stringResource(R.string.tour_sample_chip),
-      style = MaterialTheme.typography.labelSmall,
-      color = Color.White,
-      fontWeight = FontWeight.SemiBold,
-      modifier = Modifier
-        .align(Alignment.TopCenter)
-        .statusBarsPadding()
-        .padding(top = 6.dp)
-        .clip(RoundedCornerShape(50))
-        .background(Color(0x99000000))
-        .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
+      Text(
+        text = stringResource(R.string.tour_sample_chip),
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+          .align(Alignment.TopCenter)
+          .statusBarsPadding()
+          .padding(top = 6.dp)
+          .clip(RoundedCornerShape(50))
+          .background(Color(0x99000000))
+          .padding(horizontal = 10.dp, vertical = 4.dp),
+      )
+    }
 
     when {
       isWelcome -> CenterCard(

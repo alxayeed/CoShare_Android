@@ -14,6 +14,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.raindropstudio.coshare.core.ui.theme.CoShareTextStyles
 import com.raindropstudio.coshare.core.ui.theme.CoShareTheme
 import com.raindropstudio.coshare.core.ui.theme.tabular
@@ -56,6 +57,9 @@ fun MoneyText(
     modifier = modifier,
     color = resolvedColor,
     style = style.tabular().copy(
+      // Avoid negative tracking on mixed-script currency glyphs (e.g. ৳), which triggers
+      // premature ellipsis in Compose Text when wrapped to content width.
+      letterSpacing = if (style.letterSpacing.value < 0f) 0.em else style.letterSpacing,
       textDecoration = if (tone == MoneyTone.VOIDED) TextDecoration.LineThrough else TextDecoration.None,
     ),
     maxLines = maxLines,

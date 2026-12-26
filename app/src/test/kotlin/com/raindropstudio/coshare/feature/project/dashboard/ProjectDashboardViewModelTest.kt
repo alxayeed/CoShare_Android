@@ -253,6 +253,59 @@ class ProjectDashboardViewModelTest {
   }
 
   @Test
+  fun peopleInitialTab_opensPartnersSubTab() = runTest {
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "people",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      chatRepository = FakeChatRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+
+    assertEquals(DashboardTab.PEOPLE, viewModel.uiState.value.activeTab)
+    assertEquals(PeopleTab.PARTNERS, viewModel.uiState.value.peopleTab)
+  }
+
+  @Test
+  fun switchProject_preservesActiveDashboardAndPeopleTab() = runTest {
+    val viewModel = ProjectDashboardViewModel(
+      projectId = "p-1",
+      initialTab = "people",
+      projectRepository = FakeLedgerProjectRepo(),
+      ledgerRepository = FakeLedgerRepo(),
+      chatRepository = FakeChatRepo,
+      authRepository = FakeLedgerAuthRepo(),
+      preferencesRepository = FakeLedgerPreferencesRepo(),
+    )
+    val events = mutableListOf<ProjectDashboardEvent>()
+    val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+      viewModel.events.collect { events += it }
+    }
+
+    viewModel.onAction(ProjectDashboardAction.SelectPeopleTab(PeopleTab.PARTNERS))
+    viewModel.onAction(ProjectDashboardAction.SelectTab(DashboardTab.PEOPLE))
+    viewModel.onAction(ProjectDashboardAction.SwitchProject("p-2"))
+
+    viewModel.onAction(ProjectDashboardAction.SelectPeopleTab(PeopleTab.COLLECTIONS))
+    viewModel.onAction(ProjectDashboardAction.SwitchProject("p-3"))
+
+    viewModel.onAction(ProjectDashboardAction.SelectTab(DashboardTab.FEED))
+    viewModel.onAction(ProjectDashboardAction.SwitchProject("p-4"))
+
+    assertEquals(
+      listOf(
+        ProjectDashboardEvent.NavigateToProject("p-2", initialTab = "people"),
+        ProjectDashboardEvent.NavigateToProject("p-3", initialTab = "collections"),
+        ProjectDashboardEvent.NavigateToProject("p-4", initialTab = "feed"),
+      ),
+      events,
+    )
+    job.cancel()
+  }
+
+  @Test
   fun unreadMentionCount_tracksUnreadMentionsAndAllSeparatelyFromTotalUnread() = runTest {
     val messagesFlow = MutableStateFlow(
       listOf(

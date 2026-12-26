@@ -59,11 +59,13 @@ object NotificationDeepLinkParser {
         HomeKey,
         ProjectDashboardKey(projectId = projectId, initialTab = "summary"),
       )
-      "feed",
-      "held_submission",
-      -> listOf(
+      "feed" -> listOf(
         HomeKey,
         ProjectDashboardKey(projectId = projectId, initialTab = "feed"),
+      )
+      "held_submission" -> listOf(
+        HomeKey,
+        ProjectDashboardKey(projectId = projectId, initialTab = "people"),
       )
       else -> listOf(
         HomeKey,

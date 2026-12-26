@@ -588,7 +588,7 @@ private fun ProjectDetailsMenuCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InvitePartnersSheet(
+internal fun InvitePartnersSheet(
   projectName: String,
   inviteCode: String,
   inviteCodeExpiresAt: Instant?,
@@ -606,9 +606,6 @@ private fun InvitePartnersSheet(
   onDismiss: () -> Unit,
 ) {
   val colors = CoShareTheme.colors
-  val context = LocalContext.current
-  val codeTtlText = formatInviteTtl(inviteCodeExpiresAt)
-  val totalPending = invitedMembers.size + pendingEmailInvites.size
   val sheetState = rememberBottomSheetState(
     initialValue = SheetValue.Hidden,
     enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -656,6 +653,54 @@ private fun InvitePartnersSheet(
           iconRes = R.drawable.ic_v2_x,
         )
       }
+
+      InvitePartnersContent(
+        projectName = projectName,
+        inviteCode = inviteCode,
+        inviteCodeExpiresAt = inviteCodeExpiresAt,
+        copiedCode = copiedCode,
+        inviteEmail = inviteEmail,
+        inviteEmailError = inviteEmailError,
+        inviteSentTo = inviteSentTo,
+        invitePendingRegistration = invitePendingRegistration,
+        invitedMembers = invitedMembers,
+        pendingEmailInvites = pendingEmailInvites,
+        canCancelEmailInvites = canCancelEmailInvites,
+        removableMemberIds = removableMemberIds,
+        isSubmitting = isSubmitting,
+        onAction = onAction,
+      )
+    }
+  }
+}
+
+@Composable
+private fun InvitePartnersContent(
+  projectName: String,
+  inviteCode: String,
+  inviteCodeExpiresAt: Instant?,
+  copiedCode: Boolean,
+  inviteEmail: String,
+  inviteEmailError: String?,
+  inviteSentTo: String?,
+  invitePendingRegistration: Boolean,
+  invitedMembers: List<ProjectMember>,
+  pendingEmailInvites: List<PendingEmailInvite>,
+  canCancelEmailInvites: Boolean,
+  removableMemberIds: Set<String>,
+  isSubmitting: Boolean,
+  onAction: (ProjectDetailsAction) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val colors = CoShareTheme.colors
+  val context = LocalContext.current
+  val codeTtlText = formatInviteTtl(inviteCodeExpiresAt)
+  val totalPending = invitedMembers.size + pendingEmailInvites.size
+
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
 
       CoShareCard(
         modifier = Modifier.fillMaxWidth(),
@@ -941,9 +986,6 @@ private fun InvitePartnersSheet(
       }
     }
   }
-}
-
-
 
 @Composable
 private fun PendingJoinRequestsCard(
@@ -1549,7 +1591,7 @@ private fun DetailsMenuRow(
 }
 
 @Composable
-private fun ProjectDetailsConfirmDialog(
+internal fun ProjectDetailsConfirmDialog(
   dialog: ProjectDetailsDialog,
   projectName: String,
   onDismiss: () -> Unit,

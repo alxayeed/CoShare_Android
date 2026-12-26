@@ -64,3 +64,71 @@ fun ProjectDetailsRoute(
     modifier = modifier,
   )
 }
+
+@Composable
+fun InvitePartnersSheetHost(
+  projectId: String,
+  snackbarHostState: androidx.compose.material3.SnackbarHostState,
+  onDismiss: () -> Unit,
+  viewModel: ProjectDetailsViewModel = hiltViewModel(key = "invite-sheet:$projectId"),
+) {
+  val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+
+  LaunchedEffect(projectId) {
+    viewModel.load(projectId)
+  }
+
+  LaunchedEffect(projectId, viewModel) {
+    viewModel.events.collect { event ->
+      when (event) {
+        is ProjectDetailsEvent.CopyToClipboard -> {
+          val clipboard = context.getSystemService(ClipboardManager::class.java)
+          clipboard?.setPrimaryClip(ClipData.newPlainText("CoShare Invite Code", event.code))
+        }
+        is ProjectDetailsEvent.ShowMessage -> {
+          snackbarHostState.showSnackbar(event.message.asString(context))
+        }
+        ProjectDetailsEvent.NavigateBack -> onDismiss()
+        ProjectDetailsEvent.NavigateHomeAfterLeave,
+        is ProjectDetailsEvent.NavigateToEdit,
+        is ProjectDetailsEvent.NavigateToRoles,
+        is ProjectDetailsEvent.NavigateToAuditLog,
+        -> Unit
+      }
+    }
+  }
+
+  val details = uiState.details ?: return
+  com.raindropstudio.coshare.core.ui.theme.CoShareTheme(accentHex = details.colorHex) {
+    InvitePartnersSheet(
+      projectName = details.name,
+      inviteCode = details.inviteCode,
+      inviteCodeExpiresAt = details.inviteCodeExpiresAt,
+      copiedCode = uiState.copiedCode,
+      inviteEmail = uiState.inviteEmail,
+      inviteEmailError = uiState.inviteEmailError?.asString(),
+      inviteSentTo = uiState.inviteSentTo,
+      invitePendingRegistration = uiState.invitePendingRegistration,
+      invitedMembers = uiState.invitedMembers,
+      pendingEmailInvites = uiState.pendingEmailInvites,
+      canCancelEmailInvites = uiState.canCancelEmailInvites,
+      removableMemberIds = uiState.removableMemberIds,
+      isSubmitting = uiState.isSubmittingAction,
+      onAction = viewModel::onAction,
+      onDismiss = onDismiss,
+    )
+
+    val confirmDialog = uiState.pendingConfirmDialog
+    if (confirmDialog != null &&
+      (confirmDialog is ProjectDetailsDialog.RemoveMember || confirmDialog is ProjectDetailsDialog.CancelEmailInvite)
+    ) {
+      ProjectDetailsConfirmDialog(
+        dialog = confirmDialog,
+        projectName = details.name,
+        onDismiss = { viewModel.onAction(ProjectDetailsAction.DismissDialog) },
+        onConfirm = { viewModel.onAction(ProjectDetailsAction.ConfirmDialog) },
+      )
+    }
+  }
+}

@@ -357,6 +357,34 @@ private fun ViewProfileSection(
     stringResource(R.string.settings_phone_empty)
   }
 
+  // Profile details card
+  CoShareCard(
+    modifier = Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(20.dp),
+  ) {
+    ProfileDetailRow(
+      iconRes = R.drawable.ic_phone,
+      label = stringResource(R.string.settings_phone_label),
+      value = formattedPhone,
+      isMuted = uiState.phone.isBlank(),
+      isTabular = uiState.phone.isNotBlank(),
+    )
+    CoShareDivider()
+    ProfileDetailRow(
+      iconRes = R.drawable.ic_bio,
+      label = stringResource(R.string.settings_bio_label),
+      value = uiState.bio.ifBlank { stringResource(R.string.settings_bio_empty) },
+      isMuted = uiState.bio.isBlank(),
+    )
+    CoShareDivider()
+    ProfileDetailRow(
+      iconRes = R.drawable.ic_v2_calendar,
+      label = stringResource(R.string.settings_member_since_label),
+      value = uiState.memberSinceLabel.ifBlank { "—" },
+      isMuted = uiState.memberSinceLabel.isBlank(),
+    )
+  }
+
   // Primary Preferences card (mirrors V2 renderSettings layout)
   CoShareCard(
     modifier = Modifier.fillMaxWidth(),
@@ -413,34 +441,6 @@ private fun ViewProfileSection(
       ),
       selectedKey = uiState.fontSizeScale,
       onSelect = { onAction(SettingsAction.SelectFontSize(it)) },
-    )
-  }
-
-  // Profile details card
-  CoShareCard(
-    modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(20.dp),
-  ) {
-    ProfileDetailRow(
-      iconRes = R.drawable.ic_phone,
-      label = stringResource(R.string.settings_phone_label),
-      value = formattedPhone,
-      isMuted = uiState.phone.isBlank(),
-      isTabular = uiState.phone.isNotBlank(),
-    )
-    CoShareDivider()
-    ProfileDetailRow(
-      iconRes = R.drawable.ic_bio,
-      label = stringResource(R.string.settings_bio_label),
-      value = uiState.bio.ifBlank { stringResource(R.string.settings_bio_empty) },
-      isMuted = uiState.bio.isBlank(),
-    )
-    CoShareDivider()
-    ProfileDetailRow(
-      iconRes = R.drawable.ic_v2_calendar,
-      label = stringResource(R.string.settings_member_since_label),
-      value = uiState.memberSinceLabel.ifBlank { "—" },
-      isMuted = uiState.memberSinceLabel.isBlank(),
     )
   }
 

@@ -7,12 +7,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -98,12 +101,17 @@ internal fun ReceiptsV2Content(
     // Search Bar + Tape/Cards view mode toggle
     item(key = "receipts_search") {
       Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(IntrinsicSize.Max),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Surface(
-          modifier = Modifier.weight(1f),
+          modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .heightIn(min = 42.dp),
           shape = RoundedCornerShape(14.dp),
           color = colors.card,
           border = BorderStroke(1.dp, colors.surfaceBorder),
@@ -155,11 +163,18 @@ internal fun ReceiptsV2Content(
         }
 
         Surface(
-          shape = RoundedCornerShape(12.dp),
+          modifier = Modifier.fillMaxHeight(),
+          shape = RoundedCornerShape(14.dp),
           color = colors.card,
           border = BorderStroke(1.dp, colors.surfaceBorder),
         ) {
-          Row(modifier = Modifier.padding(3.dp)) {
+          Row(
+            modifier = Modifier
+              .fillMaxHeight()
+              .padding(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+          ) {
             ViewModeIconButton(
               iconRes = R.drawable.ic_v2_receipt,
               contentDescription = stringResource(R.string.feed_view_tape),
@@ -320,22 +335,10 @@ internal fun ReceiptsV2Content(
           if (visibleEntries.size == 1) R.string.feed_receipt_singular else R.string.feed_receipt_plural,
         )
         PosReceiptSurface {
-          Column(
+          Box(
             modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            contentAlignment = Alignment.Center,
           ) {
-            Text(
-              text = uiState.projectName.uppercase().ifBlank { "RECEIPTS" },
-              style = CoShareTextStyles.monoCode.copy(
-                fontFamily = JetBrainsMono,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.7.sp,
-              ),
-              color = colors.paperText,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
             Text(
               text = stringResource(R.string.feed_tape_receipts_header, visibleEntries.size, noun, scopeLabel),
               style = CoShareTextStyles.monoCode.copy(
@@ -344,7 +347,6 @@ internal fun ReceiptsV2Content(
                 letterSpacing = 0.9.sp,
               ),
               color = colors.paperMuted,
-              modifier = Modifier.padding(top = 2.dp),
             )
           }
           PosDashedRule()
@@ -722,20 +724,24 @@ private fun ViewModeIconButton(
 ) {
   val colors = CoShareTheme.colors
   Surface(
-    onClick = onClick,
-    shape = RoundedCornerShape(7.dp),
+    modifier = Modifier
+      .fillMaxHeight()
+      .width(36.dp)
+      .clip(RoundedCornerShape(10.dp))
+      .clickable(role = Role.Tab, onClick = onClick),
+    shape = RoundedCornerShape(10.dp),
     color = if (selected) colors.project.primarySoft else Color.Transparent,
     border = if (selected) BorderStroke(1.dp, colors.project.primaryBorder) else null,
   ) {
     Box(
-      modifier = Modifier.size(28.dp),
+      modifier = Modifier.fillMaxSize(),
       contentAlignment = Alignment.Center,
     ) {
       Icon(
         painter = painterResource(iconRes),
         contentDescription = contentDescription,
         tint = if (selected) colors.project.primaryText else colors.textMuted,
-        modifier = Modifier.size(15.dp),
+        modifier = Modifier.size(16.dp),
       )
     }
   }

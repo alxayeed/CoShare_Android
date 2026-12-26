@@ -80,6 +80,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
     ProjectDashboardUiState(
       projectId = projectId,
       activeTab = DashboardTab.fromKey(initialTab),
+      peopleTab = PeopleTab.fromDashboardKey(initialTab),
     ),
   )
   val uiState: StateFlow<ProjectDashboardUiState> = _uiState.asStateFlow()
@@ -147,9 +148,20 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         _uiState.update { it.copy(showProjectSwitcherSheet = action.visible) }
       }
       is ProjectDashboardAction.SwitchProject -> {
+        val currentState = _uiState.value
         _uiState.update { it.copy(showProjectSwitcherSheet = false) }
         if (action.projectId != projectId) {
-          _events.tryEmit(ProjectDashboardEvent.NavigateToProject(action.projectId))
+          val preservedTab = when (currentState.activeTab) {
+            DashboardTab.SUMMARY -> DashboardTab.SUMMARY.wireKey
+            DashboardTab.FEED -> DashboardTab.FEED.wireKey
+            DashboardTab.PEOPLE -> if (currentState.peopleTab == PeopleTab.COLLECTIONS) "collections" else DashboardTab.PEOPLE.wireKey
+          }
+          _events.tryEmit(
+            ProjectDashboardEvent.NavigateToProject(
+              projectId = action.projectId,
+              initialTab = preservedTab,
+            ),
+          )
         }
       }
       ProjectDashboardAction.SelectAllProjects -> {
@@ -175,6 +187,9 @@ class ProjectDashboardViewModel @AssistedInject constructor(
       }
       ProjectDashboardAction.OpenProjectDetails -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToSettings(projectId))
+      }
+      ProjectDashboardAction.OpenInvitePartners -> {
+        _events.tryEmit(ProjectDashboardEvent.NavigateToInvitePartners(projectId))
       }
       ProjectDashboardAction.OpenUserProfile -> {
         _events.tryEmit(ProjectDashboardEvent.NavigateToUserSettings)
@@ -666,6 +681,7 @@ class ProjectDashboardViewModel @AssistedInject constructor(
         pendingHeldSubmissions = pendingSubmissions,
         partnerFilterOptions = partnerOptions,
         isSummaryLoading = if (summary != null) false else state.isSummaryLoading,
+        isCapitalCallsLoading = if (mappedCalls.isNotEmpty()) false else state.isCapitalCallsLoading,
       )
     }
   }
@@ -697,7 +713,13 @@ class ProjectDashboardViewModel @AssistedInject constructor(
           async { ledgerRepository.refreshEntrySubmissions(projectId) },
         ).awaitAll()
       }
-      _uiState.update { it.copy(isRefreshing = false, isSummaryLoading = false) }
+      _uiState.update {
+        it.copy(
+          isRefreshing = false,
+          isSummaryLoading = false,
+          isCapitalCallsLoading = false,
+        )
+      }
     }
     loadFeed(reset = true)
   }

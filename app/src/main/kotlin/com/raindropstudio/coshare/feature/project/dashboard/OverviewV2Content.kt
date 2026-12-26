@@ -137,6 +137,10 @@ internal fun OverviewV2Content(
           )
         }
       }
+    } else if (uiState.isSummaryLoading || uiState.isCapitalCallsLoading || uiState.isFeedLoading) {
+      item(key = "overview_loading") {
+        ShimmerFillRows(modifier = Modifier.height(220.dp))
+      }
     } else if (activeRound == null && latestEntries.isEmpty()) {
       item(key = "overview_empty_offline") {
         EmptyStateView(
